@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky palette mockup</title>
+<style>
+:root{--bg:#f6f5f2;--text:#1c1c1a;--muted:#6b6a64;--line:#d9d7cf}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--text:#ecebe6;--muted:#9a998f;--line:#33322e}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:24px 16px}
+h1{font-size:20px;font-weight:600;margin:0 0 4px}
+p.note{color:var(--muted);font-size:13px;margin:0 0 16px}
+.kb{background:#0a0a0c;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.row{display:flex;gap:3px}.k{height:20px;flex:1;border-radius:3px}
+.strip{display:flex;gap:2px;margin-bottom:6px}.strip div{height:6px;flex:1;border-radius:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:12px;font-size:14px;color:var(--muted)}
+.ctl label{display:flex;gap:6px;align-items:center}
+button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--text);cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Sky palette mockup (v3)</h1>
+<p class="note">A screen approximation of the keyboard lighting proposed in Paullux/GalleonCore#111. Real LEDs look brighter and more saturated; not yet tuned on hardware. Click the keyboard and type to try the reactive glow.</p>
+<div class="kb" id="kb"><div class="strip" id="strip"></div><div id="rows"></div></div>
+<div class="ctl">
+<label style="flex:1;min-width:240px">Time <input type="range" min="0" max="24" step="0.25" value="6.25" id="t" style="flex:1"><span id="to" style="min-width:48px;color:var(--text)">06:15</span></label>
+<label><input type="checkbox" id="spin"> Run the day fast</label>
+</div>
+<div class="ctl" id="jump"><span>Jump to</span><button data-t="22">Night</button><button data-t="6.25">Sunrise</button><button data-t="12">Day</button><button data-t="18">Sunset</button></div>
+<div class="ctl">
+<button id="type">Type fast for 3 s</button>
+<label><input type="checkbox" id="soon"> Amber signal on an F-key</label>
+<label><input type="checkbox" id="mic"> Mic live (dim to 35 %)</label>
+</div>
+</main>
+<script>
+const R=[13,14,14,13,12,9],rowsEl=document.getElementById('rows');const grid=[];const keys=[];
+R.forEach((n,r)=>{const d=document.createElement('div');d.className='row';grid[r]=[];for(let i=0;i<n;i++){const k=document.createElement('div');k.className='k';d.appendChild(k);const o={el:k,r,i,heat:0,tw:0,st:0};grid[r].push(o);keys.push(o)}rowsEl.appendChild(d)});
+const strip=document.getElementById('strip');const S=[];for(let i=0;i<16;i++){const d=document.createElement('div');strip.appendChild(d);S.push(d)}
+const stars=Array.from({length:9},()=>({r:1+Math.floor(Math.random()*5),x:Math.random()*14,v:0.25+Math.random()*0.25,b:0.5+Math.random()*0.3}));
+const NIGHT=[[10,14,38],[12,16,44],[12,16,44],[14,18,50],[16,22,56],[16,22,56]];
+const DAWN=[[34,30,92],[70,50,130],[150,70,120],[230,110,70],[255,150,70],[255,180,90]];
+const DAY=[[26,70,170],[30,80,185],[36,95,200],[44,110,215],[52,125,225],[60,135,230]];
+const DUSK=[[30,22,90],[60,30,120],[130,40,130],[210,60,90],[255,95,45],[255,120,40]];
+const mix=(a,b,f)=>a.map((v,i)=>Math.round(v+(b[i]-v)*f));
+const KF=[[0,NIGHT],[5,NIGHT],[6.25,DAWN],[7.5,DAY],[16.5,DAY],[18,DUSK],[19.25,NIGHT],[24,NIGHT]];
+function rowsAt(t){for(let i=0;i<KF.length-1;i++){const[a,A]=KF[i],[b,B]=KF[i+1];if(t>=a&&t<=b){const f=(t-a)/(b-a||1);return A.map((c,r)=>mix(c,B[r],f))}}return NIGHT}
+function nightness(t){if(t>=19.25||t<5)return 1;if(t>=18)return (t-18)/1.25;if(t<6.25)return 1-(t-5)/1.25;return 0}
+const rgb=c=>`rgb(${c.join(',')})`;let rpm=0,last=0,fast=0;const tEl=document.getElementById('t'),to=document.getElementById('to');
+document.querySelectorAll('#jump button').forEach(b=>b.onclick=()=>{tEl.value=b.dataset.t});
+function hit(k){k.heat=1;rpm=Math.min(1,rpm+0.12)}
+const kb=document.getElementById('kb');kb.tabIndex=0;kb.addEventListener('keydown',e=>{e.preventDefault();hit(keys[13+Math.floor(Math.random()*(keys.length-13))])});
+document.getElementById('type').onclick=()=>{fast=performance.now()+3000};
+function frame(now){
+ if(now-last<50){requestAnimationFrame(frame);return}const dt=(now-last)/1000;last=now;
+ let t=+tEl.value;if(document.getElementById('spin').checked){t=(t+0.02)%24;tEl.value=t}
+ to.textContent=String(Math.floor(t)).padStart(2,'0')+':'+String(Math.floor((t%1)*60)).padStart(2,'0');
+ if(now<fast&&Math.random()<0.6)hit(keys[13+Math.floor(Math.random()*(keys.length-13))]);
+ rpm=Math.max(0,rpm-0.02);
+ const rows=rowsAt(t);const nt=nightness(t);const mic=document.getElementById('mic').checked,soon=document.getElementById('soon').checked;
+ keys.forEach(k=>k.st=0);
+ stars.forEach(s=>{s.x+=s.v*dt;const n=R[s.r];if(s.x>=n){s.x-=n;s.r=1+Math.floor(Math.random()*5)}const x0=Math.floor(s.x)%R[s.r],x1=(x0+1)%R[s.r],f=s.x-Math.floor(s.x);grid[s.r][x0].st=Math.max(grid[s.r][x0].st,(1-f)*s.b);grid[s.r][x1].st=Math.max(grid[s.r][x1].st,f*s.b)});
+ const dim=mic?0.35:1;const glow=mix([0,229,255],[255,255,255],rpm);
+ keys.forEach(k=>{
+  let c=rows[k.r];
+  c=mix(c,c.map(v=>Math.min(255,v*1.2)),((Math.sin(now/2200+k.i*0.5+k.r)+1)/4)*(1-nt));
+  if(nt>0&&k.st>0)c=mix(c,[235,238,255],k.st*nt);
+  if(k.r>0&&nt>0&&Math.random()<0.0012)k.tw=1;
+  if(k.tw>0){c=mix(c,[255,255,255],k.tw*0.85*nt);k.tw=Math.max(0,k.tw-0.06)}
+  c=c.map(v=>Math.round(v*dim));
+  if(k.heat>0){c=mix(c,glow,k.heat);k.heat=Math.max(0,k.heat-0.035)}
+  if(k.r===0&&k.i===4&&soon){const p=(Math.sin(now/500)+1)/2;c=mix([150,90,0],[255,165,0],p)}
+  k.el.style.background=rgb(c)});
+ S.forEach(d=>{d.style.background=rgb(mix(rows[0],[0,0,0],0.4))});
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
