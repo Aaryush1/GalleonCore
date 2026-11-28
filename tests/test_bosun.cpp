@@ -262,6 +262,7 @@ struct ProfileWindow
     void call(const char *name, const QString &argument) { QVERIFY(QMetaObject::invokeMethod(menu, name, Q_ARG(QVariant, argument))); }
 };
 
+QString window_page(const ProfileWindow &w) { return w.window->property("page").toString(); }
 QString window_message(const ProfileWindow &w) { return w.window->property("message").toString(); }
 
 class TestBosun : public QObject
@@ -3572,6 +3573,38 @@ QtObject {
         QCOMPARE(w.menu->property("visible").toBool(), false);
         backend.useProfiles();
         QTRY_COMPARE(w.menu->property("visible").toBool(), true);
+    }
+
+    void theKeyEditorOffersProfilesOnlyWhenTheyAreInUseAndSavesTheChoice()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        bosun::BosunBackend backend(file); // a preview: no profiles
+        const ProfileWindow w(backend, dir.path());
+        QVERIFY(w.window);
+        QVERIFY(w.window->setProperty("selectedKey", 0));
+        auto *editor = w.window->findChild<QObject *>("keyEditor");
+        auto *kind = w.window->findChild<QQuickItem *>("kindProfile");
+        QVERIFY(editor);
+        QVERIFY(kind);
+        QVERIFY(!kind->isVisible());
+        backend.useProfiles();
+        QTRY_VERIFY(kind->isVisible());
+
+        // Choosing the kind alone is not enough: a profile, or a step, has to be chosen.
+        QVERIFY(QMetaObject::invokeMethod(editor, "kindPicked", Q_ARG(QVariant, QStringLiteral("profile"))));
+        QCOMPARE(editor->property("complete").toBool(), false);
+        QVERIFY(QMetaObject::invokeMethod(editor, "profilePicked", Q_ARG(QVariant, QString()), Q_ARG(QVariant, -1)));
+        QCOMPARE(editor->property("complete").toBool(), true);
+
+        // What is written is read back by the editor as it was chosen.
+        const QVariantMap spec = editor->property("spec").toMap();
+        QVERIFY2(backend.setKey(window_page(w), 0, spec).isEmpty(), "the key is saved");
+        const QVariantMap saved = backend.keys(window_page(w)).at(0).toMap();
+        QCOMPARE(saved.value("type").toString(), QStringLiteral("profile"));
+        QCOMPARE(saved.value("profileStep").toInt(), -1);
+        QCOMPARE(saved.value("profile").toString(), QString());
     }
 
     void theProfileMenuCreatesSwitchesRenamesAndDeletes()

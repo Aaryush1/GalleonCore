@@ -868,5 +868,7 @@
   "Delete the profile “%1”? It is moved to profiles/.deleted, not erased.": "Supprimer le profil « %1 » ? Il est déplacé dans profiles/.deleted, pas effacé.",
   "1 to 32 letters (a to z), digits or dashes": "1 à 32 lettres (a à z), chiffres ou tirets",
   "Create": "Créer",
-  "Rename": "Renommer"
+  "Rename": "Renommer",
+  "Next profile": "Profil suivant",
+  "Previous profile": "Profil précédent"
 }

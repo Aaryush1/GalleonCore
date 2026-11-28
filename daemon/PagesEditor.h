@@ -18,7 +18,8 @@ struct EditResult
 
 // What a key does and shows, as the settings window describes it. Only the fields of its
 // `type` are used: "app" (desktop), "media" (command, and step for volume or seconds for seek),
-// "page" (page), "back", "key" (keyName: a key of the keypad) or "steam" (appid).
+// "page" (page), "back", "key" (keyName: a key of the keypad), "steam" (appid) or "profile" (profile: go to
+// that profile, or profileStep: step through the profiles, -16..16 and not 0; exactly one of the two).
 struct KeySpec
 {
     QString type;
@@ -29,6 +30,8 @@ struct KeySpec
     QString page;
     QString keyName;
     int appid = 0;
+    QString profile;
+    int profileStep = 0;
     QString label; // empty: the default (an application's own name)
     QString icon;  // empty: the default (an application's own icon)
 
