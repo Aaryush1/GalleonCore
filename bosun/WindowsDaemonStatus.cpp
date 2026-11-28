@@ -156,8 +156,6 @@ QString DaemonStatus::endNight()
     return {};
 }
 void DaemonStatus::previewTheme(const QString &) {}
-void DaemonStatus::endThemePreview() {}
-void DaemonStatus::endThemePreviewNow() {}
 int DaemonStatus::nearestBrightnessStop(int value) {
     if (value < 0 || value > 1000) return -1;
     return (value + 50) / 100 * 100;

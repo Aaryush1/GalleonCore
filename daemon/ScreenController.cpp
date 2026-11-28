@@ -31,7 +31,6 @@ bool ScreenController::TestScreensaver(const QString &video) { return m_testScre
 bool ScreenController::StartNight(int hour, int minute) { return m_startNight && m_startNight(hour, minute); }
 void ScreenController::EndNight() { if (m_endNight) m_endNight(); }
 bool ScreenController::PreviewTheme(const QString &page) { return m_previewTheme && m_previewTheme(page); }
-void ScreenController::EndThemePreview() { if (m_endThemePreview) m_endThemePreview(); }
 
 
 namespace {

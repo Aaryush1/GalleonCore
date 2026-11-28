@@ -61,21 +61,18 @@ Window {
     property var selectedLamps: []
     readonly property var lastThemeEntry: backend.themes.length > 0 ? backend.themes[Math.min(lastTheme, backend.themes.length - 1)] : null
 
-    // The module follows the theme tab that is open, while the window is shown. galleond keeps what it showed before.
+    // The module follows the theme tab that is open, while the window is shown, and stays on the last theme looked at: leaving the
+    // theme tabs or hiding the window gives nothing back (decision of 28 November 2026). `previewedPage` is what was last asked for,
+    // forgotten when nothing is wanted so that the tab opened again is asked again (the module may have been changed meanwhile).
     function followTab() {
         const wanted = padFollowsTabs && win.visible && win.visibility !== Window.Minimized && tab.kind === "theme" ? tab.page : ""
         if (wanted === previewedPage) return
         previewedPage = wanted
-        if (wanted === "") win.daemon.endThemePreview()
-        else win.daemon.previewTheme(wanted)
+        if (wanted !== "") win.daemon.previewTheme(wanted)
     }
     onTabChanged: followTab()
     onVisibleChanged: followTab()
     onVisibilityChanged: followTab()
-    Connections {
-        target: Qt.application
-        function onAboutToQuit() { if (win.previewedPage !== "") win.daemon.endThemePreviewNow() }
-    }
 
     onClosing: close => {
         if (win.hideOnClose) {

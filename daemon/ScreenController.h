@@ -109,11 +109,7 @@ public:
     };
     void setProfileHandlers(ProfileHandlers handlers) { m_profiles = std::move(handlers); }
     void setScreensaverTestHandler(std::function<bool(const QString &)> handler) { m_testScreensaver = std::move(handler); }
-    void setThemePreviewHandlers(std::function<bool(const QString &)> begin, std::function<void()> end)
-    {
-        m_previewTheme = std::move(begin);
-        m_endThemePreview = std::move(end);
-    }
+    void setThemePreviewHandler(std::function<bool(const QString &)> handler) { m_previewTheme = std::move(handler); }
 
     // The wallpaper of the theme being shown (a catalog name), or empty for a theme that has none. While
     // a theme has one, the screen shows it without touching the saved choice; a theme without one gives
@@ -134,8 +130,7 @@ public Q_SLOTS:
     bool StepProfile(int steps);
     [[nodiscard]] QStringList Profiles() const;
     [[nodiscard]] QString ActiveProfile() const;
-    // Bosun has this theme's tab open: shows it on the module, remembering what the module showed. False while a game
-    // runs. `EndThemePreview`: the tab is closed or another kind of tab is open, the module shows what it showed.
+    // Bosun has this theme's tab open: shows it on the module, which stays on it (the last theme looked at). False while a game runs.
     bool PreviewTheme(const QString &page);
     // Bosun's "Test" button of a screensaver video (as the list writes it): shows it on the module for a short time, until a key
     // or a dial is used. False when it cannot be shown (a game, no module, one already running, not a video of the list).
@@ -144,7 +139,6 @@ public Q_SLOTS:
     // `EndNight` brings the lights back now. Asked again during a night, StartNight only moves the end.
     bool StartNight(int hour, int minute);
     void EndNight();
-    void EndThemePreview();
     // Shows this wallpaper (a catalog name such as "manga-classic/manga-classic-01.jpg").
     // False if the name is unknown or the frame could not be drawn.
     bool SetWallpaper(const QString &name);
@@ -170,7 +164,6 @@ private:
     std::function<bool(const QString &)> m_testScreensaver;
     std::function<bool(int, int)> m_startNight;
     std::function<void()> m_endNight;
-    std::function<void()> m_endThemePreview;
     void applyThemeWallpaper();
     QString m_themeWallpaper;       // what the current theme asks for (may be unknown to the catalog)
     bool m_themeWallpaperShown = false; // the screen shows it now, in place of the saved choice

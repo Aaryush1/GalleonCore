@@ -1022,12 +1022,10 @@ int main(int argc, char *argv[])
 
     controller.setNightHandlers([&nightMode](int hour, int minute) { return nightMode.start(hour, minute); }, [&nightMode] { nightMode.end(); });
     controller.setScreensaverTestHandler([&screensaver](const QString &video) { return screensaver && screensaver->test(video); });
-    controller.setThemePreviewHandlers(
-        [&pages, &screensaver](const QString &page) {
-            if (screensaver) screensaver->notifyActivity();
-            return pages && pages->previewThemePage(page);
-        },
-        [&pages] { if (pages) pages->endThemePreview(); });
+    controller.setThemePreviewHandler([&pages, &screensaver](const QString &page) {
+        if (screensaver) screensaver->notifyActivity();
+        return pages && pages->previewThemePage(page);
+    });
 
     // The keyboard half of the daemon: brightness only, on request, nothing opened until then. It shares nothing with
     // `controller` and the pages: it is reached on its own D-Bus object (Linux) or local control action (Windows).

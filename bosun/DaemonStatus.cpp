@@ -323,21 +323,6 @@ void DaemonStatus::previewTheme(const QString &page)
     connect(watcher, &QDBusPendingCallWatcher::finished, watcher, &QObject::deleteLater);
 }
 
-void DaemonStatus::endThemePreview()
-{
-    if (!running()) return;
-    const auto message = QDBusMessage::createMethodCall(QString::fromLatin1(BusName), QStringLiteral("/org/galleoncore/Deck"), QString::fromLatin1(BusName), QStringLiteral("EndThemePreview"));
-    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message, 1500), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, watcher, &QObject::deleteLater);
-}
-
-void DaemonStatus::endThemePreviewNow()
-{
-    if (!running()) return;
-    const auto message = QDBusMessage::createMethodCall(QString::fromLatin1(BusName), QStringLiteral("/org/galleoncore/Deck"), QString::fromLatin1(BusName), QStringLiteral("EndThemePreview"));
-    QDBusConnection::sessionBus().call(message, QDBus::Block, 300);
-}
-
 QString DaemonStatus::setKeyboardBrightness(int value)
 {
     if (!running()) return tr("Start galleond to change the keyboard brightness");

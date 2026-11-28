@@ -1788,7 +1788,7 @@ private Q_SLOTS:
         return QJsonDocument(QJsonObject{{"version", 1}, {"home", "a"}, {"pages", pages}, {"themes", themes}}).toJson();
     }
 
-    void theModuleFollowsTheThemeTabAndGoesBackToItsThemeWhenThePreviewEnds()
+    void theModuleFollowsTheThemeTabAndStaysOnTheLastOneLookedAt()
     {
         QTemporaryDir const dir;
         const QString file = dir.filePath("pages.json");
@@ -1799,18 +1799,16 @@ private Q_SLOTS:
         f.pressKey(0, true);
         f.pressKey(0, false);
         QCOMPARE(f.media.stopCount, 1);
-        QVERIFY(f.controller->previewThemePage(QStringLiteral("c"))); // the next tab keeps the way back to the first theme
+        QVERIFY(f.controller->previewThemePage(QStringLiteral("c")));
         f.pressKey(0, true);
         f.pressKey(0, false);
         QCOMPARE(f.media.previousCount, 1);
-        f.controller->endThemePreview();
-        f.pressKey(0, true);
-        f.pressKey(0, false);
-        QCOMPARE(f.media.nextCount, 1);
-        QCOMPARE(f.controller->currentTheme()->name, QString("A"));
+        // Nothing gives the first theme back: Bosun's other tabs and a closed window leave the module where it is.
+        QCOMPARE(f.controller->currentTheme()->name, QString("C"));
+        QCOMPARE(f.media.nextCount, 0);
     }
 
-    void aThemeShownForGoodIsNotTakenBackWhenThePreviewEnds()
+    void aThemeThatIsGoneIsAskedForWithoutChangingTheModule()
     {
         QTemporaryDir const dir;
         const QString file = dir.filePath("pages.json");
@@ -1818,20 +1816,9 @@ private Q_SLOTS:
         Fixture f;
         f.controller->loadFile(file);
         QVERIFY(f.controller->previewThemePage(QStringLiteral("b")));
-        QVERIFY(f.controller->showThemePage(QStringLiteral("b"))); // a theme installed from a file, on the tab already open: shown for good
-        f.controller->endThemePreview();
+        QVERIFY(!f.controller->previewThemePage(QStringLiteral("no-such-theme")));
+        QVERIFY(!f.controller->previewThemePage(QString()));
         QCOMPARE(f.controller->currentTheme()->name, QString("B"));
-    }
-
-    void endingAPreviewThatNeverStartedLeavesTheModuleAlone()
-    {
-        QTemporaryDir const dir;
-        const QString file = dir.filePath("pages.json");
-        QVERIFY(writeFile(file, threeThemes()));
-        Fixture f;
-        f.controller->loadFile(file);
-        f.controller->endThemePreview();
-        QCOMPARE(f.controller->currentTheme()->name, QString("A"));
     }
 
     void aThemeTabIsIgnoredWhileAGameRuns()
@@ -1848,11 +1835,9 @@ private Q_SLOTS:
         QCOMPARE(f.controller->currentTheme()->name, QString("Gaming"));
         QVERIFY(!f.controller->previewThemePage(QStringLiteral("b")));
         QCOMPARE(f.controller->currentTheme()->name, QString("Gaming"));
-        f.controller->endThemePreview();
-        QCOMPARE(f.controller->currentTheme()->name, QString("Gaming"));
     }
 
-    void aGameThatStartsDuringThePreviewLeavesTheModuleOnTheThemeBeforeThePreviewWhenItEnds()
+    void aGameThatEndsLeavesTheModuleOnTheLastThemeLookedAt()
     {
         QTemporaryDir const dir;
         const QString file = dir.filePath("pages.json");
@@ -1864,10 +1849,9 @@ private Q_SLOTS:
         f.controller->loadFile(file);
         QVERIFY(f.controller->previewThemePage(QStringLiteral("b")));
         f.controller->setGameActive(true);
-        f.controller->endThemePreview(); // Bosun is closed while the game runs: Gaming stays up
         QCOMPARE(f.controller->currentTheme()->name, QString("Gaming"));
         f.controller->setGameActive(false);
-        QCOMPARE(f.controller->currentTheme()->name, QString("A")); // not B, the theme that was only being looked at
+        QCOMPARE(f.controller->currentTheme()->name, QString("B")); // the theme that was being looked at, not the one before it
     }
 
     // The theme shipped in themes/voice-chat, installed as a user would, then shown by its page.
