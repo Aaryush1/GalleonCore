@@ -137,6 +137,8 @@ QVariantMap configuredFields(const galleond::KeyConfig &key)
             {QStringLiteral("desktop"), action.desktop},
             {QStringLiteral("keyName"), action.keyName},
             {QStringLiteral("appid"), action.appid},
+            {QStringLiteral("profile"), action.profile},
+            {QStringLiteral("profileStep"), action.type == ActionType::Profile ? action.step : 0},
             {QStringLiteral("rawLabel"), key.label},
             {QStringLiteral("rawIcon"), key.icon.name}};
 }
@@ -789,6 +791,8 @@ QString BosunBackend::setKey(const QString &page, int key, const QVariantMap &sp
     out.page = spec.value(QStringLiteral("page")).toString();
     out.keyName = spec.value(QStringLiteral("keyName")).toString();
     out.appid = spec.value(QStringLiteral("appid")).toInt();
+    out.profile = spec.value(QStringLiteral("profile")).toString();
+    out.profileStep = spec.value(QStringLiteral("profileStep")).toInt();
     out.label = spec.value(QStringLiteral("label")).toString();
     out.icon = spec.value(QStringLiteral("icon")).toString();
     return applied(galleond::PagesEditor::setKey(m_file, page, key, out));

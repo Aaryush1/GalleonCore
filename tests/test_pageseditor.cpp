@@ -460,6 +460,49 @@ private Q_SLOTS:
         QCOMPARE(required(music.keys[6]).action.keyName, QStringLiteral("kp7"));
     }
 
+    void aKeyCanGoToAProfileByNameOrStepThroughThem()
+    {
+        Environment const env;
+        QVERIFY(writeFile(env.pages(), themesFile()));
+        KeySpec named = spec("profile");
+        named.profile = "gaming";
+        named.label = "Games";
+        QVERIFY2(PagesEditor::setKey(env.pages(), "music", 0, named).ok, "by name");
+        KeySpec next = spec("profile");
+        next.profileStep = 1;
+        QVERIFY2(PagesEditor::setKey(env.pages(), "music", 1, next).ok, "next");
+        KeySpec previous = spec("profile");
+        previous.profileStep = -1;
+        QVERIFY2(PagesEditor::setKey(env.pages(), "music", 2, previous).ok, "previous");
+
+        const Page music = configOf(env.pages()).pages.value("music");
+        QCOMPARE(int(required(music.keys[0]).action.type), int(ActionType::Profile));
+        QCOMPARE(required(music.keys[0]).action.profile, QStringLiteral("gaming"));
+        QCOMPARE(required(music.keys[0]).label, QStringLiteral("Games"));
+        QCOMPARE(required(music.keys[1]).action.step, 1);
+        QVERIFY(required(music.keys[1]).action.profile.isEmpty());
+        QCOMPARE(required(music.keys[2]).action.step, -1);
+    }
+
+    void aProfileKeyThatIsAskedForBadlyIsRefusedAndNothingIsWritten()
+    {
+        Environment const env;
+        QVERIFY(writeFile(env.pages(), themesFile()));
+        const QByteArray before = readFile(env.pages());
+        QVERIFY(!PagesEditor::setKey(env.pages(), "music", 0, spec("profile")).ok); // neither a name nor a step
+        KeySpec bad = spec("profile");
+        bad.profile = "Not Valid"; // not a profile name
+        QVERIFY(!PagesEditor::setKey(env.pages(), "music", 0, bad).ok);
+        bad.profile = "../x";
+        QVERIFY(!PagesEditor::setKey(env.pages(), "music", 0, bad).ok);
+        bad = spec("profile");
+        bad.profileStep = 17; // more than the most profiles there can be
+        QVERIFY(!PagesEditor::setKey(env.pages(), "music", 0, bad).ok);
+        bad.profileStep = -17;
+        QVERIFY(!PagesEditor::setKey(env.pages(), "music", 0, bad).ok);
+        QCOMPARE(readFile(env.pages()), before);
+    }
+
     void aKeyThatIsAskedForBadlyIsRefusedAndNothingIsWritten()
     {
         Environment const env;

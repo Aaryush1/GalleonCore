@@ -35,6 +35,7 @@ Column {
         case "back": return true
         case "key": return spec.keyName !== ""
         case "steam": return true
+        case "profile": return spec.profile !== "" || spec.profileStep !== 0
         default: return false
         }
     }
@@ -62,6 +63,8 @@ Column {
             page: k.pageTarget || "",
             keyName: k.keyName || "",
             appid: k.appid || 0,
+            profile: k.profile || "",
+            profileStep: k.profileStep || 0,
             label: k.rawLabel || "",
             icon: k.rawIcon || ""
         }
@@ -81,6 +84,14 @@ Column {
         copy.type = id
         if (id === "media" && copy.command === "")
             copy.command = "play-pause"
+        spec = copy
+    }
+
+    // Go to the profile `name`, or (empty name) step by `step`: one of the two, never both.
+    function profilePicked(name, step) {
+        const copy = Object.assign({}, spec)
+        copy.profile = name
+        copy.profileStep = step
         spec = copy
     }
 
@@ -114,6 +125,14 @@ Column {
                 selected: editor.spec.type === modelData.id
                 onClicked: editor.kindPicked(modelData.id)
             }
+        }
+        Pill {
+            // Only when the profiles are in use (or the key already is one, so it can be seen and changed).
+            visible: editor.backend.profilesAvailable || editor.spec.type === "profile"
+            objectName: "kindProfile"
+            text: qsTr("Profile")
+            selected: editor.spec.type === "profile"
+            onClicked: editor.kindPicked("profile")
         }
         Pill {
             visible: editor.spec.type === "steam"
@@ -289,6 +308,35 @@ Column {
                 text: modelData
                 selected: editor.spec.keyName === modelData
                 onClicked: editor.change("keyName", modelData)
+            }
+        }
+    }
+
+    // A profile: go to one by its name, or step through them.
+    Flow {
+        visible: editor.spec.type === "profile"
+        objectName: "profileChoices"
+        width: parent.width
+        spacing: 6
+        Pill {
+            objectName: "profileNext"
+            text: qsTr("Next profile")
+            selected: editor.spec.profile === "" && editor.spec.profileStep > 0
+            onClicked: editor.profilePicked("", 1)
+        }
+        Pill {
+            objectName: "profilePrevious"
+            text: qsTr("Previous profile")
+            selected: editor.spec.profile === "" && editor.spec.profileStep < 0
+            onClicked: editor.profilePicked("", -1)
+        }
+        Repeater {
+            model: editor.backend.profiles
+            delegate: Pill {
+                required property string modelData
+                text: modelData
+                selected: editor.spec.profile === modelData
+                onClicked: editor.profilePicked(modelData, 0)
             }
         }
     }

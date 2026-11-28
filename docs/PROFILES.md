@@ -10,8 +10,9 @@ file can do, a profile can do. One profile is active at a time; `galleond` shows
 window, the applications that run or any key that is typed.
 
 *State (28 November 2026):* the daemon side, the logic of Bosun's backend and Bosun's window are done and tested: a **profile menu at the top of the
-window** (next to the language) and **one entry per profile in the menu of the notification area**. **Not done yet:** the editor of the "profile" key
-(a key that goes to a profile, to the next or to the previous one is written in the pages file by hand for now).
+window** (next to the language), **one entry per profile in the menu of the notification area**, and the **"Profile" kind in the key editor** (go to a
+named profile, the next or the previous one; offered only while profiles are in use, or when the key already is one). The editor writes exactly one of
+`profile` (a valid name) or `step` (+1 or -1); the pages-file validation refuses anything else before a write.
 
 ## Where the files are
 

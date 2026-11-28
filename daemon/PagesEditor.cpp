@@ -114,6 +114,11 @@ QJsonObject actionOf(const KeySpec &spec)
         action.insert(QStringLiteral("key"), spec.keyName);
     } else if (spec.type == QLatin1String("steam")) {
         action.insert(QStringLiteral("appid"), spec.appid);
+    } else if (spec.type == QLatin1String("profile")) {
+        if (!spec.profile.isEmpty())
+            action.insert(QStringLiteral("profile"), spec.profile);
+        else
+            action.insert(QStringLiteral("step"), spec.profileStep);
     }
     return action;
 }
@@ -553,7 +558,7 @@ EditResult PagesEditor::assignApp(const QString &file, const QString &page, int 
 EditResult PagesEditor::setKey(const QString &file, const QString &page, int key, const KeySpec &spec)
 {
     static const QStringList types{QStringLiteral("app"), QStringLiteral("media"), QStringLiteral("page"), QStringLiteral("back"),
-                                   QStringLiteral("key"), QStringLiteral("steam")};
+                                   QStringLiteral("key"), QStringLiteral("steam"), QStringLiteral("profile")};
     if (!types.contains(spec.type))
         return failure(QCoreApplication::translate("PagesEditor", "a key does one of: %1").arg(types.join(QStringLiteral(", "))));
     if (spec.type == QLatin1String("app")) {
