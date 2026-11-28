@@ -9,8 +9,35 @@
 namespace galleond {
 namespace {
 
+// The media keys have no scan code: Windows takes them by virtual key (VK_MEDIA_PLAY_PAUSE and the others of Winuser.h, as documented
+// by Microsoft in "Virtual-Key Codes"), sent as extended keys. Zero for a key that is not one of them.
+UINT mediaVirtualKey(KeyCode key)
+{
+    switch (key) {
+    case KeyCode::MediaPlayPause: return VK_MEDIA_PLAY_PAUSE;
+    case KeyCode::MediaNext: return VK_MEDIA_NEXT_TRACK;
+    case KeyCode::MediaPrevious: return VK_MEDIA_PREV_TRACK;
+    case KeyCode::MediaStop: return VK_MEDIA_STOP;
+    case KeyCode::VolumeUp: return VK_VOLUME_UP;
+    case KeyCode::VolumeDown: return VK_VOLUME_DOWN;
+    case KeyCode::VolumeMute: return VK_VOLUME_MUTE;
+    default: return 0;
+    }
+}
+
+bool sendWindowsMediaKey(UINT virtualKey, bool down)
+{
+    INPUT input{};
+    input.type = INPUT_KEYBOARD;
+    input.ki.wVk = static_cast<WORD>(virtualKey);
+    input.ki.dwFlags = KEYEVENTF_EXTENDEDKEY | (down ? 0U : KEYEVENTF_KEYUP);
+    return SendInput(1, &input, static_cast<int>(sizeof(input))) == 1;
+}
+
 bool sendWindowsKey(KeyCode key, bool down)
 {
+    if (const UINT media = mediaVirtualKey(key); media != 0)
+        return sendWindowsMediaKey(media, down);
     // Virtual-key constants and MapVirtualKeyW are documented in Winuser.h.
     // Use scan codes for physical keypad semantics, including Num Lock state.
     UINT virtualKey = 0;
@@ -62,6 +89,7 @@ bool sendWindowsKey(KeyCode key, bool down)
     case KeyCode::Down: virtualKey = VK_DOWN; break;
     case KeyCode::Left: virtualKey = VK_LEFT; break;
     case KeyCode::Right: virtualKey = VK_RIGHT; break;
+    default: break; // the media keys were sent above
     }
     const UINT scan = MapVirtualKeyW(virtualKey, MAPVK_VK_TO_VSC_EX);
     if (virtualKey == 0 || scan == 0)

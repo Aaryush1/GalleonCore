@@ -44,6 +44,9 @@ constexpr std::array<KeyMapping, AllowedKeyCount> Mapping{{
     {KeyCode::F5, KEY_F5}, {KeyCode::F6, KEY_F6}, {KeyCode::F7, KEY_F7}, {KeyCode::F8, KEY_F8},
     {KeyCode::F9, KEY_F9}, {KeyCode::F10, KEY_F10}, {KeyCode::F11, KEY_F11}, {KeyCode::F12, KEY_F12},
     {KeyCode::Up, KEY_UP}, {KeyCode::Down, KEY_DOWN}, {KeyCode::Left, KEY_LEFT}, {KeyCode::Right, KEY_RIGHT},
+    // The media keys of input-event-codes.h (KEY_STOPCD is the media "stop", not the browser's KEY_STOP).
+    {KeyCode::MediaPlayPause, KEY_PLAYPAUSE}, {KeyCode::MediaNext, KEY_NEXTSONG}, {KeyCode::MediaPrevious, KEY_PREVIOUSSONG},
+    {KeyCode::MediaStop, KEY_STOPCD}, {KeyCode::VolumeUp, KEY_VOLUMEUP}, {KeyCode::VolumeDown, KEY_VOLUMEDOWN}, {KeyCode::VolumeMute, KEY_MUTE},
 }};
 
 // Every key of the whitelist has its entry, in the order of the list: a key added to KeyCode without a native code here fails to build, and
