@@ -1410,6 +1410,14 @@ Window {
         rings: win.rings
         onAnswered: error => win.saved(error)
     }
+    ScrollRail {
+        objectName: "dialsPageScrollRail"
+        flickable: dialsPage
+        active: dialsPage.visible
+        x: dialsPage.x + dialsPage.width + 8
+        y: dialsPage.y
+        height: dialsPage.height
+    }
 
     // ---- the status bar: does the module follow, and what was done
     Rectangle {

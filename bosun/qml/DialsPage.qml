@@ -7,14 +7,20 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-Item {
+Flickable {
     id: dialsPage
     property var rings: null // the RingStore
     // What an edit answered: "" when it was done, else why not.
     signal answered(string error)
 
+    // A window too small for everything scrolls (the rail is mounted beside the page, in Bosun.qml).
+    clip: true
+    contentWidth: width
+    contentHeight: content.height
+
     Column {
-        width: Math.min(parent.width, 640)
+        id: content
+        width: Math.min(dialsPage.width, 640)
         spacing: 14
 
         Text {

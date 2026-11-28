@@ -2218,6 +2218,38 @@ QtObject {
         }
     }
 
+    void theDialsPageScrollsWhenTheWindowIsTooSmallToShowAllOfIt()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        QVERIFY(root->setProperty("height", 300));
+        QVERIFY(root->setProperty("currentTab", 8)); // after the screensavers
+        auto *page = root->findChild<QQuickItem *>("dialsPage");
+        auto *rail = root->findChild<QQuickItem *>("dialsPageScrollRail");
+        QVERIFY(page);
+        QVERIFY(rail);
+        QTRY_VERIFY(page->isVisible());
+        QVERIFY2(page->property("contentHeight").toDouble() > page->height(), "the content should be taller than a 300 px window");
+        QTRY_VERIFY(rail->isVisible());
+        // The end of the page can be reached.
+        QVERIFY(page->setProperty("contentY", page->property("contentHeight").toDouble() - page->height()));
+        QVERIFY(rail->property("travel").toDouble() > 0);
+    }
+
     void aScrollRailFollowsItsFlickableInBothDirectionsAndOnlyShowsWhenSomethingIsOutOfView()
     {
         QQmlEngine engine;
