@@ -34,7 +34,7 @@ Rows by section. Updated when results are recorded. `R` = required for 1.0; the 
 | Section | Rows | Pass | Fail | Blocked | N/A | Not run |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0. Environment | 1 | 0 | 0 | 0 | 0 | 1 |
-| 1. Install and upgrade | 5 | 0 | 0 | 0 | 0 | 5 |
+| 1. Install and upgrade | 5 | 3 | 0 | 0 | 0 | 2 |
 | 2. Module (keys, screen, dials) | 6 | 0 | 0 | 0 | 0 | 6 |
 | 3. Dial rings | 5 | 0 | 0 | 0 | 0 | 5 |
 | 4. Live lighting (keyboard) | 12 | 0 | 0 | 0 | 0 | 12 |
@@ -43,7 +43,7 @@ Rows by section. Updated when results are recorded. `R` = required for 1.0; the 
 | 7. Coexistence | 3 | 0 | 0 | 0 | 0 | 3 |
 | 8. Other programs lighting keys | 11 | 10 | 0 | 0 | 0 | 1 |
 | 9. The keys glow under your fingers | 8 | 6 | 0 | 0 | 0 | 2 |
-| **Total** | **66** | **23** | **0** | **0** | **0** | **43** |
+| **Total** | **66** | **26** | **0** | **0** | **0** | **40** |
 
 **Release gate.** All `R` rows are `Pass`, or each one that is not has a recorded decision of the maintainer to accept it
 for 1.0 (with the reason), and every `Fail` has an open issue or a fix. Nothing in this table is a promise about when.
@@ -52,10 +52,10 @@ for 1.0 (with the reason), and every `Fail` has an open issue or a fix. Nothing 
 
 | Item | Value |
 | --- | --- |
-| Tester | |
-| Date | |
+| Tester | Owner (partly filled: see row 0.1) |
+| Date | 28 Nov 2026 (section 1 rows) |
 | Windows version and build (`winver`) | |
-| Installer used (NSIS Setup / ZIP) and its version | |
+| Installer used (NSIS Setup / ZIP) and its version | NSIS Setup built by the Windows "core" job of CI on the latest merge to `main` at that time (run number not recorded) |
 | `galleond` version (file properties of `galleond.exe`, Details tab) | |
 | Bosun version (Bosun's Updates panel) | |
 | Keyboard firmware (read by the Keyboard tab of Bosun) | |
@@ -83,11 +83,11 @@ for 1.0 (with the reason), and every `Fail` has an open issue or a fix. Nothing 
 
 | ID | Check | Expected | Req. | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Run the NSIS Setup on a clean user. Note any SmartScreen / antivirus message. | Installs per user, no administrator needed. **Record exactly what Windows said** (the code signature is not done yet). | R | Not run | Owner, 25 Nov 2026, Windows 11, Setup of CI run 433 (not a clean user): when the Setup is opened Windows SmartScreen shows "Windows a protégé votre ordinateur" (the Setup is not signed yet); to install one has to click "Informations complémentaires" and then "Exécuter quand même". What the rest of the message said, and the result of the installation on a clean user, were not recorded. |
-| 1.2 | After install: `galleon-keyboard-watchdog.exe` is in the install folder **beside** `galleond.exe`. | Present. (`test-setup.ps1` checks this in the CI; this is the hand check on the real install.) | R | Not run | |
+| 1.1 | Run the NSIS Setup on a clean user. Note any SmartScreen / antivirus message. | Installs per user, no administrator needed. **Record exactly what Windows said** (the code signature is not done yet). | R | Pass | **Owner, 28 Nov 2026, second Windows account "Paul2" (a standard user, not an administrator), Windows 11, Setup of the latest Windows "core" CI job of `main`: no UAC (administrator) window at all; the Setup installed per user, and at the end of the installation Bosun opened and galleond was started.** What SmartScreen said on this install was not recorded (see the first report below). Earlier report, owner, 25 Nov 2026, Windows 11, Setup of CI run 433 (not a clean user): when the Setup is opened Windows SmartScreen shows "Windows a protégé votre ordinateur" (the Setup is not signed yet); to install one has to click "Informations complémentaires" and then "Exécuter quand même". What the rest of the message said, and the result of the installation on a clean user, were not recorded. |
+| 1.2 | After install: `galleon-keyboard-watchdog.exe` is in the install folder **beside** `galleond.exe`. | Present. (`test-setup.ps1` checks this in the CI; this is the hand check on the real install.) | R | Pass | Owner, 28 Nov 2026, account "Paul2" (standard user), same Setup as row 1.1: the file listing of the install folder shows `galleon-keyboard-watchdog.exe` beside `galleond.exe`. |
 | 1.3 | Upgrade over a running install, with Bosun and galleond running. | Both are asked to stop and exit by themselves (no force-kill), the files are replaced, personal files and settings are kept, the new version starts. | R | Not run | |
 | 1.4 | Uninstall with both running. | Both stop, the files are removed, the personal files and settings are **kept**. | R | Not run | |
-| 1.5 | Sign out and in (only if the installer registered the start at sign-in). | Bosun starts minimized in the tray (`--minimized`), galleond starts with the session. No Windows service is created. | A | Not run | |
+| 1.5 | Sign out and in (only if the installer registered the start at sign-in). | Bosun starts minimized in the tray (`--minimized`), galleond starts with the session. No Windows service is created. | A | Pass | Owner, 28 Nov 2026, account "Paul2" (standard user), same Setup as row 1.1: after signing out (from the user avatar of the Start menu) and in again, Bosun was in the notification area and galleond was running, the module worked as expected, and `Get-Service` showed no GalleonCore service (the output was empty). Written from the owner's report; details of the tray and of Bosun's status were in the screenshots he sent. |
 
 ## 2. Module: keys, screen, dials
 
