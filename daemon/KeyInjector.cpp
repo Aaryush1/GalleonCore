@@ -16,13 +16,14 @@ constexpr std::array<const char *, AllowedKeyCount> Names{
     "f13", "f14", "f15", "f16", "f17", "f18", "f19", "f20", "f21", "f22", "f23", "f24",
     "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
     "up", "down", "left", "right",
+    "mediaplaypause", "medianext", "mediaprevious", "mediastop", "volumeup", "volumedown", "volumemute",
 };
-static_assert(static_cast<int>(KeyCode::Right) == AllowedKeyCount);
+static_assert(static_cast<int>(KeyCode::VolumeMute) == AllowedKeyCount);
 }
 
 bool isAllowedKeyCode(int code)
 {
-    return code >= static_cast<int>(KeyCode::Kp0) && code <= static_cast<int>(KeyCode::Right);
+    return code >= static_cast<int>(KeyCode::Kp0) && code <= static_cast<int>(KeyCode::VolumeMute);
 }
 
 std::optional<int> keyCodeForName(const QString &name)
