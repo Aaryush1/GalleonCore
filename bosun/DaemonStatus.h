@@ -75,10 +75,8 @@ public:
     // refused here, before anything is sent. Whether galleond took it comes back as commandError on Linux; on Windows the endpoint has no reply, and the
     // profile shown is in profile-active.json. Without galleond the choice is the file that BosunBackend::setProfile wrote: galleond reads it at its start.
     Q_INVOKABLE [[nodiscard]] QString setProfile(const QString &name);
-    // The theme tab that is open: the module shows that theme, and goes back to what it showed when `endThemePreview`
-    // is sent (the tab is left or the window hidden). galleond decides: nothing happens while a game runs, nor when the
-    // module was changed in between. `endThemePreviewNow` waits (at most a third of a second) for galleond to take the
-    // request: for the moment the application quits. Linux only for now; on Windows they do nothing.
+    // The theme tab that is open: the module shows that theme and stays on it (the last theme looked at), whatever is done next. galleond
+    // decides: nothing happens while a game runs. Linux only for now; on Windows it does nothing.
     // The "Test" button of a screensaver video: galleond shows it on the module for a short time, until a key or a dial is used.
     // "" when the request was sent, else why not. Whether the module could show it comes back as commandError on Linux; on Windows the endpoint has no reply, so a refusal (a game runs, no module) shows nothing.
     Q_INVOKABLE [[nodiscard]] QString testScreensaver(const QString &video);
@@ -88,8 +86,6 @@ public:
     Q_INVOKABLE [[nodiscard]] QString startNight(int hour, int minute);
     Q_INVOKABLE [[nodiscard]] QString endNight();
     Q_INVOKABLE void previewTheme(const QString &page);
-    Q_INVOKABLE void endThemePreview();
-    Q_INVOKABLE void endThemePreviewNow();
     // Asks galleond to set the keyboard's own brightness (0 to 1000, steps of 100). The write is made by the
     // daemon, never here; "" when the request was sent, else why not. The result of the write comes later.
     Q_INVOKABLE [[nodiscard]] QString setKeyboardBrightness(int value);

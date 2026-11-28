@@ -2445,7 +2445,7 @@ QtObject {
         QVERIFY(calibrationY < webHub);
     }
 
-    // Which page the module is asked to follow: the one of the open theme tab, only while the window is shown.
+    // Which page the module is asked to follow: the one of the open theme tab, only while the window is shown. Leaving it asks for nothing.
     // (galleond is not running here: what is checked is the decision, which the window keeps in `previewedPage`.)
     void theModuleIsAskedToFollowTheThemeTabThatIsOpenAndNothingElse()
     {
@@ -2479,7 +2479,7 @@ QtObject {
         QCOMPARE(previewed(), QString());
         QVERIFY(root->setProperty("currentTab", 0));
         QCOMPARE(previewed(), QStringLiteral("main"));
-        window->hide(); // hidden in the notification area: the module is given back
+        window->hide(); // hidden in the notification area: nothing is given back (the module stays on the last theme), but the next show asks again
         QTRY_COMPARE_WITH_TIMEOUT(previewed(), QString(), 3000);
         window->show();
         QTRY_COMPARE_WITH_TIMEOUT(previewed(), QStringLiteral("main"), 3000);
