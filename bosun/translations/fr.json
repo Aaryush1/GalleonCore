@@ -870,5 +870,15 @@
   "Create": "Créer",
   "Rename": "Renommer",
   "Next profile": "Profil suivant",
-  "Previous profile": "Profil précédent"
+  "Previous profile": "Profil précédent",
+  "Another program is using the keyboard's lighting (the Web Hub?): nothing is sent until it has been quiet for a minute.": "Un autre programme utilise l'éclairage du clavier (le Web Hub ?) : rien n'est envoyé tant qu'il n'a pas été calme pendant une minute.",
+  "The lighting stopped after two failures in a row and gave the keys back.": "L'éclairage s'est arrêté après deux échecs de suite et a rendu les touches.",
+  "The keyboard is gone.": "Le clavier a disparu.",
+  "The keyboard could not be opened (plugged in? rights? another program?).": "Le clavier n'a pas pu être ouvert (branché ? droits ? un autre programme ?).",
+  "The computer is shutting down: the lighting was stopped and the keys given back.": "L'ordinateur s'éteint : l'éclairage a été arrêté et les touches rendues.",
+  "The watchdog ended, so the keys are no longer protected: the lighting was stopped and the keys given back.": "Le programme de surveillance s'est arrêté, les touches ne sont donc plus protégées : l'éclairage a été arrêté et les touches rendues.",
+  " (the end of the session was not announced yet)": " (la fin de la session n'avait pas encore été annoncée)",
+  "The keys were given back for the night; they are taken again on waking.": "Les touches ont été rendues pour la nuit ; elles sont reprises au réveil.",
+  "Waiting for the keyboard to come back after waking up.": "En attente du retour du clavier après le réveil.",
+  "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.": "Il n'a pas pu être confirmé que les touches ont été rendues. Le programme de surveillance continue et les rendra quand galleond se terminera."
 }

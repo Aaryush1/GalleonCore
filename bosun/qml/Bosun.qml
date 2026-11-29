@@ -722,7 +722,10 @@ Window {
                     visible: win.daemon.lightingSupported
                     width: parent.width
                     wrapMode: Text.Wrap
-                    color: win.daemon.lightingDetail !== "" && !win.daemon.lightingActive ? "#ffb74d" : "#9aa0a6"
+                    // Given back to another program: bold and red, so that it is not mistaken for "on" (the button stays on, since it is the choice).
+                    color: win.daemon.lightingState === "yielded" ? "#ff6b6b"
+                           : win.daemon.lightingDetail !== "" && !win.daemon.lightingActive ? "#ffb74d" : "#9aa0a6"
+                    font.bold: win.daemon.lightingState === "yielded"
                     font.pixelSize: 13
                     text: {
                         const names = {
@@ -735,7 +738,7 @@ Window {
                             "sleeping": qsTr("Live lighting: paused while the computer sleeps")
                         }
                         const base = names[win.daemon.lightingState] !== undefined ? names[win.daemon.lightingState] : win.daemon.lightingState
-                        return win.daemon.lightingDetail !== "" ? base + " · " + win.daemon.lightingDetail : base
+                        return win.daemon.lightingDetail !== "" ? base + " · " + win.daemon.lightingDetailText(win.daemon.lightingDetail) : base
                     }
                 }
                 // Putting the lighting back when galleond starts: off unless chosen here.

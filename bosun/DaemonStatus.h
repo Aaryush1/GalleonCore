@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "LightingText.h"
 #include <QObject>
 #include <QVariantList>
 #include <QString>
@@ -55,6 +56,8 @@ public:
     [[nodiscard]] static bool lightingSupported();
     [[nodiscard]] QString lightingState() const { return m_lightingState; }
     [[nodiscard]] QString lightingDetail() const { return m_lightingDetail; }
+    // The detail of the state in the language of the window (galleond's sentences are English): the window calls it again when the language changes.
+    Q_INVOKABLE [[nodiscard]] static QString lightingDetailText(const QString &detail) { return translatedLightingDetail(detail); }
     // Anything but "off": galleond holds the keyboard's lighting, or is about to, or will again after a sleep.
     [[nodiscard]] bool lightingActive() const { return m_lightingState != QStringLiteral("off"); }
 

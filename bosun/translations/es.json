@@ -870,5 +870,15 @@
   "Create": "Crear",
   "Rename": "Renombrar",
   "Next profile": "Perfil siguiente",
-  "Previous profile": "Perfil anterior"
+  "Previous profile": "Perfil anterior",
+  "Another program is using the keyboard's lighting (the Web Hub?): nothing is sent until it has been quiet for a minute.": "Otro programa está usando la iluminación del teclado (¿el Web Hub?): no se envía nada hasta que haya estado tranquilo durante un minuto.",
+  "The lighting stopped after two failures in a row and gave the keys back.": "La iluminación se detuvo tras dos fallos seguidos y devolvió las teclas.",
+  "The keyboard is gone.": "El teclado ha desaparecido.",
+  "The keyboard could not be opened (plugged in? rights? another program?).": "No se pudo abrir el teclado (¿conectado? ¿permisos? ¿otro programa?).",
+  "The computer is shutting down: the lighting was stopped and the keys given back.": "El ordenador se está apagando: la iluminación se detuvo y se devolvieron las teclas.",
+  "The watchdog ended, so the keys are no longer protected: the lighting was stopped and the keys given back.": "El programa de vigilancia terminó, así que las teclas ya no están protegidas: la iluminación se detuvo y se devolvieron las teclas.",
+  " (the end of the session was not announced yet)": " (el final de la sesión aún no se había anunciado)",
+  "The keys were given back for the night; they are taken again on waking.": "Las teclas se devolvieron para la noche; se vuelven a tomar al despertar.",
+  "Waiting for the keyboard to come back after waking up.": "Esperando a que el teclado vuelva tras el despertar.",
+  "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.": "No se pudo confirmar que las teclas se devolvieran. El programa de vigilancia sigue vigilando y las devolverá cuando galleond termine."
 }
