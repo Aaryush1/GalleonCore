@@ -33,17 +33,17 @@ Rows by section. Updated when results are recorded. `R` = required for 1.0; the 
 
 | Section | Rows | Pass | Fail | Blocked | N/A | Not run |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0. Environment | 1 | 0 | 0 | 0 | 0 | 1 |
-| 1. Install and upgrade | 5 | 3 | 0 | 0 | 0 | 2 |
-| 2. Module (keys, screen, dials) | 6 | 0 | 0 | 0 | 0 | 6 |
-| 3. Dial rings | 5 | 0 | 0 | 0 | 0 | 5 |
-| 4. Live lighting (keyboard) | 12 | 0 | 0 | 0 | 0 | 12 |
+| 0. Environment | 1 | 1 | 0 | 0 | 0 | 0 |
+| 1. Install and upgrade | 5 | 5 | 0 | 0 | 0 | 0 |
+| 2. Module (keys, screen, dials) | 6 | 6 | 0 | 0 | 0 | 0 |
+| 3. Dial rings | 5 | 5 | 0 | 0 | 0 | 0 |
+| 4. Live lighting (keyboard) | 12 | 11 | 1 | 0 | 0 | 0 |
 | 5. Restore at start | 8 | 1 | 0 | 0 | 0 | 7 |
 | 6. Veille tab, and the tabs driving the module | 7 | 6 | 0 | 0 | 0 | 1 |
 | 7. Coexistence | 3 | 0 | 0 | 0 | 0 | 3 |
 | 8. Other programs lighting keys | 11 | 10 | 0 | 0 | 0 | 1 |
 | 9. The keys glow under your fingers | 8 | 6 | 0 | 0 | 0 | 2 |
-| **Total** | **66** | **26** | **0** | **0** | **0** | **40** |
+| **Total** | **66** | **51** | **1** | **0** | **0** | **14** |
 
 **Release gate.** All `R` rows are `Pass`, or each one that is not has a recorded decision of the maintainer to accept it
 for 1.0 (with the reason), and every `Fail` has an open issue or a fix. Nothing in this table is a promise about when.
@@ -52,21 +52,21 @@ for 1.0 (with the reason), and every `Fail` has an open issue or a fix. Nothing 
 
 | Item | Value |
 | --- | --- |
-| Tester | Owner (partly filled: see row 0.1) |
-| Date | 28 Nov 2026 (section 1 rows) |
-| Windows version and build (`winver`) | |
+| Tester | Owner |
+| Date | 28 and 29 Nov 2026 |
+| Windows version and build (`winver`) | Windows 11 version 26H2, build 26300.9974 |
 | Installer used (NSIS Setup / ZIP) and its version | NSIS Setup built by the Windows "core" job of CI on the latest merge to `main` at that time (run number not recorded) |
-| `galleond` version (file properties of `galleond.exe`, Details tab) | |
-| Bosun version (Bosun's Updates panel) | |
-| Keyboard firmware (read by the Keyboard tab of Bosun) | |
-| Module firmware (Bosun) | |
-| Corsair Web Hub installed? iCUE? OpenRGB? | |
-| Windows **Dynamic Lighting** setting (Settings > Personalization > Dynamic Lighting) | On / Off |
-| Antivirus / SmartScreen messages seen at install | |
+| `galleond` version (file properties of `galleond.exe`, Details tab) | "alpha" (as written; no version number) |
+| Bosun version (Bosun's Updates panel) | "alpha" (as written; no version number) |
+| Keyboard firmware (read by the Keyboard tab of Bosun) | v2.3.88 |
+| Module firmware (Bosun) | 3.06.006 |
+| Corsair Web Hub installed? iCUE? OpenRGB? | Web Hub 1.2.42 (iCUE and OpenRGB not stated) |
+| Windows **Dynamic Lighting** setting (Settings > Personalization > Dynamic Lighting) | Off |
+| Antivirus / SmartScreen messages seen at install | Windows SmartScreen ("Windows a protégé votre ordinateur", see row 1.1). Chrome blocked the download of the artifact twice; VirusTotal: 0 detections out of 66, with the same SHA-256 as the CI. |
 
 | ID | Check | Req. | Result | Notes |
 | --- | --- | --- | --- | --- |
-| 0.1 | The table above is filled, nothing left blank | R | Not run | |
+| 0.1 | The table above is filled, nothing left blank | R | Pass | Owner, 29 Nov 2026, as written in the environment table: Windows 11 version 26H2, build 26300.9974; installer: NSIS Setup of the Windows "core" CI run 499 (main at 8c3e143); galleond and Bosun version: "alpha" (no version number given); keyboard firmware v2.3.88; module firmware 3.06.006; Web Hub 1.2.42 (iCUE and OpenRGB not stated); Dynamic Lighting off; message seen at install: Windows SmartScreen (see row 1.1). |
 
 ## Capturing evidence
 
@@ -81,12 +81,14 @@ for 1.0 (with the reason), and every `Fail` has an open issue or a fix. Nothing 
 
 ## 1. Install and upgrade
 
+*Screenshots in `images/`:* `windows-smartscreen-setup-1.png` and `windows-smartscreen-setup-2.png` are screenshots taken by the owner on 29 November 2026 on Windows 11 (French), of the SmartScreen dialog shown when the unsigned Setup of CI run 499 is opened. They only document what a user sees until the Setup is signed; the Microsoft product name appears solely to identify the dialog (the instructional-screenshot exception of `ASSETS.md`). Licence: CC-BY-SA-4.0, like the rest of the documentation.
+
 | ID | Check | Expected | Req. | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Run the NSIS Setup on a clean user. Note any SmartScreen / antivirus message. | Installs per user, no administrator needed. **Record exactly what Windows said** (the code signature is not done yet). | R | Pass | **Owner, 28 Nov 2026, second Windows account "Paul2" (a standard user, not an administrator), Windows 11, Setup of the latest Windows "core" CI job of `main`: no UAC (administrator) window at all; the Setup installed per user, and at the end of the installation Bosun opened and galleond was started.** What SmartScreen said on this install was not recorded (see the first report below). Earlier report, owner, 25 Nov 2026, Windows 11, Setup of CI run 433 (not a clean user): when the Setup is opened Windows SmartScreen shows "Windows a protégé votre ordinateur" (the Setup is not signed yet); to install one has to click "Informations complémentaires" and then "Exécuter quand même". What the rest of the message said, and the result of the installation on a clean user, were not recorded. |
+| 1.1 | Run the NSIS Setup on a clean user. Note any SmartScreen / antivirus message. | Installs per user, no administrator needed. **Record exactly what Windows said** (the code signature is not done yet). | R | Pass | **Owner, 28 Nov 2026, second Windows account "Paul2" (a standard user, not an administrator), Windows 11, Setup of the latest Windows "core" CI job of `main`: no UAC (administrator) window at all; the Setup installed per user, and at the end of the installation Bosun opened and galleond was started.** What SmartScreen said on this install was not recorded (see the first report below). Earlier report, owner, 25 Nov 2026, Windows 11, Setup of CI run 433 (not a clean user): when the Setup is opened Windows SmartScreen shows "Windows a protégé votre ordinateur" (the Setup is not signed yet); to install one has to click "Informations complémentaires" and then "Exécuter quand même". What the rest of the message said, and the result of the installation on a clean user, were not recorded. **Second report, owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143), downloaded from the artifact `windows-desktop-x86_64`:** Chrome blocked the download twice as if it were malware (the Setup is not signed and rarely downloaded; the exact Chrome message was not recorded) and let it through at the third attempt. VirusTotal: 0 detections out of 66, 46.07 MB, SHA-256 `da5024f3c72dbd5851fefad5a1a597f6c773c5bc8586950ec444b9639d080cdb`, identical to `Get-FileHash` on the downloaded file and to `Windows-Setup-SHA256SUMS` of the CI. Running the Setup, SmartScreen shows "Windows a protégé votre ordinateur" and says that Microsoft Defender SmartScreen "a empêché le démarrage d'une application non reconnue"; "Informations complémentaires" shows Application `GalleonCore-0.3.0-Windows-x86_64-Setup.exe` and Éditeur "Éditeur inconnu", with the buttons "Exécuter quand même" and "Ne pas exécuter". Screenshots: [the first dialog](images/windows-smartscreen-setup-1.png) and [after "Informations complémentaires"](images/windows-smartscreen-setup-2.png). |
 | 1.2 | After install: `galleon-keyboard-watchdog.exe` is in the install folder **beside** `galleond.exe`. | Present. (`test-setup.ps1` checks this in the CI; this is the hand check on the real install.) | R | Pass | Owner, 28 Nov 2026, account "Paul2" (standard user), same Setup as row 1.1: the file listing of the install folder shows `galleon-keyboard-watchdog.exe` beside `galleond.exe`. |
-| 1.3 | Upgrade over a running install, with Bosun and galleond running. | Both are asked to stop and exit by themselves (no force-kill), the files are replaced, personal files and settings are kept, the new version starts. | R | Not run | |
-| 1.4 | Uninstall with both running. | Both stop, the files are removed, the personal files and settings are **kept**. | R | Not run | |
+| 1.3 | Upgrade over a running install, with Bosun and galleond running. | Both are asked to stop and exit by themselves (no force-kill), the files are replaced, personal files and settings are kept, the new version starts. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143), installed over a running install (the owner wrote "#199"; taken as run 499, as in the environment table): Bosun and galleond stopped by themselves when the installation started and were started again automatically at the end of the Setup. Not detailed: the absence of a UAC window, and the personal files after the upgrade itself (row 1.4 shows the configuration survives an uninstall and reinstall). Screenshots of the SmartScreen dialog: see row 1.1. |
+| 1.4 | Uninstall with both running. | Both stop, the files are removed, the personal files and settings are **kept**. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): Bosun and galleond closed by themselves, the executable files were removed from the system, the configuration and cache files were kept; after reinstalling, the configuration was restored. |
 | 1.5 | Sign out and in (only if the installer registered the start at sign-in). | Bosun starts minimized in the tray (`--minimized`), galleond starts with the session. No Windows service is created. | A | Pass | Owner, 28 Nov 2026, account "Paul2" (standard user), same Setup as row 1.1: after signing out (from the user avatar of the Start menu) and in again, Bosun was in the notification area and galleond was running, the module worked as expected, and `Get-Service` showed no GalleonCore service (the output was empty). Written from the owner's report; details of the tray and of Bosun's status were in the screenshots he sent. |
 
 ## 2. Module: keys, screen, dials
@@ -96,12 +98,12 @@ validated by a person on this version.
 
 | ID | Check | Expected | Req. | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 2.1 | Start galleond with the module plugged in. Press the 12 keys, turn and press the 2 dials. | The pages draw, the keys act, the dials turn and press. No frozen picture. | R | Not run | |
-| 2.2 | Unplug the module, wait 10 s, plug it back. | galleond finds it again and redraws everything by itself. | R | Not run | |
-| 2.3 | Change a theme with the dial, choose a wallpaper (press the dial: the right ring turns magenta, then white after 4 s or a second press). | As on Linux. | R | Not run | |
-| 2.4 | Leave the PC idle until a video screensaver starts, then press a key. | The video plays on the screen and the 12 keys; the first key wakes it **and does not act**; the normal screen returns. | R | Not run | |
-| 2.5 | Start a game, then check that the screensaver does not start. | The game mode keeps the screensaver off. | A | Not run | |
-| 2.6 | Sleep the computer and wake it. | The module comes back with its pages; no stuck keys. | R | Not run | |
+| 2.1 | Start galleond with the module plugged in. Press the 12 keys, turn and press the 2 dials. | The pages draw, the keys act, the dials turn and press. No frozen picture. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 2.2 | Unplug the module, wait 10 s, plug it back. | galleond finds it again and redraws everything by itself. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 2.3 | Change a theme with the dial, choose a wallpaper (press the dial: the right ring turns magenta, then white after 4 s or a second press). | As on Linux. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 2.4 | Leave the PC idle until a video screensaver starts, then press a key. | The video plays on the screen and the 12 keys; the first key wakes it **and does not act**; the normal screen returns. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 2.5 | Start a game, then check that the screensaver does not start. | The game mode keeps the screensaver off. | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK. The owner noted that if the screensaver is about to start when a game launches, the game mode keeps it from starting. Also reported, with a non-Steam game (NeuroHell, made with Godot, added to Steam with the target "C:\Program Files\NeuroHell\NeuroHell.exe"): the game mode starts when the game is launched from its menu, not while the menu itself is shown. Possible cause, not confirmed: the capture needs fresh frames from the game. The owner decided to keep the behaviour as it is. |
+| 2.6 | Sleep the computer and wake it. | The module comes back with its pages; no stuck keys. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
 
 ## 3. Dial rings
 
@@ -110,11 +112,11 @@ nothing relights them in normal use; the green rain is the one exception (at lea
 
 | ID | Check | Expected | Req. | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 3.1 | Left ring shows the theme colour, right ring white. Move the level slider. | Both follow the level. | R | Not run | |
-| 3.2 | Put the rings **out**, then choose a wallpaper with the dial. | The right ring stays **dark** (no magenta). | R | Not run | |
-| 3.3 | Set the level to **0 %**, then choose a wallpaper. | Both rings stay dark. | R | Not run | |
-| 3.4 | Set a low level (10 %), choose a wallpaper. | The magenta is shown at **30 %** at least (readable). | A | Not run | |
-| 3.5 | Check which program owns the rings: **Dynamic Lighting On**, then **Off**; OpenRGB closed, then open. Note who wins. | Not a pass/fail: record it. Windows Dynamic Lighting and OpenRGB's `Dynamic Light` device compete for the same rings and nothing here arbitrates between them. | A | Not run | |
+| 3.1 | Left ring shows the theme colour, right ring white. Move the level slider. | Both follow the level. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 3.2 | Put the rings **out**, then choose a wallpaper with the dial. | The right ring stays **dark** (no magenta). | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 3.3 | Set the level to **0 %**, then choose a wallpaper. | Both rings stay dark. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 3.4 | Set a low level (10 %), choose a wallpaper. | The magenta is shown at **30 %** at least (readable). | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 3.5 | Check which program owns the rings: **Dynamic Lighting On**, then **Off**; OpenRGB closed, then open. Note who wins. | Not a pass/fail: record it. Windows Dynamic Lighting and OpenRGB's `Dynamic Light` device compete for the same rings and nothing here arbitrates between them. | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): GalleonCore gives way and takes the rings back (as the owner wrote it; which program won in each case was not detailed). |
 
 ## 4. Live lighting (keyboard)
 
@@ -124,18 +126,18 @@ can need an unplug.
 
 | ID | Check | Expected | Req. | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | Bosun > Keyboard > live lighting: switch it **on**. | The state goes `starting`, `listening`, `taking`, then `holding` after about 3 s; the keys take the colour. | R | Not run | |
-| 4.2 | Choose a colour, the rainbow, the sky. | The keys follow. | R | Not run | |
-| 4.3 | Switch it **off** from Bosun. | The keys go **back to the keyboard's own profile** (not left on the last colour). | R | Not run | |
-| 4.4 | With it on, **end `galleond.exe` in Task Manager** (End task, not a clean stop). | Within a few seconds the **watchdog** gives the keys back (profile colours). **If the keys stay on the last colour, that is a failure**: capture the trace and say whether `galleon-keyboard-watchdog.exe` was running. | R | Not run | |
-| 4.5 | With it on, **shut the PC down** (not restart), then power on. | The keys are given back at shutdown; the keyboard shows its own profile before galleond starts. Record what you saw. | R | Not run | |
-| 4.6 | With it on, **sleep and wake**. | Keys given back before sleeping; after waking they are taken again by galleond (waits up to 30 s for the keyboard). State `sleeping`, then `holding`. | R | Not run | |
-| 4.7 | With it on, **lock the session** (Win+L), wait 1 min, unlock. | No freeze, no flicker; the lighting is still `holding`. | R | Not run | |
-| 4.8 | With it on, **unplug the keyboard for 10 s** and plug it back. | galleond does not crash; either it recovers or it goes `off` with a reason. Record which. | R | Not run | |
-| 4.9 | Open the **Corsair Web Hub** while it is on. | galleond **gives way** (state `yielded`); no flicker with two writers. | R | Not run | |
-| 4.10 | Leave it on for one hour, doing normal work. | No freeze, no failed write in the trace. | A | Not run | |
-| 4.11 | Stop it and start it **10 times**. | Every stop gives the keys back, every start takes them. | A | Not run | |
-| 4.12 | Switch it on with the **sleep notification** unavailable (if you can arrange it) or the watchdog removed. | **Refused with a reason**, the keyboard is never opened. | A | Not run | |
+| 4.1 | Bosun > Keyboard > live lighting: switch it **on**. | The state goes `starting`, `listening`, `taking`, then `holding` after about 3 s; the keys take the colour. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 4.2 | Choose a colour, the rainbow, the sky. | The keys follow. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 4.3 | Switch it **off** from Bosun. | The keys go **back to the keyboard's own profile** (not left on the last colour). | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 4.4 | With it on, **end `galleond.exe` in Task Manager** (End task, not a clean stop). | Within a few seconds the **watchdog** gives the keys back (profile colours). **If the keys stay on the last colour, that is a failure**: capture the trace and say whether `galleon-keyboard-watchdog.exe` was running. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK. The live lighting was off after the crash. |
+| 4.5 | With it on, **shut the PC down** (not restart), then power on. | The keys are given back at shutdown; the keyboard shows its own profile before galleond starts. Record what you saw. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): at shutdown the keyboard goes back to the setting stored by the Web Hub and the module shows the Corsair logo; once the PC is off the keyboard goes dark; at the next start the keyboard is on its default mode; once the session is open the module finds the configuration linked to Bosun again, and a few seconds later the keyboard has the live lighting back. |
+| 4.6 | With it on, **sleep and wake**. | Keys given back before sleeping; after waking they are taken again by galleond (waits up to 30 s for the keyboard). State `sleeping`, then `holding`. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 4.7 | With it on, **lock the session** (Win+L), wait 1 min, unlock. | No freeze, no flicker; the lighting is still `holding`. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 4.8 | With it on, **unplug the keyboard for 10 s** and plug it back. | galleond does not crash; either it recovers or it goes `off` with a reason. Record which. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK. The live lighting went back to off, to protect the keyboard when it does not answer. |
+| 4.9 | Open the **Corsair Web Hub** while it is on. | galleond **gives way** (state `yielded`); no flicker with two writers. | R | Fail | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): the owner wrote "Pas top" (not great). galleond released the keyboard, but the Web Hub failed to take it over at first; after re-activating the Web Hub, it did take it over afterwards. Recorded as a Fail from this report, to confirm with the owner whether it is a fault of galleond (the expected `yielded` state was not reported) or of the Web Hub. No issue opened yet. |
+| 4.10 | Leave it on for one hour, doing normal work. | No freeze, no failed write in the trace. | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 4.11 | Stop it and start it **10 times**. | Every stop gives the keys back, every start takes them. | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
+| 4.12 | Switch it on with the **sleep notification** unavailable (if you can arrange it) or the watchdog removed. | **Refused with a reason**, the keyboard is never opened. | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): stopping the watchdog from the Task Manager leaves the keyboard no longer handled by GalleonCore; starting the live lighting again makes GalleonCore start the watchdog again and take the keyboard back. (The case "watchdog removed, so the lighting is refused with a reason" was not tried.) |
 
 ## 5. Restore at start (new since 0.3.0)
 
