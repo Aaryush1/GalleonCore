@@ -233,6 +233,11 @@ Two things a packager must not undo:
 - **It must outlive `galleond`.** It is the process that gives the keyboard's keys back after a crash. The user service
   therefore says `KillMode=process`: with systemd's default (`control-group`) the watchdog would be killed with `galleond`, at
   the very moment it is needed. (`tools/systemd/galleond.service`, the dev unit and the unit written for the AppImage.)
+- **It does not cover a reset or a power cut.** It gives the keys back when `galleond` dies, because it outlives it. If the whole
+  machine is reset (the reset button, a freeze) the watchdog dies with everything else, and a keyboard whose USB port stays
+  powered stays in its software-driven mode, on the last colour sent, until it is unplugged or another program takes it.
+  Observed once, 28 November 2026 (see `ROADMAP.md`). Nothing at the start of `galleond` takes such a keyboard back: another
+  program (Web Hub, iCUE, OpenRGB) may legitimately hold that mode.
 - **It writes nothing.** Not a log, not a state file: the first Guard of the C# solution it descends from crashed at start by
   writing its log inside the read-only application folder, and for two builds nothing showed it. It is tested from a
   read-only copy (`tests/test_keyboardwatchdogtool.cpp`) and, installed, by `--dry-run` (no keyboard is opened).
