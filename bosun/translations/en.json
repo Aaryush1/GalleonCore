@@ -870,5 +870,15 @@
   "Create": "Create",
   "Rename": "Rename",
   "Next profile": "Next profile",
-  "Previous profile": "Previous profile"
+  "Previous profile": "Previous profile",
+  "Another program is using the keyboard's lighting (the Web Hub?): nothing is sent until it has been quiet for a minute.": "Another program is using the keyboard's lighting (the Web Hub?): nothing is sent until it has been quiet for a minute.",
+  "The lighting stopped after two failures in a row and gave the keys back.": "The lighting stopped after two failures in a row and gave the keys back.",
+  "The keyboard is gone.": "The keyboard is gone.",
+  "The keyboard could not be opened (plugged in? rights? another program?).": "The keyboard could not be opened (plugged in? rights? another program?).",
+  "The computer is shutting down: the lighting was stopped and the keys given back.": "The computer is shutting down: the lighting was stopped and the keys given back.",
+  "The watchdog ended, so the keys are no longer protected: the lighting was stopped and the keys given back.": "The watchdog ended, so the keys are no longer protected: the lighting was stopped and the keys given back.",
+  " (the end of the session was not announced yet)": " (the end of the session was not announced yet)",
+  "The keys were given back for the night; they are taken again on waking.": "The keys were given back for the night; they are taken again on waking.",
+  "Waiting for the keyboard to come back after waking up.": "Waiting for the keyboard to come back after waking up.",
+  "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.": "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends."
 }

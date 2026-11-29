@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Paul Woisard
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LanguageSettings.h"
+#include "LightingText.h"
 #include "TrayMenu.h"
 #include "UpdateChecker.h"
 
@@ -128,6 +129,32 @@ private Q_SLOTS:
         QVERIFY(translator.translate("ctx", "Close").isEmpty());
         QVERIFY(!translator.load({}));
         QVERIFY(translator.translate("ctx", "Open").isEmpty());
+    }
+
+    // What galleond says about the live lighting is English; the window shows it in its own language.
+    void theSentencesOfGalleondAboutTheLightingAreShownInTheLanguageOfTheWindow()
+    {
+        const QString given = QStringLiteral("Another program is using the keyboard's lighting (the Web Hub?): nothing is sent until it has been quiet for a minute.");
+        // Without a catalog the English comes back as it is, and so does any sentence that is not galleond's.
+        QCOMPARE(bosun::translatedLightingDetail(given), given);
+        QCOMPARE(bosun::translatedLightingDetail(QStringLiteral("Something else")), QStringLiteral("Something else"));
+        QCOMPARE(bosun::translatedLightingDetail(QString()), QString());
+        bosun::CatalogTranslator translator;
+        QVERIFY(translator.load(QJsonObject{{given, QStringLiteral("Un autre programme utilise l'éclairage.")},
+                                            {QStringLiteral("The keyboard is gone."), QStringLiteral("Le clavier a disparu.")},
+                                            {QStringLiteral("The watchdog ended, so the keys are no longer protected: the lighting was stopped and the keys given back."),
+                                             QStringLiteral("La surveillance s'est arrêtée.")},
+                                            {QStringLiteral(" (the end of the session was not announced yet)"), QStringLiteral(" (fin de session non annoncée)")}}));
+        QVERIFY(QCoreApplication::installTranslator(&translator));
+        QCOMPARE(bosun::translatedLightingDetail(given), QStringLiteral("Un autre programme utilise l'éclairage."));
+        QCOMPARE(bosun::translatedLightingDetail(QStringLiteral("The keyboard is gone.")), QStringLiteral("Le clavier a disparu."));
+        // A sentence with another added to its end is translated in both parts.
+        QCOMPARE(bosun::translatedLightingDetail(QStringLiteral("The watchdog ended, so the keys are no longer protected: the lighting was stopped and the keys given back."
+                                                                " (the end of the session was not announced yet)")),
+                 QStringLiteral("La surveillance s'est arrêtée. (fin de session non annoncée)"));
+        // Text of galleond that is not in the catalog is shown as it came; unknown text after a known sentence is kept.
+        QCOMPARE(bosun::translatedLightingDetail(QStringLiteral("The keyboard is gone. Extra")), QStringLiteral("Le clavier a disparu. Extra"));
+        QVERIFY(QCoreApplication::removeTranslator(&translator));
     }
 };
 QTEST_GUILESS_MAIN(TestLanguages)

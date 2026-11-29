@@ -870,5 +870,15 @@
   "Create": "Erstellen",
   "Rename": "Umbenennen",
   "Next profile": "Nächstes Profil",
-  "Previous profile": "Vorheriges Profil"
+  "Previous profile": "Vorheriges Profil",
+  "Another program is using the keyboard's lighting (the Web Hub?): nothing is sent until it has been quiet for a minute.": "Ein anderes Programm nutzt die Beleuchtung der Tastatur (der Web Hub?): Es wird nichts gesendet, bis es eine Minute lang ruhig war.",
+  "The lighting stopped after two failures in a row and gave the keys back.": "Die Beleuchtung hat nach zwei Fehlern in Folge angehalten und die Tasten zurückgegeben.",
+  "The keyboard is gone.": "Die Tastatur ist verschwunden.",
+  "The keyboard could not be opened (plugged in? rights? another program?).": "Die Tastatur konnte nicht geöffnet werden (angesteckt? Rechte? ein anderes Programm?).",
+  "The computer is shutting down: the lighting was stopped and the keys given back.": "Der Computer wird heruntergefahren: Die Beleuchtung wurde gestoppt und die Tasten zurückgegeben.",
+  "The watchdog ended, so the keys are no longer protected: the lighting was stopped and the keys given back.": "Der Überwachungsprozess wurde beendet, die Tasten sind also nicht mehr geschützt: Die Beleuchtung wurde gestoppt und die Tasten zurückgegeben.",
+  " (the end of the session was not announced yet)": " (das Ende der Sitzung war noch nicht angekündigt)",
+  "The keys were given back for the night; they are taken again on waking.": "Die Tasten wurden für die Nacht zurückgegeben; beim Aufwachen werden sie wieder übernommen.",
+  "Waiting for the keyboard to come back after waking up.": "Warten darauf, dass die Tastatur nach dem Aufwachen zurückkehrt.",
+  "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.": "Es konnte nicht bestätigt werden, dass die Tasten zurückgegeben wurden. Der Überwachungsprozess wacht weiter und gibt sie zurück, wenn galleond endet."
 }
