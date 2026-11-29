@@ -37,13 +37,13 @@ Rows by section. Updated when results are recorded. `R` = required for 1.0; the 
 | 1. Install and upgrade | 5 | 5 | 0 | 0 | 0 | 0 |
 | 2. Module (keys, screen, dials) | 6 | 6 | 0 | 0 | 0 | 0 |
 | 3. Dial rings | 5 | 5 | 0 | 0 | 0 | 0 |
-| 4. Live lighting (keyboard) | 12 | 11 | 1 | 0 | 0 | 0 |
+| 4. Live lighting (keyboard) | 12 | 12 | 0 | 0 | 0 | 0 |
 | 5. Restore at start | 8 | 1 | 0 | 0 | 0 | 7 |
 | 6. Veille tab, and the tabs driving the module | 7 | 6 | 0 | 0 | 0 | 1 |
 | 7. Coexistence | 3 | 0 | 0 | 0 | 0 | 3 |
 | 8. Other programs lighting keys | 11 | 10 | 0 | 0 | 0 | 1 |
 | 9. The keys glow under your fingers | 8 | 6 | 0 | 0 | 0 | 2 |
-| **Total** | **66** | **51** | **1** | **0** | **0** | **14** |
+| **Total** | **66** | **52** | **0** | **0** | **0** | **14** |
 
 **Release gate.** All `R` rows are `Pass`, or each one that is not has a recorded decision of the maintainer to accept it
 for 1.0 (with the reason), and every `Fail` has an open issue or a fix. Nothing in this table is a promise about when.
@@ -134,7 +134,7 @@ can need an unplug.
 | 4.6 | With it on, **sleep and wake**. | Keys given back before sleeping; after waking they are taken again by galleond (waits up to 30 s for the keyboard). State `sleeping`, then `holding`. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
 | 4.7 | With it on, **lock the session** (Win+L), wait 1 min, unlock. | No freeze, no flicker; the lighting is still `holding`. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
 | 4.8 | With it on, **unplug the keyboard for 10 s** and plug it back. | galleond does not crash; either it recovers or it goes `off` with a reason. Record which. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK. The live lighting went back to off, to protect the keyboard when it does not answer. |
-| 4.9 | Open the **Corsair Web Hub** while it is on. | galleond **gives way** (state `yielded`); no flicker with two writers. | R | Fail | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): the owner wrote "Pas top" (not great). galleond released the keyboard, but the Web Hub failed to take it over at first; after re-activating the Web Hub, it did take it over afterwards. Recorded as a Fail from this report, to confirm with the owner whether it is a fault of galleond (the expected `yielded` state was not reported) or of the Web Hub. No issue opened yet. |
+| 4.9 | Open the **Corsair Web Hub** while it is on. | galleond **gives way** (state `yielded`); no flicker with two writers. | R | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143), three observations. (1) First try: opening the Web Hub, it asked to resynchronise the keyboard (showing its name); the owner accepted, the keyboard showed many colours as after a reset, the Web Hub spun then failed, and the keyboard kept the many colours until the Web Hub was reloaded and its gamer mode re-activated, which put the keyboard back to green. (2) Second try, with Bosun not running: the Web Hub took the keyboard without trouble; then GalleonCore was started and the Web Hub opened again and took the keyboard, but the live lighting button stayed on. (3) Third try (two screenshots): Bosun showed "Éclairage en direct : rendu à un autre programme" (the sentence after it was in English; fixed by #203) and **about a minute later galleond took the keyboard back by itself** ("allumé"), as the design says (row 7.1). The owner's reading: the Web Hub takes the keyboard back when its gamer mode is active, and has trouble taking it when its gamer mode is off, even if the keyboard was left in its memory: a Web Hub behaviour. What was expected of galleond was seen (it gave way, state `yielded` shown, nothing sent, no crash); flicker with two writers was not described. Recorded as Pass on that reading, changed from the Fail of the first recording, which was made from "Pas top"; the Web Hub resynchronisation failure is noted here and not counted against galleond. To be re-opened if the owner finds galleond involved. |
 | 4.10 | Leave it on for one hour, doing normal work. | No freeze, no failed write in the trace. | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
 | 4.11 | Stop it and start it **10 times**. | Every stop gives the keys back, every start takes them. | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): OK (no detail given). |
 | 4.12 | Switch it on with the **sleep notification** unavailable (if you can arrange it) or the watchdog removed. | **Refused with a reason**, the keyboard is never opened. | A | Pass | Owner, 29 Nov 2026, Windows 11, Setup of CI run 499 (main at 8c3e143): stopping the watchdog from the Task Manager leaves the keyboard no longer handled by GalleonCore; starting the live lighting again makes GalleonCore start the watchdog again and take the keyboard back. (The case "watchdog removed, so the lighting is refused with a reason" was not tried.) |
@@ -178,7 +178,7 @@ there is that nothing changes.
 
 | ID | Check | Expected | Req. | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 7.1 | Web Hub open **and idle** with the live lighting on, for 2 min. | galleond may resume after its quiet period (about 60 s) and **yield again** at the Web Hub's next command; the Web Hub preview may briefly show galleond's frame. Record. | A | Not run | |
+| 7.1 | Web Hub open **and idle** with the live lighting on, for 2 min. | galleond may resume after its quiet period (about 60 s) and **yield again** at the Web Hub's next command; the Web Hub preview may briefly show galleond's frame. Record. | A | Not run | Not run as written (no 2-minute idle test). Seen incidentally, owner, 29 Nov 2026, Windows 11, Setup of CI run 499: after the Web Hub took the keyboard, galleond took it back by itself about a minute later (see row 4.9). |
 | 7.2 | Another RGB program owns the keyboard first (Web Hub or another host in mode 2), then switch galleond's lighting on. | galleond waits for the keyboard to be free (`listening`) or refuses; it never fights. | R | Not run | |
 | 7.3 | Run **galleond and Aaryush1's helper** (or another writer) together, if available. | Not a pass/fail: a second writer in the same mode is **not detected** by galleond (it only sees the mode and foreign replies), so expect flicker, and record it. The planned local API will remove the need for a second writer. | A | Not run | |
 
