@@ -49,6 +49,13 @@ const QString &settingWallpaper()
     return key;
 }
 
+// Set when the person took the wallpaper off on purpose: a screen with no wallpaper is then their choice, not a fresh install.
+const QString &settingWallpaperNone()
+{
+    static const QString key = QStringLiteral("wallpaperNone");
+    return key;
+}
+
 QSettings settings()
 {
     return QSettings(QStringLiteral("galleoncore"), QStringLiteral("galleond"));
@@ -170,11 +177,33 @@ QStringList ScreenController::Wallpapers() const
     return names;
 }
 
+QString ScreenController::defaultWallpaperName() const
+{
+    // Nothing was ever chosen (a fresh install): without a wallpaper galleond draws nothing on the module's screen, so the first one of the
+    // catalog is shown. It is not saved: the first the person chooses takes its place. A wallpaper taken off on purpose is never put back.
+    if (settings().value(settingWallpaperNone(), false).toBool())
+        return {};
+    const auto &entries = m_catalog.entries();
+    return entries.isEmpty() ? QString() : entries.first().name;
+}
+
 void ScreenController::restore()
 {
     const QString name = settings().value(settingWallpaper()).toString();
-    if (name.isEmpty())
+    if (name.isEmpty()) {
+        const QString first = defaultWallpaperName();
+        if (first.isEmpty())
+            return;
+        m_wallpaper = first; // not saved
+        qInfo().noquote() << "galleond: no wallpaper was ever chosen: the first of the catalog is shown," << first;
+        Q_EMIT wallpaperChanged();
+        draw();
+        scheduleNextMinute();
+        startHold();
+        m_themeWallpaperShown = false;
+        applyThemeWallpaper();
         return;
+    }
     if (!m_catalog.find(name)) {
         qWarning() << "galleond: the saved wallpaper" << name << "is not in the catalog: the screen is left as it is";
         return;
@@ -219,7 +248,9 @@ void ScreenController::applyThemeWallpaper()
         return;
     m_themeWallpaperShown = false;
     // Back to the user's own choice.
-    const QString saved = settings().value(settingWallpaper()).toString();
+    QString saved = settings().value(settingWallpaper()).toString();
+    if (saved.isEmpty())
+        saved = defaultWallpaperName(); // a fresh install: the first of the catalog, as at the start
     if (!saved.isEmpty() && m_catalog.find(saved)) {
         m_wallpaper = saved;
         Q_EMIT wallpaperChanged();
@@ -244,6 +275,7 @@ bool ScreenController::SetWallpaper(const QString &name)
     m_wallpaper = name;
     qInfo().noquote() << "galleond: wallpaper" << name;
     settings().setValue(settingWallpaper(), name);
+    settings().remove(settingWallpaperNone());
     Q_EMIT wallpaperChanged();
 
     const bool drawn = draw();
@@ -256,6 +288,7 @@ void ScreenController::ClearWallpaper()
     m_minuteTimer.stop();
     m_wallpaper.clear();
     settings().remove(settingWallpaper());
+    settings().setValue(settingWallpaperNone(), true);
     Q_EMIT wallpaperChanged();
 }
 
