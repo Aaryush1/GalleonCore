@@ -653,6 +653,42 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT(!near(g.lastScreen().pixel(690, 200), qRgb(30, 160, 60)), 3000);
     }
 
+    // A fresh install has no saved wallpaper: galleond draws nothing on the module's screen without one, so the first of the catalog is shown.
+    void aFreshInstallShowsTheFirstWallpaperAndDoesNotSaveIt()
+    {
+        {
+            QSettings settings(QStringLiteral("galleoncore"), QStringLiteral("galleond"));
+            settings.remove(QStringLiteral("wallpaper"));
+            settings.remove(QStringLiteral("wallpaperNone"));
+        }
+        Fixture f;
+        QCOMPARE(f.frames(), size_t(0));
+        f.controller->restore();
+        QCOMPARE(f.controller->wallpaper(), f.wallpaper()); // the only one of this catalog, so the first
+        QVERIFY(f.frames() >= 1);
+        QVERIFY(near(f.lastScreen().pixel(690, 200), qRgb(30, 160, 60)));
+        // Not saved: the first one the person chooses is the saved one.
+        QSettings settings(QStringLiteral("galleoncore"), QStringLiteral("galleond"));
+        settings.sync();
+        QVERIFY(settings.value(QStringLiteral("wallpaper")).toString().isEmpty());
+    }
+
+    void aWallpaperTakenOffOnPurposeIsNotPutBackAtTheNextStart()
+    {
+        Fixture f;
+        QVERIFY(f.controller->SetWallpaper(f.wallpaper()));
+        f.controller->ClearWallpaper(); // the person's own choice: no wallpaper
+        Fixture g;
+        g.controller->restore();
+        QVERIFY(g.controller->wallpaper().isEmpty());
+        QCOMPARE(g.frames(), size_t(0));
+        // Choosing one again makes the next start show it, as before.
+        QVERIFY(f.controller->SetWallpaper(f.wallpaper()));
+        Fixture h;
+        h.controller->restore();
+        QCOMPARE(h.controller->wallpaper(), f.wallpaper());
+    }
+
     void aSavedWallpaperThatIsGoneLeavesTheScreenAlone()
     {
         {

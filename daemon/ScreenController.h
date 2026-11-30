@@ -165,6 +165,8 @@ private:
     std::function<bool(int, int)> m_startNight;
     std::function<void()> m_endNight;
     void applyThemeWallpaper();
+    // The wallpaper shown when none was ever chosen (the first of the catalog), "" when there is none or the person took it off on purpose.
+    [[nodiscard]] QString defaultWallpaperName() const;
     QString m_themeWallpaper;       // what the current theme asks for (may be unknown to the catalog)
     bool m_themeWallpaperShown = false; // the screen shows it now, in place of the saved choice
     [[nodiscard]] QVariantMap themeProperties();
