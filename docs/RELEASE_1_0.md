@@ -45,19 +45,10 @@ Source of truth: [`WINDOWS_ACCEPTANCE.md`](WINDOWS_ACCEPTANCE.md) and its **Prog
 (required) row is `Pass`, or is explicitly deferred to 1.1 by the maintainer, row by row, with the reason written in the
 row.** Advisory (`A`) rows do not block.
 
-State on 27 November 2026 (66 rows, 23 `Pass`, 0 `Fail`, 43 `Not run`). Required rows still `Not run`:
-
-| Section | Required rows not run | Rows |
-| --- | --- | --- |
-| 0. Environment | 1 | 0.1 |
-| 1. Install and upgrade | 4 | 1.1 to 1.4 |
-| 2. Module (keys, screen, dials) | 5 | 2.1 to 2.4, 2.6 |
-| 3. Dial rings | 3 | 3.1 to 3.3 |
-| 4. Live lighting | 9 | 4.1 to 4.9 |
-| 5. Restore at start | 6 | 5.1 to 5.5, 5.8 |
-| 7. Coexistence | 1 | 7.2 |
-| 6, 8, 9 | 0 | only advisory rows remain (6.4, 8.8, 9.6, 9.7) |
-| **Total** | **29** | |
+State on 2 December 2026 (66 rows, 63 `Pass`, 0 `Fail`, 3 `Not run`): **every required (`R`) row is `Pass`.** The three rows
+left are advisory and do not block: 7.3 (the helper of Aaryush1 is not available), 9.6 (no other keyboard) and 9.7 (the owner
+could not run it). The rows were run on earlier Setups (CI runs 428 to 499), all on one machine: the release candidate
+re-checks them on the exact build (section 5).
 
 The numbers come from the table on the date above; if they differ from the table, the table is right.
 
