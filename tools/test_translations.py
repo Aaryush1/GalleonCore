@@ -73,6 +73,16 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(problems(english, {'Left %n': 'Reste'}, False), ['arguments differ: Left %n'])
         self.assertEqual(problems(english, {'Close %1': 'Fermer %1', 'Left %n': '%n restant'}, False), [])
 
+    def test_spanish_uses_one_word_for_galleond_and_the_screensaver_and_the_formal_register(self):
+        """Native-speaker review (issue #181, 2 December 2026): galleond is "servicio" (not demonio or daemon), the screensaver is
+        "protector de pantalla" (not salvapantallas), and the register is usted: none of the strings the review found in tu."""
+        spanish = load(ROOT / 'bosun' / 'translations' / 'es.json')
+        text = '\n'.join(spanish.values())
+        for old in (r'\bdemonio\b', r'\bdaemon\b', r'salvapantallas'):
+            self.assertIsNone(re.search(old, text, re.IGNORECASE), old)
+        for informal in ('no ejecutes', 'Actívalo', 'reinicia el', 'tu propio fondo', 'usar tu fondo', 'la instales', 'elijas otra'):
+            self.assertNotIn(informal, text, informal)
+
     def test_every_static_bosun_translation_has_a_catalog_entry(self):
         catalog = json.loads((ROOT / 'bosun/translations/en.json').read_text(encoding='utf-8'))
         pattern = re.compile(r'\b(?:qsTr|tr|words|setStatus|fail)\(\s*("(?:[^"\\]|\\.)*")')
