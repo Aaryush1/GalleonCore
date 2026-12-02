@@ -3746,6 +3746,8 @@ QtObject {
         QCOMPARE(languageMenu->property("expanded").toBool(), false);
         QCOMPARE(window->property("tabs").toList().at(3).toMap().value("title").toString(), QStringLiteral("Clavier"));
         QCOMPARE(window->property("tabs").toList().first().toMap().value("title").toString(), QStringLiteral("Control"));
+        // The tab of the settings of the game mode is "Mode Jeu" in French: "Jeu" alone was taken for the "Jeu Vidéo" theme tab.
+        QCOMPARE(window->property("tabs").toList().at(6).toMap().value("title").toString(), QStringLiteral("Mode Jeu"));
         QCOMPARE(editor->property("spec").toMap().value("label").toString(), QStringLiteral("Unfinished shortcut"));
         QCOMPARE(backend.mediaCommands().first().toMap().value("label").toString(), QStringLiteral("Lecture / pause"));
         languages.setPreference("en");
