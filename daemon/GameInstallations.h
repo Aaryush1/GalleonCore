@@ -15,6 +15,8 @@ public:
     static GameInstallation epicManifest(const QByteArray &json);
     static QList<GameInstallation> heroicLibrary(const QByteArray &json);
     static QList<GameInstallation> legendaryManifest(const QByteArray &json);
+    // A freedesktop launcher with Categories=Game and an absolute Path=. Exec is never read or run.
+    static GameInstallation desktopEntry(const QByteArray &text);
     static QList<GameInstallation> steamShortcuts(const QByteArray &bytes);
     static GameInstallation lutrisConfig(const QByteArray &yaml, const QString &fallbackTitle);
     static QList<GameInstallation> bottlesConfig(const QByteArray &yaml, const QString &bottleDirectory);

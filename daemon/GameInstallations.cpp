@@ -186,6 +186,27 @@ QList<GameInstallation> GameInstallations::legendaryManifest(const QByteArray &j
     }
     return games;
 }
+GameInstallation GameInstallations::desktopEntry(const QByteArray &text) {
+    // https://specifications.freedesktop.org/desktop-entry-spec/latest/
+    // Only the main group; localized keys (Name[fr]) and Exec are ignored on purpose: Exec is a
+    // command line, and here it is neither parsed nor executed. The game is found by its Path.
+    if (text.size() > 65536) return {};
+    QMap<QString, QString> keys;
+    bool inMain = false;
+    for (const auto &raw : text.split('\n')) {
+        const QString line = QString::fromUtf8(raw).trimmed();
+        if (line.startsWith('[')) { inMain = line == QStringLiteral("[Desktop Entry]"); continue; }
+        const auto eq = line.indexOf('=');
+        if (!inMain || eq <= 0 || line.startsWith('#')) continue;
+        const QString key = line.left(eq).trimmed();
+        if (!keys.contains(key)) keys.insert(key, line.mid(eq + 1).trimmed());
+    }
+    const auto flag = [&keys](const QString &name) { return keys.value(name).compare(QStringLiteral("true"), Qt::CaseInsensitive) == 0; };
+    if (keys.value(QStringLiteral("Type")) != QStringLiteral("Application") || flag(QStringLiteral("NoDisplay"))
+        || flag(QStringLiteral("Hidden")) || !keys.value(QStringLiteral("Categories")).split(';').contains(QStringLiteral("Game")))
+        return {};
+    return registryRecord(keys.value(QStringLiteral("Path")), keys.value(QStringLiteral("Name")));
+}
 QList<GameInstallation> GameInstallations::heroicLibrary(const QByteArray &json) {
     if (json.size() > MaxBytes) return {};
     const auto array = QJsonDocument::fromJson(json).object().value(QStringLiteral("games")).toArray();
@@ -393,6 +414,12 @@ QJsonObject GameInstallations::scanMetadata() {
             fallback.replace('-', ' ');
             append(games, lutrisConfig(read(directory.filePath(names[i])), fallback));
         }
+    }
+    // Game launchers of the user's menu (Wine, Heroic and AppImage tools write them there).
+    for (const auto &folder : {data + QStringLiteral("/applications")}) {
+        const QDir directory(folder);
+        const auto names = directory.entryList({QStringLiteral("*.desktop")}, QDir::Files | QDir::NoSymLinks);
+        for (int i = 0; i < qMin(512, int(names.size())); ++i) append(games, desktopEntry(read(directory.filePath(names[i]))));
     }
     // Bottles user-defined programs are stored as External_Programs in bottle.yml.
     // https://github.com/bottlesdevs/Bottles/blob/main/bottles/backend/managers/manager.py
