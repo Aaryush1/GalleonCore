@@ -222,6 +222,18 @@ private Q_SLOTS:
         QCOMPARE(menu[2].processes, (QStringList{"neurohell.exe"}));
     }
 
+    void theSameGameWrittenDifferentlyIsOneEntryAndFindsItsKeys()
+    {
+        // the launcher writes "Medal of Honor: Allied Assault", the program is "Medal Of Honor - Allied Assault"
+        const QVariantMap keys{{"keys", QVariantList{"W"}}, {"colour", "#00ff00"}, {"title", "Medal of Honor: Allied Assault"}};
+        const QVariantMap profiles{{gameTitleProfileKey("Medal of Honor: Allied Assault"), keys}};
+        const auto entries = gameMenuEntries(profiles, "medal of honor - allied assault", "Medal Of Honor Allied Assault",
+                                             {"Medal of Honor: Allied Assault"});
+        QCOMPARE(entries.size(), 1);
+        QVERIFY(entries.first().running);
+        QVERIFY(gameKeysForRunning(profiles, "medal of honor - allied assault", "Medal Of Honor Allied Assault").has_value());
+        QVERIFY(!gameKeysForRunning(profiles, "other", "Medal of Honor: Spearhead").has_value());
+    }
     void theKeysOfATitleAreFoundByAnyExecutableOfTheGameThatRuns()
     {
         const QVariantMap keys{{"keys", QVariantList{"W", "A"}}, {"colour", "#00ff00"}};
@@ -254,9 +266,9 @@ private Q_SLOTS:
 
     void theKeyOfAGameKnownByItsTitleCannotBeCutAtASlash()
     {
-        QCOMPARE(gameTitleProfileKey(" Fate/Grand Order "), QStringLiteral("game:fate-grand order"));
-        QCOMPARE(gameTitleProfileKey("A\\B"), QStringLiteral("game:a-b"));
-        QCOMPARE(gameProfileKey(gameTitleProfileKey("Fate/Grand Order")), QStringLiteral("game:fate-grand order")); // survives gameProfileKey
+        QCOMPARE(gameTitleProfileKey(" Fate/Grand Order "), QStringLiteral("game:fategrandorder"));
+        QCOMPARE(gameTitleProfileKey("A\\B"), QStringLiteral("game:ab"));
+        QCOMPARE(gameProfileKey(gameTitleProfileKey("Fate/Grand Order")), QStringLiteral("game:fategrandorder")); // survives gameProfileKey
     }
 };
 

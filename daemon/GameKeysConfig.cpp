@@ -177,6 +177,21 @@ QString gameKeyNameOfUsage(int usage)
     return name ? QString::fromLatin1(*name) : QString();
 }
 
+namespace {
+// Two titles name the same game when they have the same letters and digits, whatever the
+// capitals, spaces or punctuation: "Medal of Honor: Allied Assault" (a launcher) and
+// "Medal Of Honor - Allied Assault" (the name of the running program).
+QString titleIdentity(const QString &title)
+{
+    QString identity;
+    for (const QChar c : title) {
+        if (c.isLetterOrNumber())
+            identity += c.toLower();
+    }
+    return identity.isEmpty() ? title.trimmed().toLower() : identity;
+}
+} // namespace
+
 QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle, const QStringList &installedTitles)
 {
     QList<GameMenuEntry> entries;
@@ -189,7 +204,7 @@ QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString 
     };
     for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
         const QString title = it.value().toMap().value(QStringLiteral("title")).toString().trimmed();
-        const QString id = title.isEmpty() ? it.key() : title.toLower();
+        const QString id = title.isEmpty() ? it.key() : titleIdentity(title);
         GameMenuEntry *entry = entryOf(id);
         if (entry == nullptr) {
             entries.push_back({id, title.isEmpty() ? it.key() : title, {}, false});
@@ -199,8 +214,8 @@ QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString 
     }
     for (const QString &installed : installedTitles) {
         const QString title = installed.trimmed();
-        if (!title.isEmpty() && entryOf(title.toLower()) == nullptr)
-            entries.push_back({title.toLower(), title, {}, false});
+        if (!title.isEmpty() && entryOf(titleIdentity(title)) == nullptr)
+            entries.push_back({titleIdentity(title), title, {}, false});
     }
     const QString running = gameProfileKey(runningProcess);
     if (!running.isEmpty()) {
@@ -211,9 +226,9 @@ QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString 
         }
         const QString title = runningTitle.trimmed();
         if (owner == nullptr && !title.isEmpty())
-            owner = entryOf(title.toLower());
+            owner = entryOf(titleIdentity(title));
         if (owner == nullptr) {
-            entries.push_back({title.isEmpty() ? running : title.toLower(), title.isEmpty() ? running : title, {}, false});
+            entries.push_back({title.isEmpty() ? running : titleIdentity(title), title.isEmpty() ? running : title, {}, false});
             owner = &entries.last();
         }
         if (!owner->processes.contains(running))
@@ -231,22 +246,19 @@ QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString 
 
 QString gameTitleProfileKey(const QString &title)
 {
-    QString key = title.trimmed().toLower();
-    key.replace(QLatin1Char('/'), QLatin1Char('-'));
-    key.replace(QLatin1Char('\\'), QLatin1Char('-'));
-    return QStringLiteral("game:") + key;
+    return QStringLiteral("game:") + titleIdentity(title);
 }
 
 std::optional<galleon::keyboard::GameKeys> gameKeysForRunning(const QVariantMap &profiles, const QString &process, const QString &title)
 {
     if (const auto own = parseGameKeys(profiles.value(gameProfileKey(process)).toMap()))
         return own;
-    const QString wanted = title.trimmed().toLower();
-    if (wanted.isEmpty())
+    const QString wanted = titleIdentity(title);
+    if (title.trimmed().isEmpty())
         return std::nullopt;
     for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
         const QVariantMap profile = it.value().toMap();
-        if (profile.value(QStringLiteral("title")).toString().trimmed().toLower() != wanted)
+        if (titleIdentity(profile.value(QStringLiteral("title")).toString()) != wanted)
             continue;
         if (const auto keys = parseGameKeys(profile))
             return keys;
