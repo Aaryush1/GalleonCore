@@ -63,10 +63,55 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
 4. **More launchers in the detection** (Rockstar, CD Projekt, Ubisoft Connect, Battle.net, Xbox, Amazon, itch.io), one per pull request, each from a
    cited source or a real sample, read-only metadata with bounded sizes. Already read: Steam (library and added games), Epic and Legendary, GOG
    (registry), EA, Heroic, and Lutris and Bottles on Linux.
-5. **The `*.keys-fx` engine and format** (the rest of the first item): LED positions are measured; next a pure engine of effects (a sky by the hour
+5. **The `*.keys-fx` engine and format** (the rest of the first item; its rules are above): LED positions are measured; next a pure engine of effects (a sky by the hour
    first, no key press), then the file format with strict validation and a fuzz target, an editor in Bosun, the reactive effects (press detection
    in galleond only, off by default, explicit, with the review of the logs and frames the rules ask for), and the exchange of files. See
    `ROADMAP.md`, section 4, for the notes and the owner's decisions on the file (active content refused as a whole).
+
+## Rules of the `*.keys-fx` format (decided by the owner, 3 December 2026)
+
+A `*.keys-fx` file is **declarative data**. It contains no executable of any kind: no script, no binary, no expression language, and no
+active content in the SVG textures it carries. galleond interprets it; the file never receives which keys were pressed.
+
+**Refused as a whole.** A file that breaks one rule below is refused in its entirety: it is never "cleaned" or corrected (an invalid entry of
+an ordinary configuration is ignored; an invalid effect file is not). Each rule has its own test, and the validator is fuzzed like the other
+parsers. Active content, listed in the specification and tested one by one: script elements and event attributes (`on...`); `foreignObject`;
+every external reference (an `href` or `xlink:href` to anything but an element of the same file, an external `<image>`, `url(...)` outside the
+file, `@import`); the SVG animation elements (`animate`, `animateTransform`, `set`, ...); `DOCTYPE` and `ENTITY` declarations; embedded CSS
+beyond a fixed subset; personal metadata (paths, the author's name from an editor).
+
+**Limits, per file.** Any excess refuses the file:
+
+| What | Limit | Counted how |
+| --- | --- | --- |
+| Size of the file | 256 KiB | everything in it, **all the SVG textures included** |
+| Size of one SVG texture | 128 KiB | each texture |
+| Number of SVG textures | 8 (proposed) | the textures of the whole file |
+| Keyframes | 64 | **in total for the file**, not per track |
+| Duration | 60 seconds | the longest timeline |
+| Instructions | 32 | **in total for the file** (the rules, like "on a key press, ...") |
+
+How they are counted:
+
+- A **keyframe** is an instant of the animation and says which texture or colour is shown then. Interpolating between two consecutive keyframes
+  (a fade) is a **mode of the passage**: it creates no keyframe. Four textures placed at four instants use four of the 64 keyframes, whatever the
+  fade between them.
+- An **instruction** is a rule that does not depend on time, for instance a reaction to a key press.
+- An SVG texture is **static**: it is drawn once when the file is opened, into one colour per LED (146 colours). A fade between two textures is then
+  a mix of two lists of colours, computed for each frame of the keyboard: little work, and no animated SVG.
+
+## First reactive effect: the ripple (idea of the owner, 3 December 2026)
+
+Dark blue keys; when a key is pressed, a wave of lighter blue leaves that key and spreads over the neighbouring keys, fading as it goes, like a
+stone in a pond.
+
+- It runs in **galleond**, never in Bosun (Bosun does not open the keyboard or read keys; the effect must work with the window closed). Bosun
+  chooses the effect and its settings and shows a preview. The press is used at once, in memory, bounded, and never passed on (rules 1 to 3); the
+  lighting trace is cut while the effect runs, as for the glow, because a wave that starts at a key shows that key (rule 8).
+- Pure engine: for each LED, the distance to the pressed key (the LED positions are measured, in millimetres) is compared with the radius of the
+  ring, which grows with the age of the press at a given speed; the brightness follows the distance to the ring and falls with the age. A limited
+  number of waves at once, so that fast typing cannot grow it. Built beside `GlowBoard`, first as a second style of the existing reactive setting,
+  then written as **one instruction** of a `*.keys-fx` file (a colour of the base, a colour of the wave, a speed in mm/s, a width, a duration).
 
 ## Decisions to confirm with the owner
 
