@@ -503,6 +503,83 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == pictureColour()), 3000);
     }
 
+    // ---- the ripple: the same key presses, but a ring spreads from the key over the keys around it ----
+
+    // F2 at the origin, a key 100 mm away and another 400 mm away (the ring at 300 mm/s is at 100 mm after a third of a second).
+    static std::vector<galleon::keyboard::LedPosition> rippleLeds() { return {{59, 0, 0}, {60, 100, 0}, {61, 400, 0}}; }
+
+    void aRippleStartsAtTheKeyThenSpreadsToTheNeighbourAndLeavesTheKeyItself()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.controller->setPositions(rippleLeds());
+        rig.controller->setKeyGlow(true);
+        rig.controller->setKeyGlowRipple(galleon::keyboard::RippleSettings{});
+        rig.hold();
+        rig.advance(300);
+        rig.controller->touchKeyGlow(glowLed());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == glowCyan()), 3000); // at the moment of the press the key is the wave
+        QCOMPARE(ledColour(rig.frame(), 60), pictureColour());                              // the ring has not reached it
+        rig.advance(333);
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 60) != pictureColour()), 3000);    // the ring is on the neighbour...
+        QCOMPARE(ledColour(rig.frame(), glowLed()), pictureColour());                       // ...and has left the key, which a glow would still show
+        QCOMPARE(ledColour(rig.frame(), 61), pictureColour());                              // and it is not on the far one yet
+        rig.advance(3000);
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 60) == pictureColour()), 3000);    // over after its duration
+    }
+
+    void aKeyWithoutAMeasuredPositionStartsNoRipple()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.controller->setPositions({{60, 100, 0}}); // no position for F2
+        rig.controller->setKeyGlow(true);
+        rig.controller->setKeyGlowRipple(galleon::keyboard::RippleSettings{});
+        rig.hold();
+        rig.advance(300);
+        const auto before = ledColour(rig.frame(), glowLed());
+        const auto neighbour = ledColour(rig.frame(), 60);
+        rig.controller->touchKeyGlow(glowLed());
+        rig.advance(333);
+        QTest::qWait(300);
+        QCOMPARE(ledColour(rig.frame(), glowLed()), before);
+        QCOMPARE(ledColour(rig.frame(), 60), neighbour);
+    }
+
+    void rippleSettingsThatAreNotValidAreThePlainGlow()
+    {
+        Rig rig;
+        galleon::keyboard::RippleSettings bad;
+        bad.speed = 5000;
+        rig.controller->setKeyGlowRipple(bad);
+        QVERIFY(!rig.controller->keyGlowRipple().has_value());
+        rig.controller->setKeyGlowRipple(galleon::keyboard::RippleSettings{});
+        QVERIFY(rig.controller->keyGlowRipple().has_value());
+        rig.controller->setKeyGlowRipple(std::nullopt);
+        QVERIFY(!rig.controller->keyGlowRipple().has_value());
+    }
+
+    void changingTheStyleForgetsTheWavesThatWereRunning()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.controller->setPositions(rippleLeds());
+        rig.controller->setKeyGlow(true);
+        rig.controller->setKeyGlowRipple(galleon::keyboard::RippleSettings{});
+        rig.hold();
+        rig.advance(300);
+        rig.controller->touchKeyGlow(glowLed());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == glowCyan()), 3000);
+        rig.controller->setKeyGlowRipple(std::nullopt); // back to the plain glow, the clock did not move
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == pictureColour()), 3000);
+        rig.controller->setKeyGlowRipple(galleon::keyboard::RippleSettings{}); // and to the ripple again: the wave of before does not come back
+        rig.advance(100); // a wave of before would be on the key still, at a tenth of a second
+        QTest::qWait(300);
+        QCOMPARE(ledColour(rig.frame(), glowLed()), pictureColour());
+        rig.controller->touchKeyGlow(glowLed()); // and the lighting does answer a press now
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) != pictureColour()), 3000);
+    }
+
     void theGlowIsOffUntilItIsSwitchedOnAndAKeyThatGoesDownShowsNothingThen()
     {
         Rig rig;

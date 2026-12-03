@@ -52,6 +52,43 @@ private Q_SLOTS:
         QVERIFY(again.allow());
     }
 
+    void theStyleAndTheSpeedAreWrittenForGalleondAndKeptOnceChosen()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("key-glow.json");
+        KeyGlowStore store(path);
+        QCOMPARE(store.style(), QStringLiteral("glow")); // the glow until another is chosen
+        QCOMPARE(store.speed(), 300);
+        const QSignalSpy changed(&store, &KeyGlowStore::changed);
+        QVERIFY(store.setStyle("ripple").isEmpty());
+        QVERIFY(store.setSpeed(600).isEmpty());
+        QCOMPARE(changed.count(), 2);
+        QVERIFY(!store.allow()); // choosing a style never switches the effect on
+        QVERIFY(!galleond::keyGlowAllowed(path));
+        const galleond::KeyGlowChoice read = galleond::keyGlowChoice(path); // what galleond reads
+        QCOMPARE(read.style, galleond::KeyGlowStyle::Ripple);
+        QCOMPARE(read.speed, 600);
+        const KeyGlowStore again(path);
+        QCOMPARE(again.style(), QStringLiteral("ripple"));
+        QCOMPARE(again.speed(), 600);
+    }
+
+    void aStyleOrASpeedThatIsNotOneChangesNothing()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("key-glow.json");
+        KeyGlowStore store(path);
+        const QSignalSpy changed(&store, &KeyGlowStore::changed);
+        for (const char *style : {"", "wave", "Ripple", "glow "})
+            QVERIFY2(!store.setStyle(style).isEmpty(), style);
+        for (const int speed : {-1, 0, 49, 1001, 100000})
+            QVERIFY2(!store.setSpeed(speed).isEmpty(), qPrintable(QString::number(speed)));
+        QVERIFY(store.setSpeed(50).isEmpty());
+        QVERIFY(store.setSpeed(1000).isEmpty());
+        QCOMPARE(store.style(), QStringLiteral("glow"));
+        QCOMPARE(changed.count(), 2);
+    }
+
     void choosingTheSameThingWritesNothingAndSaysNothing()
     {
         const QTemporaryDir dir;

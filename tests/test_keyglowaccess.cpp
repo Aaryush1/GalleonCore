@@ -26,6 +26,12 @@ QByteArray choiceFile(const QByteArray &allow, const QByteArray &colour)
     return QByteArray(R"({"version":1,"allow":)") + allow + R"(,"colour":)" + colour + "}";
 }
 
+// A version 2 file, with this style and this speed (both as JSON text), a good allow and a good colour.
+QByteArray v2File(const QByteArray &style, const QByteArray &speed)
+{
+    return QByteArray(R"({"version":2,"allow":true,"colour":"#ff9800","style":)") + style + R"(,"speed":)" + speed + "}";
+}
+
 } // namespace
 
 class TestKeyGlowAccess : public QObject
@@ -55,6 +61,47 @@ private Q_SLOTS:
         QVERIFY(writeKeyGlowChoice(path, off));
         QCOMPARE(keyGlowChoice(path), off); // off keeps its colour, so the choice of a colour is not lost when it is switched off
         QVERIFY(!keyGlowAllowed(path));
+    }
+
+    void theStyleAndTheSpeedAreWrittenAndReadBack()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("key-glow.json");
+        KeyGlowChoice ripple{true, Rgb{255, 152, 0}, KeyGlowStyle::Ripple, 520};
+        QVERIFY(writeKeyGlowChoice(path, ripple));
+        QCOMPARE(keyGlowChoice(path), ripple);
+        QCOMPARE(keyGlowChoice(path).style, KeyGlowStyle::Ripple);
+        QCOMPARE(keyGlowChoice(path).speed, 520);
+        for (const int speed : {50, 1000}) {
+            ripple.speed = speed;
+            QVERIFY(writeKeyGlowChoice(path, ripple));
+            QCOMPARE(keyGlowChoice(path).speed, speed);
+        }
+    }
+
+    void aSpeedOutOfBoundsIsBroughtBackWithinThemWhenWritten()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("key-glow.json");
+        QVERIFY(writeKeyGlowChoice(path, {true, Rgb{1, 2, 3}, KeyGlowStyle::Ripple, 5000}));
+        QCOMPARE(keyGlowChoice(path).speed, 1000);
+        QVERIFY(writeKeyGlowChoice(path, {true, Rgb{1, 2, 3}, KeyGlowStyle::Ripple, -4}));
+        QCOMPARE(keyGlowChoice(path).speed, 50);
+    }
+
+    void aVersionOneFileIsStillReadAsAGlowAtTheDefaultSpeed()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("key-glow.json");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(choiceFile("true", quoted("#ff9800")));
+        file.close();
+        const KeyGlowChoice read = keyGlowChoice(path);
+        QVERIFY(read.allow);
+        QCOMPARE(read.style, KeyGlowStyle::Glow);
+        QCOMPARE(read.speed, 300);
+        QCOMPARE(read.colour, (Rgb{255, 152, 0}));
     }
 
     void aColourIsWrittenAsHashAndSixLowerCaseDigits()
@@ -103,7 +150,16 @@ private Q_SLOTS:
         const QByteArray hash(1, '#');
         QTest::newRow("cut") << (QByteArray(R"({"version":1,"allow":true,"colour":)") + quoted(hash + "ff98").chopped(1));
         QTest::newRow("a string for allow") << choiceFile(quoted("yes"), quoted(hash + "ff9800"));
-        QTest::newRow("another version") << QByteArray(R"({"version":2,"allow":true,"colour":)") + quoted(hash + "ff9800") + "}";
+        QTest::newRow("another version") << QByteArray(R"({"version":3,"allow":true,"colour":)") + quoted(hash + "ff9800") + R"(,"style":"glow","speed":300})";
+        QTest::newRow("version 2 without its style and speed") << QByteArray(R"({"version":2,"allow":true,"colour":)") + quoted(hash + "ff9800") + "}";
+        QTest::newRow("version 1 with a style") << QByteArray(R"({"version":1,"allow":true,"colour":)") + quoted(hash + "ff9800") + R"(,"style":"glow","speed":300})";
+        QTest::newRow("a style that is not one") << v2File(quoted("wave"), "300");
+        QTest::newRow("a style that is a number") << v2File("1", "300");
+        QTest::newRow("a speed in text") << v2File(quoted("ripple"), quoted("300"));
+        QTest::newRow("a speed that is not whole") << v2File(quoted("ripple"), "300.5");
+        QTest::newRow("a speed too slow") << v2File(quoted("ripple"), "49");
+        QTest::newRow("a speed too fast") << v2File(quoted("ripple"), "1001");
+        QTest::newRow("a negative speed") << v2File(quoted("ripple"), "-300");
         QTest::newRow("no colour") << QByteArray(R"({"version":1,"allow":true})");
         QTest::newRow("an extra key") << (QByteArray(R"({"version":1,"allow":true,"fade":9,"colour":)") + quoted(hash + "ff9800") + "}");
         QTest::newRow("a colour that is a number") << QByteArray(R"({"version":1,"allow":true,"colour":16750592})");

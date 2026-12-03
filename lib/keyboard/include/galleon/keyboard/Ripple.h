@@ -51,6 +51,10 @@ struct RippleSettings
 // Every value is a finite number within its bounds and the width is at least RippleWidthPerSpeed times the speed. Pure.
 [[nodiscard]] bool isValidRippleSettings(const RippleSettings &settings);
 
+// The settings of a wave that spreads at this speed, the width and the duration being those of the defaults unless the width has to grow to stay at
+// least RippleWidthPerSpeed times the speed. A speed that is not a number or beyond its bounds gives the defaults. Always valid. Pure.
+[[nodiscard]] RippleSettings rippleSettingsForSpeed(double speed);
+
 // How much of the wave of ONE press is on a LED that is `distance` millimetres from the pressed key, `age` seconds after the press: 1 at the key at
 // the moment of the press, then a ring at the radius speed x age whose strength falls with the age (the square of what is left of the time) and
 // across its width (a raised cosine), 0 beyond the width and after the duration. An age that is negative or not a number counts as just pressed; a

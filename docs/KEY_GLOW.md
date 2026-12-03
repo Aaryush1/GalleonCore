@@ -13,9 +13,17 @@ Everything below is a promise the code keeps and a test checks.
 
 **Off by default.** In Bosun (Keyboard tab, live lighting) the line "Keys glow under your fingers" shows the state, always, and one click changes it. Once it
 is on, "Colour of the keys you press" offers the same colours as the keyboard (a few swatches, or `#rrggbb`), cyan until you choose another. Bosun writes
-`~/.config/galleoncore/key-glow.json` (`{"version":1,"allow":true,"colour":"#00c8ff"}`); galleond only reads it, once a second, so unticking the box stops
-everything within the second and a new colour shows within the second. The file is read as untrusted like any other: exactly these three keys, a true or false,
-a colour of the form `#rrggbb`, a few hundred bytes at most; anything else means off and cyan, and nothing is taken from a part of a damaged file. Switching the
+`~/.config/galleoncore/key-glow.json` (`{"version":2,"allow":true,"colour":"#00c8ff","style":"glow","speed":300}`); galleond only reads it, once a second, so
+unticking the box stops everything within the second and a new colour, style or speed shows within the second. The file is read as untrusted like any other:
+exactly the keys of its version, a true or false, a colour of the form `#rrggbb`, a style that is `glow` or `ripple`, a whole speed from 50 to 1000, a few
+hundred bytes at most; anything else means off and cyan, and nothing is taken from a part of a damaged file. Version 1 (the first three keys) is still read, as
+a glow at the default speed.
+
+**Two styles** (added 4 December 2026, with the pure engine of `lib/keyboard/Ripple.h`): *Glow*, the key you press lights and fades in a second and a half; and
+*Ripple*, a ring leaves that key at `speed` millimetres per second (slow 150, medium 300, fast 600 in Bosun) and spreads over the keys around it, fading as it
+goes, like a stone dropped in a pond. The keys keep the colour of the keyboard; the ring is drawn in the colour chosen here. It is the same source of key presses,
+the same switch, the same pause of the trace: only the drawing differs. Changing the style forgets the touches of the other one, and at most 8 waves run at once
+(the oldest is dropped), each for at most 3 seconds. A key whose light was not measured starts no wave. Seen on the keyboard: **not yet**. Switching the
 glow off keeps the colour for next time, and choosing a colour never switches the glow on. No program on the bus can change it, and nothing here switches the live lighting on: the glow only runs while the live lighting is on.
 To try it without the window, write that file by hand. A missing, oversized or damaged file means off.
 

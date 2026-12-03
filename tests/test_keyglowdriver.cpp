@@ -63,6 +63,7 @@ public:
         colour = value;
         colourCalls.push_back(value);
     }
+    void setRipple(std::optional<galleon::keyboard::RippleSettings> settings) override { ripple = settings; }
     void touch(std::uint16_t led) override { touches.push_back(led); }
     [[nodiscard]] std::optional<std::uint16_t> ledForUsage(galleon::keyboard::HidUsage usage) const override
     {
@@ -74,6 +75,7 @@ public:
     bool on = false;
     bool glow = false;
     galleon::keyboard::Rgb colour = galleon::keyboard::DefaultGlowColour;
+    std::optional<galleon::keyboard::RippleSettings> ripple;
     std::vector<galleon::keyboard::Rgb> colourCalls;
     std::vector<bool> glowCalls;
     std::vector<std::uint16_t> touches;
@@ -179,6 +181,38 @@ private Q_SLOTS:
         KeyGlowDriver driver(source, target, [] { return KeyGlowChoice{false, galleon::keyboard::Rgb{1, 2, 3}}; });
         driver.refresh();
         QCOMPARE(target.colour, (galleon::keyboard::Rgb{1, 2, 3}));
+        QVERIFY(!source.watching());
+    }
+
+    void aRippleChoiceGivesTheLightingTheSettingsOfThatSpeedAndAGlowChoiceGivesNone()
+    {
+        FakeSource source;
+        FakeTarget target;
+        target.on = true;
+        std::atomic<bool> ripple{true};
+        std::atomic<int> speed{1000};
+        KeyGlowDriver driver(source, target, [&] {
+            return KeyGlowChoice{true, galleon::keyboard::DefaultGlowColour, ripple ? KeyGlowStyle::Ripple : KeyGlowStyle::Glow, speed.load()};
+        });
+        driver.refresh();
+        QVERIFY(target.ripple.has_value());
+        QVERIFY(target.ripple.value_or(galleon::keyboard::RippleSettings{}) == galleon::keyboard::rippleSettingsForSpeed(1000));
+        speed = 100;
+        driver.refresh();
+        QCOMPARE(target.ripple.value_or(galleon::keyboard::RippleSettings{}).speed, 100.0); // a new speed shows within the second
+        ripple = false;
+        driver.refresh();
+        QVERIFY(!target.ripple.has_value()); // back to the plain glow
+    }
+
+    void theStyleIsGivenEvenWhileTheEffectIsOffSoItIsReadyWhenItIsSwitchedOn()
+    {
+        FakeSource source;
+        FakeTarget target;
+        target.on = false;
+        KeyGlowDriver driver(source, target, [] { return KeyGlowChoice{false, galleon::keyboard::DefaultGlowColour, KeyGlowStyle::Ripple, 300}; });
+        driver.refresh();
+        QVERIFY(target.ripple.has_value());
         QVERIFY(!source.watching());
     }
 

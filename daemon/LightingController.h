@@ -12,6 +12,7 @@
 #include <galleon/keyboard/KeyMap.h>
 #include <galleon/keyboard/KeySignals.h>
 #include <galleon/keyboard/ReactiveGlow.h>
+#include <galleon/keyboard/Ripple.h>
 #include <galleon/keyboard/LiveScene.h>
 
 #include <QList>
@@ -173,6 +174,10 @@ public:
     // A key went down on this LED (0 to 145). Ignored unless the glow is on and the lighting holds the keyboard. Nothing is kept here: the worker keeps the LED
     // and its time, bounded, for the length of the fade.
     void touchKeyGlow(std::uint16_t led);
+    // The style of the effect: nothing for the glow (a key glows and fades), or the settings of the ripple (a ring spreads from the key). Kept while the lighting is
+    // off and handed to each worker when it starts.
+    void setKeyGlowRipple(std::optional<galleon::keyboard::RippleSettings> settings);
+    [[nodiscard]] std::optional<galleon::keyboard::RippleSettings> keyGlowRipple() const { return m_rippleSettings; }
     // The LED of a key, from the key map built into galleond (a key whose light was not measured has none): what the glow needs to turn a usage into a LED.
     [[nodiscard]] std::optional<std::uint16_t> ledForUsage(galleon::keyboard::HidUsage usage) const { return m_keyMap.ledForKey(usage); }
     // For tests: the key map used to find the LED of a key (the measured one built into galleond by default).
@@ -241,6 +246,7 @@ private:
     std::vector<galleon::keyboard::LedPosition> m_positions;
     galleon::keyboard::SignalBoard m_signals; // only here; the worker gets copies
     galleon::keyboard::Rgb m_glowColour = galleon::keyboard::DefaultGlowColour;
+    std::optional<galleon::keyboard::RippleSettings> m_rippleSettings; // the style of the effect: nothing means the glow
     bool m_glowOn = false; // the glow is on (chosen in Bosun and running): handed to each worker when it starts
     galleon::keyboard::KeyMap m_keyMap;
 };
