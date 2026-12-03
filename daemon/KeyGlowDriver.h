@@ -27,6 +27,8 @@ public:
     [[nodiscard]] virtual bool lightingOn() const = 0;
     virtual void setGlow(bool on) = 0;
     virtual void setColour(galleon::keyboard::Rgb colour) = 0;
+    // Nothing for the plain glow, or the settings of the ripple (Ripple.h): the style of the effect, from the choice of the person.
+    virtual void setRipple(std::optional<galleon::keyboard::RippleSettings> settings) = 0;
     virtual void touch(std::uint16_t led) = 0;
     [[nodiscard]] virtual std::optional<std::uint16_t> ledForUsage(galleon::keyboard::HidUsage usage) const = 0;
 };

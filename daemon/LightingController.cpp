@@ -310,6 +310,17 @@ void LightingController::setKeyGlowColour(galleon::keyboard::Rgb colour)
         QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), colour] { worker->setGlowColour(colour); }, Qt::QueuedConnection);
 }
 
+void LightingController::setKeyGlowRipple(std::optional<galleon::keyboard::RippleSettings> settings)
+{
+    if (settings && !galleon::keyboard::isValidRippleSettings(*settings))
+        settings.reset(); // settings that are not valid are not a ripple: the plain glow
+    if (settings == m_rippleSettings)
+        return;
+    m_rippleSettings = settings;
+    if (m_worker)
+        QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), settings] { worker->setRipple(settings); }, Qt::QueuedConnection);
+}
+
 void LightingController::touchKeyGlow(std::uint16_t led)
 {
     if (!m_glowOn || !m_worker)
@@ -335,6 +346,7 @@ void LightingController::startWorker()
     m_worker->setSignals(m_signals); // before it moves: nobody else touches it yet
     m_worker->setGlow(m_glowOn);
     m_worker->setGlowColour(m_glowColour);
+    m_worker->setRipple(m_rippleSettings);
     m_worker->moveToThread(&m_thread);
     connect(m_worker.get(), &LightingWorker::reported, this, &LightingController::onWorkerState);
     m_thread.start();

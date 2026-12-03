@@ -2777,10 +2777,26 @@ QtObject {
             QCOMPARE(glow.colour(), QStringLiteral("#e53935"));
             QCOMPARE(galleond::keyGlowChoice(dir.filePath("key-glow.json")).colour, (galleon::keyboard::Rgb{0xe5, 0x39, 0x35})); // what galleond reads
             QVERIFY(glow.allow()); // choosing a colour does not change the choice of the glow
+            QTRY_VERIFY_WITH_TIMEOUT(shown("keyGlowStyles"), 3000); // the style is chosen once the effect is on
+            QVERIFY(!shown("keyGlowSpeeds"));                       // and the speed only matters for the ripple
+            QQuickItem *rippleStyle = namedItems(root, QStringLiteral("keyGlowStyleripple")).constFirst();
+            QVERIFY(!rippleStyle->property("selected").toBool());
+            QVERIFY(QMetaObject::invokeMethod(rippleStyle, "clicked"));
+            QCOMPARE(glow.style(), QStringLiteral("ripple"));
+            QCOMPARE(galleond::keyGlowChoice(dir.filePath("key-glow.json")).style, galleond::KeyGlowStyle::Ripple); // what galleond reads
+            QTRY_VERIFY_WITH_TIMEOUT(shown("keyGlowSpeeds"), 3000);
+            QVERIFY(namedItems(root, QStringLiteral("keyGlowStyleripple")).constFirst()->property("selected").toBool());
+            QQuickItem *fast = namedItems(root, QStringLiteral("keyGlowSpeed600")).constFirst();
+            QVERIFY(QMetaObject::invokeMethod(fast, "clicked"));
+            QCOMPARE(glow.speed(), 600);
+            QVERIFY(glow.allow()); // neither the style nor the speed switch the effect on or off
+            QVERIFY(QMetaObject::invokeMethod(namedItems(root, QStringLiteral("keyGlowStyleglow")).constFirst(), "clicked"));
+            QTRY_VERIFY_WITH_TIMEOUT(!shown("keyGlowSpeeds"), 3000); // back to the glow: no speed to choose
             QVERIFY(QMetaObject::invokeMethod(toggle, "clicked"));
             QVERIFY(!glow.allow());
             QCOMPARE(galleond::keyGlowAllowed(dir.filePath("key-glow.json")), false);
             QTRY_VERIFY_WITH_TIMEOUT(!shown("keyGlowSwatches"), 3000); // switched off: no colour to choose
+            QVERIFY(!shown("keyGlowStyles"));                          // nor style
             QCOMPARE(glow.colour(), QStringLiteral("#e53935")); // and the colour is kept for the next time
         }
     }

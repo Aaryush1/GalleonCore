@@ -30,6 +30,16 @@ bool isValidRippleSettings(const RippleSettings &settings)
         && inRange(settings.duration, MinRippleSeconds, MaxRippleSeconds) && settings.width >= RippleWidthPerSpeed * settings.speed;
 }
 
+RippleSettings rippleSettingsForSpeed(double speed)
+{
+    RippleSettings settings;
+    if (!inRange(speed, MinRippleSpeed, MaxRippleSpeed))
+        return settings;
+    settings.speed = speed;
+    settings.width = std::max(settings.width, RippleWidthPerSpeed * speed);
+    return settings;
+}
+
 double rippleShare(double distance, double age, const RippleSettings &settings)
 {
     const RippleSettings use = isValidRippleSettings(settings) ? settings : RippleSettings{};

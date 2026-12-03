@@ -6,16 +6,23 @@
 #include "AtomicFile.h"
 #include "StrictJson.h"
 
+#include <galleon/keyboard/Ripple.h>
+
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStringList>
+
+#include <algorithm>
 
 namespace galleond {
 namespace {
 
-constexpr int Version = 1;
+constexpr int LastVersion = 2;
+constexpr int MinSpeed = static_cast<int>(galleon::keyboard::MinRippleSpeed);
+constexpr int MaxSpeed = static_cast<int>(galleon::keyboard::MaxRippleSpeed);
 
 void explain(QString *why, const QString &reason)
 {
@@ -48,9 +55,11 @@ std::optional<galleon::keyboard::Rgb> parseKeyGlowColour(const QString &text)
 QByteArray encodeKeyGlowChoice(const KeyGlowChoice &choice)
 {
     QJsonObject object;
-    object.insert(QStringLiteral("version"), Version);
+    object.insert(QStringLiteral("version"), LastVersion);
     object.insert(QStringLiteral("allow"), choice.allow);
     object.insert(QStringLiteral("colour"), keyGlowColourText(choice.colour));
+    object.insert(QStringLiteral("style"), choice.style == KeyGlowStyle::Ripple ? QStringLiteral("ripple") : QStringLiteral("glow"));
+    object.insert(QStringLiteral("speed"), std::clamp(choice.speed, MinSpeed, MaxSpeed));
     return QJsonDocument(object).toJson(QJsonDocument::Indented);
 }
 
@@ -67,12 +76,16 @@ std::optional<KeyGlowChoice> parseKeyGlowChoice(const QByteArray &bytes, QString
         return std::nullopt;
     }
     const QJsonObject object = document.object();
-    if (!hasExactlyKeys(object, {QStringLiteral("version"), QStringLiteral("allow"), QStringLiteral("colour")})) {
-        explain(why, QStringLiteral("unexpected or missing keys"));
+    const auto version = wholeNumber(object.value(QStringLiteral("version")), 1, LastVersion);
+    if (!version) {
+        explain(why, QStringLiteral("an unknown version"));
         return std::nullopt;
     }
-    if (wholeNumber(object.value(QStringLiteral("version")), Version, Version) != Version) {
-        explain(why, QStringLiteral("an unknown version"));
+    QStringList keys{QStringLiteral("version"), QStringLiteral("allow"), QStringLiteral("colour")};
+    if (*version >= 2)
+        keys << QStringLiteral("style") << QStringLiteral("speed");
+    if (!hasExactlyKeys(object, keys)) {
+        explain(why, QStringLiteral("unexpected or missing keys"));
         return std::nullopt;
     }
     if (!object.value(QStringLiteral("allow")).isBool()) {
@@ -89,7 +102,24 @@ std::optional<KeyGlowChoice> parseKeyGlowChoice(const QByteArray &bytes, QString
         explain(why, QStringLiteral("colour is not written as #rrggbb"));
         return std::nullopt;
     }
-    return KeyGlowChoice{object.value(QStringLiteral("allow")).toBool(), *colour};
+    KeyGlowChoice choice;
+    choice.allow = object.value(QStringLiteral("allow")).toBool();
+    choice.colour = *colour;
+    if (*version >= 2) {
+        const QJsonValue styleValue = object.value(QStringLiteral("style"));
+        if (!styleValue.isString() || (styleValue.toString() != QStringLiteral("glow") && styleValue.toString() != QStringLiteral("ripple"))) {
+            explain(why, QStringLiteral("style is neither glow nor ripple"));
+            return std::nullopt;
+        }
+        choice.style = styleValue.toString() == QStringLiteral("ripple") ? KeyGlowStyle::Ripple : KeyGlowStyle::Glow;
+        const auto speed = wholeNumber(object.value(QStringLiteral("speed")), MinSpeed, MaxSpeed);
+        if (!speed) {
+            explain(why, QStringLiteral("speed is not a whole number within its bounds"));
+            return std::nullopt;
+        }
+        choice.speed = *speed;
+    }
+    return choice;
 }
 
 QString keyGlowAccessPath()

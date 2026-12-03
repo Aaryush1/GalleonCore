@@ -75,6 +75,27 @@ class TestRipple : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void aSpeedGivesValidSettingsAndAFastOneWidensTheRing()
+    {
+        const RippleSettings defaults;
+        QVERIFY(rippleSettingsForSpeed(300.0) == defaults);
+        const RippleSettings slow = rippleSettingsForSpeed(100.0);
+        QCOMPARE(slow.speed, 100.0);
+        QCOMPARE(slow.width, defaults.width); // the width is only widened when it has to be
+        const RippleSettings fast = rippleSettingsForSpeed(1000.0);
+        QCOMPARE(fast.speed, 1000.0);
+        QCOMPARE(fast.width, 100.0);
+        for (const double speed : {50.0, 400.0, 401.0, 800.0, 1000.0})
+            QVERIFY(isValidRippleSettings(rippleSettingsForSpeed(speed)));
+    }
+
+    void aSpeedBeyondItsBoundsGivesTheDefaults()
+    {
+        const RippleSettings defaults;
+        for (const double speed : {0.0, -5.0, 49.9, 1000.1, std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()})
+            QVERIFY(rippleSettingsForSpeed(speed) == defaults);
+    }
+
     void theDefaultSettingsAreValidAndTheBoundsAreHeld()
     {
         QVERIFY(isValidRippleSettings({}));

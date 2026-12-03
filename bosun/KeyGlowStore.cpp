@@ -19,6 +19,11 @@ QString KeyGlowStore::colour() const
     return galleond::keyGlowColourText(m_choice.colour);
 }
 
+QString KeyGlowStore::style() const
+{
+    return m_choice.style == galleond::KeyGlowStyle::Ripple ? QStringLiteral("ripple") : QStringLiteral("glow");
+}
+
 QString KeyGlowStore::save()
 {
     if (m_path.isEmpty())
@@ -47,6 +52,33 @@ QString KeyGlowStore::setColour(const QString &colour)
     if (*parsed == m_choice.colour)
         return {};
     m_choice.colour = *parsed;
+    Q_EMIT changed();
+    return save();
+}
+
+QString KeyGlowStore::setStyle(const QString &style)
+{
+    if (!m_supported)
+        return tr("This is not available on this system yet.");
+    if (style != QStringLiteral("glow") && style != QStringLiteral("ripple"))
+        return tr("The style is a glow or a ripple.");
+    const auto wanted = style == QStringLiteral("ripple") ? galleond::KeyGlowStyle::Ripple : galleond::KeyGlowStyle::Glow;
+    if (wanted == m_choice.style)
+        return {};
+    m_choice.style = wanted;
+    Q_EMIT changed();
+    return save();
+}
+
+QString KeyGlowStore::setSpeed(int speed)
+{
+    if (!m_supported)
+        return tr("This is not available on this system yet.");
+    if (speed < static_cast<int>(galleon::keyboard::MinRippleSpeed) || speed > static_cast<int>(galleon::keyboard::MaxRippleSpeed))
+        return tr("The speed is from 50 to 1000 millimetres per second.");
+    if (speed == m_choice.speed)
+        return {};
+    m_choice.speed = speed;
     Q_EMIT changed();
     return save();
 }

@@ -47,6 +47,7 @@ void KeyGlowDriver::refresh()
 {
     const KeyGlowChoice choice = m_choice ? m_choice() : KeyGlowChoice{};
     m_target.setColour(choice.colour); // a new colour shows within the second, watching or not
+    m_target.setRipple(choice.style == KeyGlowStyle::Ripple ? std::optional(galleon::keyboard::rippleSettingsForSpeed(choice.speed)) : std::nullopt); // the same for the style
     const bool want = shouldWatch(choice.allow, m_target.lightingOn());
     if (want) {
         if (!m_source.watching() && m_clock.elapsed() >= m_retryNotBefore)

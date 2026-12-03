@@ -797,7 +797,40 @@ Window {
                     wrapMode: Text.Wrap
                     color: "#9aa0a6"
                     font.pixelSize: 13
-                    text: qsTr("Off by default. When on, galleond reads the key reports of this keyboard, only while the live lighting is on, and lights the key you just pressed, in the colour you choose below, for a second and a half. It uses what it reads at once and keeps nothing: no key, no order, no count, no history, no file and no log. No program can ask about it, and the lighting trace is paused while it runs.")
+                    text: qsTr("Off by default. When on, galleond reads the key reports of this keyboard, only while the live lighting is on, and lights the key you just pressed, in the colour you choose below: it glows for a second and a half, or, as a ripple, a ring spreads from it over the keys around it. It uses what it reads at once and keeps nothing: no key, no order, no count, no history, no file and no log. No program can ask about it, and the lighting trace is paused while it runs.")
+                }
+                Row {
+                    objectName: "keyGlowStyles"
+                    visible: win.daemon.lightingSupported && win.keyGlow !== null && win.keyGlow.supported && win.keyGlow.allow
+                    spacing: 8
+                    Repeater {
+                        model: [{style: "glow", name: qsTr("Glow")}, {style: "ripple", name: qsTr("Ripple")}]
+                        Pill {
+                            required property var modelData
+                            objectName: "keyGlowStyle" + modelData.style
+                            selected: win.keyGlow !== null && win.keyGlow.style === modelData.style
+                            text: modelData.name
+                            onClicked: win.answered(win.keyGlow.setStyle(modelData.style),
+                                                    modelData.style === "ripple" ? qsTr("A ring now spreads from the key you press, over the keys around it.")
+                                                                                 : qsTr("The key you press now glows and fades."))
+                        }
+                    }
+                }
+                Row {
+                    objectName: "keyGlowSpeeds"
+                    visible: win.daemon.lightingSupported && win.keyGlow !== null && win.keyGlow.supported && win.keyGlow.allow && win.keyGlow.style === "ripple"
+                    spacing: 8
+                    Repeater {
+                        // Millimetres per second: the ring crosses a key (about 19 mm) in an eighth of a second, in a fifteenth, in a thirtieth.
+                        model: [{speed: 150, name: qsTr("Slow")}, {speed: 300, name: qsTr("Medium")}, {speed: 600, name: qsTr("Fast")}]
+                        Pill {
+                            required property var modelData
+                            objectName: "keyGlowSpeed" + modelData.speed
+                            selected: win.keyGlow !== null && win.keyGlow.speed === modelData.speed
+                            text: modelData.name
+                            onClicked: win.answered(win.keyGlow.setSpeed(modelData.speed), qsTr("The ring will spread at this speed."))
+                        }
+                    }
                 }
                 Text {
                     objectName: "keyGlowColourLabel"
