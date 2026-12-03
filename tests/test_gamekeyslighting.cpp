@@ -23,15 +23,18 @@ struct Calls
 
 galleond::GameKeysLighting make(Calls &calls)
 {
-    return galleond::GameKeysLighting(
+    return {
         [&calls](const QString &key, int red, int green, int blue) {
             calls.lit.push_back(key.toStdString() + ":" + std::to_string(red) + "," + std::to_string(green) + "," + std::to_string(blue));
             return calls.refusal;
         },
-        [&calls] { ++calls.cleared; });
+        [&calls] { ++calls.cleared; }};
 }
 
-const GameKeys wasd{{"W", "A", "S", "D"}, Rgb{255, 120, 0}};
+GameKeys wasd()
+{
+    return GameKeys{{"W", "A", "S", "D"}, Rgb{255, 120, 0}};
+}
 
 } // namespace
 
@@ -44,7 +47,7 @@ private Q_SLOTS:
     {
         Calls calls;
         auto game = make(calls);
-        game.show(wasd);
+        game.show(wasd());
         QCOMPARE(calls.lit, (std::vector<std::string>{"W:255,120,0", "A:255,120,0", "S:255,120,0", "D:255,120,0"}));
         QCOMPARE(calls.cleared, 1); // what was lit before is taken away first
     }
@@ -53,8 +56,8 @@ private Q_SLOTS:
     {
         Calls calls;
         auto game = make(calls);
-        game.show(wasd);
-        game.show(wasd);
+        game.show(wasd());
+        game.show(wasd());
         QCOMPARE(calls.lit.size(), std::size_t{4});
         QCOMPARE(calls.cleared, 1);
     }
@@ -63,7 +66,7 @@ private Q_SLOTS:
     {
         Calls calls;
         auto game = make(calls);
-        game.show(wasd);
+        game.show(wasd());
         game.show(std::nullopt);
         QCOMPARE(calls.cleared, 2);
         QCOMPARE(calls.lit.size(), std::size_t{4});
@@ -82,7 +85,7 @@ private Q_SLOTS:
     {
         Calls calls;
         auto game = make(calls);
-        game.show(wasd);
+        game.show(wasd());
         calls.lit.clear();
         game.show(GameKeys{{"Space"}, Rgb{0, 255, 0}});
         QCOMPARE(calls.cleared, 2);
@@ -104,7 +107,7 @@ private Q_SLOTS:
         Calls calls;
         calls.refusal = QStringLiteral("The lighting is off.");
         auto game = make(calls);
-        game.show(wasd); // refused: the lighting was off when the game started
+        game.show(wasd()); // refused: the lighting was off when the game started
         calls.refusal.clear();
         calls.lit.clear();
         game.showAgain(); // the lighting was switched on
@@ -116,7 +119,7 @@ private Q_SLOTS:
         Calls calls;
         auto game = make(calls);
         game.showAgain();
-        game.show(wasd);
+        game.show(wasd());
         game.show(std::nullopt);
         calls.lit.clear();
         const int cleared = calls.cleared;

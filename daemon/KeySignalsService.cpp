@@ -12,11 +12,15 @@ namespace galleond {
 
 using galleon::keyboard::SignalEffect;
 
+namespace {
+
 // The name the game mode lights its keys under (GameKeys.h): no program may use it, or it could take away or replace what a game lights.
-static bool isReservedClient(const QString &sender)
+bool isReservedClient(const QString &sender)
 {
     return sender == QLatin1String(galleon::keyboard::GameSignalClient);
 }
+
+} // namespace
 
 KeySignalsService::KeySignalsService(LightingController &lighting, Allowed allowed, Clock clock, QObject *parent)
     : QObject(parent), m_lighting(lighting), m_allowed(std::move(allowed)),
