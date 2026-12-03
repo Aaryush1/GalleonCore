@@ -19,6 +19,7 @@
 #endif
 #include <galleon/keyboard/ReactiveGlow.h>
 #include "KeySignalsLocal.h"
+#include "GameKeysLighting.h"
 #include "KeySignalsService.h"
 #include "LocalControl.h"
 #include <QUuid>
@@ -879,6 +880,51 @@ private Q_SLOTS:
         rig.advance(300);
         QVERIFY(service.clear(":1.7", "F2"));
         QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{100, 200, 40}), 3000);
+    }
+
+    void noProgramCanUseTheNameKeptForTheGameModeToLightTakeAwayOrReplaceItsKeys()
+    {
+        std::atomic<bool> allowed{true};
+        Rig rig;
+        galleond::KeySignalsService service(*rig.controller, [&allowed] { return allowed.load(); });
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.hold();
+        rig.advance(300);
+        const QString name = QString::fromLatin1(galleon::keyboard::GameSignalClient);
+        // the game lights F2 itself, the way galleond does
+        QCOMPARE(rig.controller->setSignal(name, "F2", 255, 120, 0, galleon::keyboard::SignalEffect::Steady, 3600), QString());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{255, 120, 0}), 3000);
+        rig.advance(300);
+        QVERIFY(!service.set(name, "F2", 0, 0, 255, "steady", 600).isEmpty()); // cannot replace it
+        QVERIFY(!service.set(name, "F3", 0, 0, 255, "steady", 600).isEmpty()); // cannot add to it
+        QVERIFY(!service.clear(name, "F2"));                                   // cannot take it away
+        QVERIFY(!service.clearAll(name));
+        service.senderGone(name);
+        QTest::qWait(200);
+        QCOMPARE(ledColour(rig.frame(), 59), (std::vector<std::uint8_t>{255, 120, 0}));
+        QCOMPARE(ledColour(rig.frame(), 60), (std::vector<std::uint8_t>{100, 200, 40}));
+    }
+
+    void theKeysOfTheRunningGameAreLitTheWholeGameAndGoWhenItEnds()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.hold();
+        rig.advance(300);
+        const QString name = QString::fromLatin1(galleon::keyboard::GameSignalClient);
+        galleond::GameKeysLighting game(
+            [&rig, &name](const QString &key, int red, int green, int blue) {
+                return rig.controller->setSignal(name, key, red, green, blue, galleon::keyboard::SignalEffect::Steady, galleon::keyboard::MaxSignalSeconds);
+            },
+            [&rig, &name] { rig.controller->clearSignals(name); });
+        game.show(galleon::keyboard::GameKeys{{"F2", "F3"}, galleon::keyboard::Rgb{255, 120, 0}});
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{255, 120, 0}), 3000);
+        QCOMPARE(ledColour(rig.frame(), 60), (std::vector<std::uint8_t>{255, 120, 0}));
+        QCOMPARE(ledColour(rig.frame(), 58), (std::vector<std::uint8_t>{100, 200, 40})); // F1 is not one of its keys
+        rig.advance(300);
+        game.show(std::nullopt); // the game ended
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{100, 200, 40}), 3000);
+        QCOMPARE(ledColour(rig.frame(), 60), (std::vector<std::uint8_t>{100, 200, 40}));
     }
 
     void aProgramThatLeavesTheBusHasItsSignalsTakenAway()

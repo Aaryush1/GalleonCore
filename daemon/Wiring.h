@@ -5,6 +5,8 @@
 
 namespace galleond {
 
+class GameKeysLighting;
+class LightingController;
 class PagesController;
 class ScreenController;
 class ScreensaverController;
@@ -16,5 +18,9 @@ class ScreensaverController;
 // the tests, so they run the same code. Both objects must outlive the connections.
 void connectPagesToScreen(PagesController &pages, ScreenController &screen);
 void connectGameToScreensaver(ScreenController &screen, ScreensaverController &screensaver);
+// Game mode on the keyboard: the keys chosen for the running game are lit while it runs, under the reserved signal client, and lit again when the live
+// lighting comes back. The one place where the screen side (which game runs) meets the keyboard side (the lighting); neither knows the other.
+// All three objects must outlive the connections.
+void connectGameToKeyboard(ScreenController &screen, LightingController &lighting, GameKeysLighting &gameKeys);
 
 } // namespace galleond

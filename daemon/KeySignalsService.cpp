@@ -5,11 +5,18 @@
 
 #include "LightingController.h"
 
+#include <galleon/keyboard/GameKeys.h>
 #include <galleon/keyboard/KeySignals.h>
 
 namespace galleond {
 
 using galleon::keyboard::SignalEffect;
+
+// The name the game mode lights its keys under (GameKeys.h): no program may use it, or it could take away or replace what a game lights.
+static bool isReservedClient(const QString &sender)
+{
+    return sender == QLatin1String(galleon::keyboard::GameSignalClient);
+}
 
 KeySignalsService::KeySignalsService(LightingController &lighting, Allowed allowed, Clock clock, QObject *parent)
     : QObject(parent), m_lighting(lighting), m_allowed(std::move(allowed)),
@@ -32,6 +39,8 @@ bool KeySignalsService::takeRequest()
 
 QString KeySignalsService::set(const QString &sender, const QString &key, int red, int green, int blue, const QString &effect, double seconds)
 {
+    if (isReservedClient(sender))
+        return tr("This name is kept for the game mode.");
     if (!m_allowed())
         return tr("Other programs are not allowed to light keys: the person allows it in Bosun.");
     if (!takeRequest())
@@ -53,14 +62,14 @@ QString KeySignalsService::set(const QString &sender, const QString &key, int re
 
 bool KeySignalsService::clear(const QString &sender, const QString &key)
 {
-    if (key.isEmpty() || !m_allowed() || !takeRequest())
+    if (key.isEmpty() || isReservedClient(sender) || !m_allowed() || !takeRequest())
         return false;
     return m_lighting.clearSignals(sender, key);
 }
 
 bool KeySignalsService::clearAll(const QString &sender)
 {
-    if (!m_allowed() || !takeRequest())
+    if (isReservedClient(sender) || !m_allowed() || !takeRequest())
         return false;
     m_senders.erase(sender);
     return m_lighting.clearSignals(sender);
@@ -68,7 +77,7 @@ bool KeySignalsService::clearAll(const QString &sender)
 
 void KeySignalsService::senderGone(const QString &sender)
 {
-    if (m_senders.erase(sender) > 0)
+    if (!isReservedClient(sender) && m_senders.erase(sender) > 0)
         m_lighting.clearSignals(sender);
     if (m_senders.empty())
         m_access.stop();

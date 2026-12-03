@@ -120,6 +120,7 @@ ScreenController::ScreenController(galleon::StreamDeck *deck,
         Q_EMIT gameArtworkPendingChanged(m_homeWidgets.gameArtworkPending());
         const bool active = gameActive();
         if (active != m_lastGameActive) { m_lastGameActive = active; Q_EMIT gameActiveChanged(active); }
+        if (const auto keys = gameKeysWanted(); keys != m_lastGameKeys) { m_lastGameKeys = keys; Q_EMIT gameKeysChanged(keys); }
         if (!m_wallpaper.isEmpty() || m_gameShown || m_homeWidgets.gameState().value("active").toBool()) draw();
     });
     connect(&m_homeWidgets, &HomeWidgets::gameArtworkChoiceCancelled, this, [this] {
@@ -151,6 +152,14 @@ ScreenController::ScreenController(galleon::StreamDeck *deck,
             QTimer::singleShot(0, this, &ScreenController::checkDeck);
 #endif
     }
+}
+
+std::optional<galleon::keyboard::GameKeys> ScreenController::gameKeysWanted() const
+{
+    const auto state = m_homeWidgets.gameState();
+    if (!state.value(QStringLiteral("active")).toBool())
+        return std::nullopt;
+    return m_homeWidgets.gameKeysFor(state.value(QStringLiteral("process")).toString());
 }
 
 bool ScreenController::deckAvailable() const
