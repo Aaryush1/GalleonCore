@@ -57,15 +57,15 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
 
 ## Order of the next pull requests
 
-1. **Storage and validation** of `keys` and `colour` in the game profile (parser, tests, fuzz). **Done (4 December 2026)**: `daemon/GameKeysConfig`
+1. **Storage and validation** of `keys` and `colour` in the game profile (parser, tests, fuzz). **Done (3 December 2026)**: `daemon/GameKeysConfig`
    reads and writes `keys` (a list of 1 to 16 names of physical keys, each once) and `colour` (`#rrggbb`, exactly) in the profile of `widgets.json`,
    next to `title` and `image`; `HomeWidgets::setGameKeys` and `gameKeysFor`; a profile whose keys or colour are not valid keeps its title and
    image and loses them at load; `fuzz_game_keys_config`. Nothing uses them yet.
-2. **The bridge**: game started/ended lights and clears the keys. **Done (4 December 2026)**: `ScreenController::gameKeysChanged` says what the running
+2. **The bridge**: game started/ended lights and clears the keys. **Done (3 December 2026)**: `ScreenController::gameKeysChanged` says what the running
    game wants lit; `connectGameToKeyboard` (`Wiring.cpp`) hands it to `GameKeysLighting` (pure, two functions given: light, clear), which uses the
    signal board under `galleond-game`; lit again when the live lighting comes back; `KeySignalsService` refuses the name `galleond-game` to every
    program (set, clear, clear all, sender gone). Not seen on the keyboard yet; nothing edits the keys but the configuration file until the tab exists.
-3. **The "Mode Jeu" tab**: menu of games, keys on the drawing, FPS button, colour (four languages). **Done (4 December 2026)**: a section "Keys lit during
+3. **The "Mode Jeu" tab**: menu of games, keys on the drawing, FPS button, colour (four languages). **Done (3 December 2026)**: a section "Keys lit during
    the game" in the tab: a drop-down menu with one entry per game (the profiles are grouped by title, so a game with several executables is one entry; the
    game that runs is added), and Apply writes the keys to every executable of the chosen game, the keys clicked on the drawing of the keyboard, an FPS button (W A S D),
    "No key", the colour among the usual swatches; saved by the tab's Apply with the title and the image. The clicks, the preset and the 16-key limit are
@@ -73,7 +73,7 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
 4. **More launchers in the detection** (Rockstar, CD Projekt, Ubisoft Connect, Battle.net, Xbox, Amazon, itch.io), one per pull request, each from a
    cited source or a real sample, read-only metadata with bounded sizes. Already read: Steam (library and added games), Epic and Legendary, GOG
    (registry), EA, Heroic, and Lutris and Bottles on Linux.
-5. **The `*.keys-fx` engine and format** (the rest of the first item; its rules are above; **slice 1 done on 4 December 2026**: the model, the reader and the fuzz target of the format version 1, see below; next: playing the effect in galleond, then the SVG textures, then the editor): LED positions are measured; next a pure engine of effects (a sky by the hour
+5. **The `*.keys-fx` engine and format** (the rest of the first item; its rules are above; **slice 1 done on 3 December 2026**: the model, the reader and the fuzz target of the format version 1, see below; next: playing the effect in galleond, then the SVG textures, then the editor): LED positions are measured; next a pure engine of effects (a sky by the hour
    first, no key press), then the file format with strict validation and a fuzz target, an editor in Bosun, the reactive effects (press detection
    in galleond only, off by default, explicit, with the review of the logs and frames the rules ask for), and the exchange of files. See
    `ROADMAP.md`, section 4, for the notes and the owner's decisions on the file (active content refused as a whole).
@@ -110,7 +110,7 @@ How they are counted:
 - An SVG texture is **static**: it is drawn once when the file is opened, into one colour per LED (146 colours). A fade between two textures is then
   a mix of two lists of colours, computed for each frame of the keyboard: little work, and no animated SVG.
 
-## The format, version 1 (first slice of the engine, 4 December 2026)
+## The format, version 1 (first slice of the engine, 3 December 2026)
 
 What exists: the **model and its checks** (`lib/keyboard/KeysFx.{h,cpp}`, pure) and the **strict reader and writer** of the file (`daemon/KeysFxFile`),
 with a fuzz target (`fuzz_keys_fx_file`). **Not wired**: nothing plays an effect yet, and nothing in Bosun offers one.
@@ -138,7 +138,7 @@ The file is JSON with exactly these keys (an extra or missing key, or a value of
 
 ## First reactive effect: the ripple (idea of the owner, 3 December 2026)
 
-**State (4 December 2026): the pure engine is done** (`lib/keyboard/Ripple.{h,cpp}`: `RippleSettings`, `rippleShare`, `RippleBoard`, tested by
+**State (3 December 2026): the pure engine is done** (`lib/keyboard/Ripple.{h,cpp}`: `RippleSettings`, `rippleShare`, `RippleBoard`, tested by
 `test_ripple`); it is **not wired** to the press source or to Bosun yet. It gives each LED a share of the wave and the drawing over the frame is the
 glow's own `withGlow`. Defaults: 300 mm/s, a ring of 40 mm (about two keys), 1.2 seconds; at most 8 waves at once; a width that is at least a tenth of
 the speed so that the ring cannot jump over a LED between two images at about 20 images a second.
