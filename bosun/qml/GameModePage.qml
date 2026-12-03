@@ -51,6 +51,51 @@ Flickable {
         height: 1
         color: "#44ffffff"
     }
+    // The keys of the game mode (docs/KEYS_FX.md): the list being edited for the game written in the field "Executable", and its colour. They are only
+    // saved by Apply, like the title and the image. QML draws and forwards: the checks are HomeWidgets' (GameKeysConfig.h).
+    property var draftKeys: []
+    property string draftColour: "#ff7800"
+    property string keysProblem: ""
+    readonly property string profileKey: gameProcess.input.text.trim().toLowerCase()
+    // The games the menu offers: those that have a profile, and the one that is running now (its name as the profiles write it).
+    readonly property var knownGames: {
+        const names = Object.keys((widgets.gameConfig || {}).profiles || {})
+        const state = widgets.gameState || {}
+        if (state.active && state.process) {
+            const running = String(state.process).split(/[\\/]/).pop().toLowerCase()
+            if (running !== "" && names.indexOf(running) < 0) names.push(running)
+        }
+        return names
+    }
+    // The cap -> colour of the drawing: the keys of the list, in the colour of the game.
+    readonly property var litCaps: {
+        const lit = {}
+        const wanted = draftKeys.map(name => String(name).toLowerCase())
+        const caps = gameMap.map.caps
+        for (let i = 0; i < caps.length; ++i) {
+            const name = widgets.gameKeyNameOfUsage(caps[i].usage)
+            if (name !== "" && wanted.indexOf(name.toLowerCase()) >= 0 && caps[i].lamps.length > 0) lit[caps[i].lamps[0]] = draftColour
+        }
+        return lit
+    }
+    function loadDraft() {
+        const profile = ((widgets.gameConfig || {}).profiles || {})[profileKey] || {}
+        draftKeys = profile.keys ? profile.keys.slice() : []
+        draftColour = profile.colour || "#ff7800"
+        keysProblem = ""
+    }
+    function clickCap(index) {
+        const cap = gameMap.map.caps[index]
+        const name = cap ? widgets.gameKeyNameOfUsage(cap.usage) : ""
+        if (name === "") return
+        const result = widgets.toggleGameKey(draftKeys, name)
+        draftKeys = result.keys
+        keysProblem = result.problem
+    }
+    Connections {
+        target: gameProcess.input
+        function onTextChanged() { page.loadDraft() }
+    }
     function applyEdits() {
         // Keep pending text before backend notifications refresh the bound fields.
         const source = fpsSource.input.text, process = fpsProcess.input.text
@@ -68,6 +113,12 @@ Flickable {
             if (title !== (existing.title || "") || image !== (existing.image || "")) {
                 if (!widgets.setGameProfile(key, title, image)) return
             }
+        }
+        if (key !== "") {
+            const stored = (widgets.gameConfig.profiles || {})[key] || {}
+            const same = JSON.stringify(stored.keys || []) === JSON.stringify(draftKeys)
+                && (draftKeys.length === 0 || (stored.colour || "#ff7800") === draftColour)
+            if (!same && !widgets.setGameKeys(key, draftKeys, draftColour)) return
         }
         widgets.apply()
     }
@@ -503,6 +554,57 @@ Flickable {
                 text: page.widgets.pending ? qsTr("Changes not applied") : qsTr("Settings applied")
                 color: page.widgets.pending ? "#ffb74d" : "#9be7a0"
             }
+        }
+        Text { text: qsTr("Keys lit during the game"); color: "white"; font.pixelSize: 18; font.bold: true }
+        Text {
+            width: parent.width; wrapMode: Text.Wrap; color: "#aebac6"
+            text: qsTr("While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Write the executable above, or choose a game here, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.")
+        }
+        Flow {
+            width: parent.width; spacing: 8
+            visible: page.knownGames.length > 0
+            Repeater {
+                model: page.knownGames
+                delegate: Pill {
+                    required property string modelData
+                    objectName: "gameKeysGame"
+                    text: ((page.widgets.gameConfig.profiles || {})[modelData] || {}).title || modelData
+                    selected: modelData === page.profileKey
+                    onClicked: gameProcess.input.text = modelData
+                }
+            }
+        }
+        Row {
+            spacing: 12
+            Pill { objectName: "gameKeysFps"; text: qsTr("FPS (W A S D)"); onClicked: { page.draftKeys = page.widgets.fpsGameKeys(); page.keysProblem = "" } }
+            Pill { objectName: "gameKeysClear"; text: qsTr("No key"); onClicked: { page.draftKeys = []; page.keysProblem = "" } }
+            Text {
+                objectName: "gameKeysCount"
+                height: 32; verticalAlignment: Text.AlignVCenter; color: "#c9ced6"
+                text: page.draftKeys.length === 0 ? qsTr("No key chosen") : qsTr("Keys: %1").arg(page.draftKeys.join(", "))
+            }
+        }
+        Swatches {
+            objectName: "gameKeysColour"
+            color: page.draftColour; showField: false
+            onPicked: c => page.draftColour = c
+        }
+        KeyboardMap {
+            id: gameMap
+            objectName: "gameKeysMap"
+            width: Math.min(parent.width, 740)
+            colors: page.litCaps
+            onCapClicked: (index, lamps) => { if (index < 100) page.clickCap(index) }
+        }
+        Text {
+            objectName: "gameKeysProblem"
+            width: parent.width; wrapMode: Text.Wrap; color: "#ffb74d"
+            visible: page.keysProblem !== "" || (page.draftKeys.length > 0 && page.profileKey === "")
+            text: page.keysProblem !== "" ? page.keysProblem : qsTr("Write the executable of the game above (or choose one in the menu) to save these keys.")
+        }
+        Row {
+            spacing: 12
+            Pill { objectName: "applyGameKeys"; text: qsTr("Apply"); selected: page.widgets.pending; onClicked: page.applyEdits() }
         }
         Text { width: parent.width; wrapMode: Text.Wrap; text: page.widgets.error; color: "#ffb74d" }
     }

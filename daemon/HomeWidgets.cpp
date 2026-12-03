@@ -431,6 +431,18 @@ bool HomeWidgets::setGameProfile(const QString &process, const QString &title, c
     m_gameConfig["profiles"] = profiles;
     return save();
 }
+QVariantMap HomeWidgets::toggleGameKey(const QStringList &keys, const QString &name) const { // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
+    const auto result = toggledGameKey(keys, name);
+    return {{"keys", result.keys}, {"problem", result.problem}};
+}
+QStringList HomeWidgets::fpsGameKeys() const // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
+{
+    return fpsGameKeyNames();
+}
+QString HomeWidgets::gameKeyNameOfUsage(int usage) const // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
+{
+    return galleond::gameKeyNameOfUsage(usage);
+}
 bool HomeWidgets::setGameKeys(const QString &process, const QStringList &keys, const QString &colour) {
     load();
     const auto key = gameProfileKey(process);
