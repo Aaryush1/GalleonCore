@@ -1,0 +1,133 @@
+// SPDX-FileCopyrightText: 2026 Paul Woisard
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "GameKeysConfig.h"
+
+#include <QMetaType>
+#include <QStringList>
+#include <QVariantList>
+
+namespace galleond {
+namespace {
+
+using galleon::keyboard::GameKeys;
+using galleon::keyboard::Rgb;
+
+// Two hexadecimal digits and nothing else: QString::toInt would also accept spaces and a sign.
+std::optional<int> hexPair(QStringView text)
+{
+    if (text.size() != 2)
+        return std::nullopt;
+    int value = 0;
+    for (const QChar character : text) {
+        const char16_t unit = character.unicode();
+        int digit = 0;
+        if (unit >= u'0' && unit <= u'9')
+            digit = unit - u'0';
+        else if (unit >= u'a' && unit <= u'f')
+            digit = 10 + (unit - u'a');
+        else if (unit >= u'A' && unit <= u'F')
+            digit = 10 + (unit - u'A');
+        else
+            return std::nullopt;
+        value = value * 16 + digit;
+    }
+    return value;
+}
+
+} // namespace
+
+QString gameProfileKey(const QString &process)
+{
+    QString key = process.trimmed().toLower();
+    key.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    return key.section(QLatin1Char('/'), -1);
+}
+
+std::optional<Rgb> parseGameColour(const QString &text)
+{
+    if (text.size() != 7 || !text.startsWith(QLatin1Char('#')))
+        return std::nullopt;
+    const auto red = hexPair(QStringView(text).mid(1, 2));
+    const auto green = hexPair(QStringView(text).mid(3, 2));
+    const auto blue = hexPair(QStringView(text).mid(5, 2));
+    if (!red || !green || !blue)
+        return std::nullopt;
+    return Rgb{static_cast<std::uint8_t>(*red), static_cast<std::uint8_t>(*green), static_cast<std::uint8_t>(*blue)};
+}
+
+QString gameColourText(Rgb colour)
+{
+    return QStringLiteral("#%1%2%3")
+        .arg(colour.red, 2, 16, QLatin1Char('0'))
+        .arg(colour.green, 2, 16, QLatin1Char('0'))
+        .arg(colour.blue, 2, 16, QLatin1Char('0'));
+}
+
+std::optional<GameKeys> parseGameKeys(const QVariantMap &profile)
+{
+    const QVariant keysValue = profile.value(QStringLiteral("keys"));
+    if (keysValue.typeId() != QMetaType::QVariantList)
+        return std::nullopt;
+    const QVariantList list = keysValue.toList();
+    if (list.isEmpty() || list.size() > galleon::keyboard::MaxGameKeys)
+        return std::nullopt;
+    GameKeys keys;
+    keys.keys.reserve(static_cast<std::size_t>(list.size()));
+    for (const QVariant &item : list) {
+        if (item.typeId() != QMetaType::QString)
+            return std::nullopt;
+        const QString name = item.toString();
+        if (name.size() > MaxGameKeyNameChars)
+            return std::nullopt;
+        keys.keys.push_back(name.toStdString());
+    }
+    if (profile.contains(QStringLiteral("colour"))) {
+        const QVariant colourValue = profile.value(QStringLiteral("colour"));
+        if (colourValue.typeId() != QMetaType::QString)
+            return std::nullopt;
+        const auto colour = parseGameColour(colourValue.toString());
+        if (!colour)
+            return std::nullopt;
+        keys.colour = *colour;
+    }
+    if (galleon::keyboard::check(keys).error != galleon::keyboard::GameKeysError::Ok)
+        return std::nullopt;
+    for (std::string &name : keys.keys) { // the names in their own form: "w" is "W"
+        const auto usage = galleon::keyboard::hidUsageFromKeyName(name);
+        const auto own = usage ? galleon::keyboard::keyName(*usage) : std::nullopt;
+        if (!own)
+            return std::nullopt;
+        name = *own;
+    }
+    return keys;
+}
+
+QVariantMap encodeGameKeys(const GameKeys &keys)
+{
+    QVariantList names;
+    for (const std::string &name : keys.keys)
+        names.push_back(QString::fromStdString(name));
+    return {{QStringLiteral("keys"), names}, {QStringLiteral("colour"), gameColourText(keys.colour)}};
+}
+
+QVariantMap sanitizeGameProfiles(QVariantMap profiles)
+{
+    for (auto it = profiles.begin(); it != profiles.end();) {
+        if (it.value().typeId() != QMetaType::QVariantMap) {
+            it = profiles.erase(it);
+            continue;
+        }
+        QVariantMap profile = it.value().toMap();
+        const bool has = profile.contains(QStringLiteral("keys")) || profile.contains(QStringLiteral("colour"));
+        if (has && !parseGameKeys(profile)) {
+            profile.remove(QStringLiteral("keys"));
+            profile.remove(QStringLiteral("colour"));
+            it.value() = profile;
+        }
+        ++it;
+    }
+    return profiles;
+}
+
+} // namespace galleond

@@ -57,7 +57,10 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
 
 ## Order of the next pull requests
 
-1. **Storage and validation** of `keys` and `colour` in the game profile (parser, tests, fuzz). 
+1. **Storage and validation** of `keys` and `colour` in the game profile (parser, tests, fuzz). **Done (4 December 2026)**: `daemon/GameKeysConfig`
+   reads and writes `keys` (a list of 1 to 16 names of physical keys, each once) and `colour` (`#rrggbb`, exactly) in the profile of `widgets.json`,
+   next to `title` and `image`; `HomeWidgets::setGameKeys` and `gameKeysFor`; a profile whose keys or colour are not valid keeps its title and
+   image and loses them at load; `fuzz_game_keys_config`. Nothing uses them yet.
 2. **The bridge**: game started/ended lights and clears the keys (`Wiring.cpp`, reserved client, tests with fakes).
 3. **The "Mode Jeu" tab**: menu of games, keys on the drawing, FPS button, colour (four languages).
 4. **More launchers in the detection** (Rockstar, CD Projekt, Ubisoft Connect, Battle.net, Xbox, Amazon, itch.io), one per pull request, each from a

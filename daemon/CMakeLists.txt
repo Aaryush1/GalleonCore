@@ -7,6 +7,7 @@ add_library(galleond_core STATIC
     RecordingController.h RecordingController.cpp
     GameCapture.h GameCapture.cpp
     GameMode.h GameMode.cpp
+    GameKeysConfig.h GameKeysConfig.cpp
     GameInstallations.h GameInstallations.cpp
     GameArtworkResolver.h GameArtworkResolver.cpp
     FpsReader.h FpsReader.cpp

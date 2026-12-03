@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 Paul Woisard
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include <galleon/keyboard/GameKeys.h>
+
+#include <QString>
+#include <QVariantMap>
+
+#include <optional>
+
+// The keys that the game mode lights for a game, as they are stored in the game profile of widgets.json (next to its title and image):
+//
+//   "profiles": { "game.exe": { "title": "...", "image": "...", "keys": ["W", "A", "S", "D"], "colour": "#ff7800" } }
+//
+// Reading and writing only, pure: the model and its checks are lib/keyboard/GameKeys.h. widgets.json is a file that a person can edit and that can be
+// damaged, so what is read here is untrusted data: a profile whose `keys` or `colour` is not valid keeps its title and image, and loses its keys, never
+// "repaired" or half-read (an invalid entry is ignored, AGENTS.md). Nothing here reads a key press.
+namespace galleond {
+
+inline constexpr int MaxGameProfiles = 100;
+// A name of a key is a few words ("Left Shift"): longer than this is not a key name, and is refused before it is looked up.
+inline constexpr int MaxGameKeyNameChars = 32;
+
+// The key of a game profile for a process or a path: the file name, lower case, with "/" or "\\" cut away ("C:\\Games\\Game.EXE" gives "game.exe"). Pure.
+[[nodiscard]] QString gameProfileKey(const QString &process);
+
+// "#rrggbb", exactly: a "#" and six hexadecimal digits (the capitals do not matter). Nothing else is accepted: no short form, no name, no spaces.
+[[nodiscard]] std::optional<galleon::keyboard::Rgb> parseGameColour(const QString &text);
+[[nodiscard]] QString gameColourText(galleon::keyboard::Rgb colour); // "#rrggbb", lower case
+
+// The keys of a game from its profile: `keys` is a list of 1 to MaxGameKeys strings, each a name of the table of KeyIdentity.h and each key once, and
+// `colour`, when there is one, is "#rrggbb" (the default colour otherwise). The names come back in their own form ("w" gives "W"). nullopt for no
+// `keys`, or for anything that is not valid: a key list is never half-read. Pure.
+[[nodiscard]] std::optional<galleon::keyboard::GameKeys> parseGameKeys(const QVariantMap &profile);
+
+// {"keys": [...], "colour": "#rrggbb"} for the profile: the names in their own form and the colour in lower case. The keys must pass check().
+[[nodiscard]] QVariantMap encodeGameKeys(const galleon::keyboard::GameKeys &keys);
+
+// The profiles of a file as they may be used: an entry that is not a map is dropped, and a profile whose `keys` or `colour` is not valid loses both
+// (a `colour` with no usable `keys` is nothing). Titles and images are left as they are. Pure.
+[[nodiscard]] QVariantMap sanitizeGameProfiles(QVariantMap profiles);
+
+} // namespace galleond
