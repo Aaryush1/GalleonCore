@@ -94,6 +94,11 @@ public:
     // key of a cap of the drawing (from its HID usage; "" when it has none).
     Q_INVOKABLE [[nodiscard]] QVariantMap toggleGameKey(const QStringList &keys, const QString &name) const;
     Q_INVOKABLE [[nodiscard]] QStringList fpsGameKeys() const;
+    // The games of the menu ({"id", "label", "processes", "running"}, GameKeysConfig.h): one entry per game, not per executable.
+    Q_INVOKABLE [[nodiscard]] QVariantList gameMenu(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle) const;
+    // The keys and the colour of ONE game, written to every executable of it (a game has several: the launcher, the shipping build...). Nothing changes
+    // when one of the profiles cannot take them.
+    Q_INVOKABLE bool setGameKeysFor(const QStringList &processes, const QStringList &keys, const QString &colour);
     Q_INVOKABLE [[nodiscard]] QString gameKeyNameOfUsage(int usage) const;
     Q_INVOKABLE bool setGameKeys(const QString &process, const QStringList &keys, const QString &colour);
     // The keys of a game as they are saved, or nothing. For galleond only: the settings are never given to another program.

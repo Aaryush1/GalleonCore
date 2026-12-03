@@ -889,10 +889,13 @@
   "Waiting for the keyboard to come back after waking up.": "Warten darauf, dass die Tastatur nach dem Aufwachen zurückkehrt.",
   "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.": "Es konnte nicht bestätigt werden, dass die Tasten zurückgegeben wurden. Der Überwachungsprozess wacht weiter und gibt sie zurück, wenn galleond endet.",
   "Keys lit during the game": "Während des Spiels beleuchtete Tasten",
-  "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Write the executable above, or choose a game here, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.": "Solange dieses Spiel läuft, leuchten die hier gewählten Tasten in der gewählten Farbe. Die Live-Beleuchtung muss eingeschaltet sein (Tab Tastatur). Geben Sie oben die ausführbare Datei ein oder wählen Sie hier ein Spiel, und klicken Sie dann die Tasten auf der Zeichnung an. Die Namen bezeichnen die physischen Positionen einer QWERTY-Tastatur: W, A, S, D sind auf einer französischen Tastatur Z, Q, S, D. Zum Speichern auf Anwenden klicken.",
   "FPS (W A S D)": "FPS (W A S D)",
   "No key": "Keine Taste",
   "No key chosen": "Keine Taste gewählt",
   "Keys: %1": "Tasten: %1",
-  "Write the executable of the game above (or choose one in the menu) to save these keys.": "Geben Sie oben die ausführbare Datei des Spiels ein (oder wählen Sie eines im Menü), um diese Tasten zu speichern."
+  "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Choose the game in the menu, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.": "Solange dieses Spiel läuft, leuchten die hier gewählten Tasten in der gewählten Farbe. Die Live-Beleuchtung muss eingeschaltet sein (Tab Tastatur). Wählen Sie das Spiel im Menü und klicken Sie dann die Tasten auf der Zeichnung an. Die Namen bezeichnen die physischen Positionen einer QWERTY-Tastatur: W, A, S, D sind auf einer französischen Tastatur Z, Q, S, D. Zum Speichern auf Anwenden klicken.",
+  "Choose a game…": "Spiel wählen …",
+  "Game": "Spiel",
+  "No game yet: write its executable and title above and click Apply, or start the game.": "Noch kein Spiel: Geben Sie oben die ausführbare Datei und den Titel ein und klicken Sie auf Anwenden, oder starten Sie das Spiel.",
+  "Choose a game in the menu to save these keys.": "Wählen Sie im Menü ein Spiel, um diese Tasten zu speichern."
 }

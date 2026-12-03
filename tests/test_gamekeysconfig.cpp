@@ -167,6 +167,50 @@ private Q_SLOTS:
         QVERIFY(gameKeyNameOfUsage(0x10000).isEmpty());
         QVERIFY(gameKeyNameOfUsage(0xFE00).isEmpty());
     }
+
+    void aGameWithSeveralExecutablesIsOneEntryOfTheMenu()
+    {
+        const QVariantMap profiles{{"neurohell.exe", QVariantMap{{"title", "NeuroHell"}}},
+                                   {"neurohell-win64-shipping.exe", QVariantMap{{"title", "neurohell "}}}, // the capitals and the blanks do not matter
+                                   {"launcher.exe", QVariantMap{{"title", "NeuroHell"}}},
+                                   {"cs2.exe", QVariantMap{{"title", "Counter-Strike 2"}}}};
+        const auto menu = gameMenuEntries(profiles, {}, {});
+        QCOMPARE(menu.size(), 2);
+        QCOMPARE(menu[0].label, QStringLiteral("Counter-Strike 2")); // sorted by name
+        QCOMPARE(menu[1].processes, (QStringList{"launcher.exe", "neurohell-win64-shipping.exe", "neurohell.exe"}));
+        QVERIFY(!menu[1].running);
+    }
+
+    void aProfileWithoutATitleStandsAloneUnderItsExecutable()
+    {
+        const auto menu = gameMenuEntries({{"game.exe", QVariantMap{{"keys", QVariantList{"W"}}}}, {"other.exe", QVariantMap{}}}, {}, {});
+        QCOMPARE(menu.size(), 2);
+        QCOMPARE(menu[0].label, QStringLiteral("game.exe"));
+        QCOMPARE(menu[0].processes, (QStringList{"game.exe"}));
+    }
+
+    void theGameThatRunsJoinsItsEntryOrBecomesOne()
+    {
+        const QVariantMap profiles{{"neurohell.exe", QVariantMap{{"title", "NeuroHell"}}}};
+        // a new executable of a game that is known by its title: the same entry, now running
+        auto menu = gameMenuEntries(profiles, "C:\\Games\\NeuroHell-Win64-Shipping.EXE", "NeuroHell");
+        QCOMPARE(menu.size(), 1);
+        QVERIFY(menu[0].running);
+        QCOMPARE(menu[0].processes, (QStringList{"neurohell-win64-shipping.exe", "neurohell.exe"}));
+        // a game that has no profile at all: an entry of its own, so that it can be chosen
+        menu = gameMenuEntries(profiles, "cs2.exe", "Counter-Strike 2");
+        QCOMPARE(menu.size(), 2);
+        QCOMPARE(menu[0].label, QStringLiteral("Counter-Strike 2"));
+        QVERIFY(menu[0].running);
+        QVERIFY(!menu[1].running);
+        // without a title it is known by its executable
+        menu = gameMenuEntries({}, "mystery.exe", {});
+        QCOMPARE(menu.size(), 1);
+        QCOMPARE(menu[0].label, QStringLiteral("mystery.exe"));
+        // nothing runs: nothing is added
+        QCOMPARE(gameMenuEntries(profiles, {}, "NeuroHell").size(), 1);
+        QVERIFY(!gameMenuEntries(profiles, {}, "NeuroHell")[0].running);
+    }
 };
 
 QTEST_APPLESS_MAIN(TestGameKeysConfig)

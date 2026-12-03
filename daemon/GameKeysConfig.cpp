@@ -10,6 +10,8 @@
 #include <QStringList>
 #include <QVariantList>
 
+#include <algorithm>
+
 namespace galleond {
 namespace {
 
@@ -173,6 +175,53 @@ QString gameKeyNameOfUsage(int usage)
         return {};
     const auto name = galleon::keyboard::keyName(static_cast<galleon::keyboard::HidUsage>(usage));
     return name ? QString::fromLatin1(*name) : QString();
+}
+
+QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle)
+{
+    QList<GameMenuEntry> entries;
+    const auto entryOf = [&entries](const QString &id) -> GameMenuEntry * {
+        for (GameMenuEntry &entry : entries) {
+            if (entry.id == id)
+                return &entry;
+        }
+        return nullptr;
+    };
+    for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
+        const QString title = it.value().toMap().value(QStringLiteral("title")).toString().trimmed();
+        const QString id = title.isEmpty() ? it.key() : title.toLower();
+        GameMenuEntry *entry = entryOf(id);
+        if (entry == nullptr) {
+            entries.push_back({id, title.isEmpty() ? it.key() : title, {}, false});
+            entry = &entries.last();
+        }
+        entry->processes.push_back(it.key());
+    }
+    const QString running = gameProfileKey(runningProcess);
+    if (!running.isEmpty()) {
+        GameMenuEntry *owner = nullptr;
+        for (GameMenuEntry &entry : entries) {
+            if (entry.processes.contains(running))
+                owner = &entry;
+        }
+        const QString title = runningTitle.trimmed();
+        if (owner == nullptr && !title.isEmpty())
+            owner = entryOf(title.toLower());
+        if (owner == nullptr) {
+            entries.push_back({title.isEmpty() ? running : title.toLower(), title.isEmpty() ? running : title, {}, false});
+            owner = &entries.last();
+        }
+        if (!owner->processes.contains(running))
+            owner->processes.push_back(running);
+        owner->running = true;
+    }
+    for (GameMenuEntry &entry : entries)
+        entry.processes.sort();
+    std::ranges::sort(entries, [](const GameMenuEntry &a, const GameMenuEntry &b) {
+        const int order = QString::compare(a.label, b.label, Qt::CaseInsensitive);
+        return order != 0 ? order < 0 : a.id < b.id;
+    });
+    return entries;
 }
 
 } // namespace galleond

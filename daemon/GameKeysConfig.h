@@ -5,6 +5,7 @@
 
 #include <galleon/keyboard/GameKeys.h>
 
+#include <QList>
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
@@ -56,5 +57,20 @@ struct GameKeyToggle
 // The "FPS" preset (the physical W, A, S and D) as names; and the name of the key of a HID usage ("" when it has none), for the click on the drawing.
 [[nodiscard]] QStringList fpsGameKeyNames();
 [[nodiscard]] QString gameKeyNameOfUsage(int usage);
+
+// One entry of the menu of games in the "Mode Jeu" tab: ONE GAME, which can have several executables (the launcher, the shipping build...), each with
+// its own profile and the same title. `id` is what the choice is remembered by.
+struct GameMenuEntry
+{
+    QString id;           // the title in lower case, or the executable when there is no title
+    QString label;        // what the menu shows
+    QStringList processes; // the profile keys of the game, sorted
+    bool running = false; // the game that runs now
+};
+
+// The games of the menu, sorted by name without regard to the capitals: the profiles are grouped by title (case-insensitive), so a game with four
+// executables is one entry; a profile without a title stands alone under its executable. The game that runs now (`runningProcess`, with its title when
+// it has one) is added to the entry of its title or, failing that, is an entry of its own, so that a game seen for the first time can be chosen. Pure.
+[[nodiscard]] QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle);
 
 } // namespace galleond

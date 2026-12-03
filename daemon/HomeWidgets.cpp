@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Paul Woisard
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "HomeWidgets.h"
+
+#include <algorithm>
 #include <galleon/Protocol.h>
 #include "FpsReader.h"
 #include "PresentMonService.h"
@@ -434,6 +436,29 @@ bool HomeWidgets::setGameProfile(const QString &process, const QString &title, c
 QVariantMap HomeWidgets::toggleGameKey(const QStringList &keys, const QString &name) const { // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
     const auto result = toggledGameKey(keys, name);
     return {{"keys", result.keys}, {"problem", result.problem}};
+}
+QVariantList HomeWidgets::gameMenu(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle) const // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
+{
+    QVariantList menu;
+    for (const GameMenuEntry &entry : gameMenuEntries(profiles, runningProcess, runningTitle))
+        menu.push_back(QVariantMap{{"id", entry.id}, {"label", entry.label}, {"processes", entry.processes}, {"running", entry.running}});
+    return menu;
+}
+bool HomeWidgets::setGameKeysFor(const QStringList &processes, const QStringList &keys, const QString &colour)
+{
+    if (processes.isEmpty() || processes.size() > MaxGameProfiles) {
+        m_error = tr("Choose a game."); Q_EMIT changed(); return false;
+    }
+    load();
+    const auto profiles = m_gameConfig.value("profiles").toMap();
+    qsizetype added = 0;
+    for (const auto &process : processes) {
+        if (!profiles.contains(gameProfileKey(process))) ++added;
+    }
+    if (profiles.size() + added > MaxGameProfiles) {
+        m_error = tr("There are already %1 game profiles.").arg(MaxGameProfiles); Q_EMIT changed(); return false;
+    }
+    return std::ranges::all_of(processes, [this, &keys, &colour](const QString &process) { return setGameKeys(process, keys, colour); });
 }
 QStringList HomeWidgets::fpsGameKeys() const // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
 {

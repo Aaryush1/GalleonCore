@@ -889,10 +889,13 @@
   "Waiting for the keyboard to come back after waking up.": "Waiting for the keyboard to come back after waking up.",
   "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.": "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.",
   "Keys lit during the game": "Keys lit during the game",
-  "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Write the executable above, or choose a game here, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.": "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Write the executable above, or choose a game here, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.",
   "FPS (W A S D)": "FPS (W A S D)",
   "No key": "No key",
   "No key chosen": "No key chosen",
   "Keys: %1": "Keys: %1",
-  "Write the executable of the game above (or choose one in the menu) to save these keys.": "Write the executable of the game above (or choose one in the menu) to save these keys."
+  "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Choose the game in the menu, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.": "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Choose the game in the menu, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.",
+  "Choose a game…": "Choose a game…",
+  "Game": "Game",
+  "No game yet: write its executable and title above and click Apply, or start the game.": "No game yet: write its executable and title above and click Apply, or start the game.",
+  "Choose a game in the menu to save these keys.": "Choose a game in the menu to save these keys."
 }

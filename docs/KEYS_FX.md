@@ -66,7 +66,8 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
    signal board under `galleond-game`; lit again when the live lighting comes back; `KeySignalsService` refuses the name `galleond-game` to every
    program (set, clear, clear all, sender gone). Not seen on the keyboard yet; nothing edits the keys but the configuration file until the tab exists.
 3. **The "Mode Jeu" tab**: menu of games, keys on the drawing, FPS button, colour (four languages). **Done (4 December 2026)**: a section "Keys lit during
-   the game" in the tab: the games that have a profile (and the one running) as buttons, the keys clicked on the drawing of the keyboard, an FPS button (W A S D),
+   the game" in the tab: a drop-down menu with one entry per game (the profiles are grouped by title, so a game with several executables is one entry; the
+   game that runs is added), and Apply writes the keys to every executable of the chosen game, the keys clicked on the drawing of the keyboard, an FPS button (W A S D),
    "No key", the colour among the usual swatches; saved by the tab's Apply with the title and the image. The clicks, the preset and the 16-key limit are
    `toggledGameKey`, `fpsGameKeyNames` and `gameKeyNameOfUsage` (pure, `GameKeysConfig`). Not seen on the keyboard yet.
 4. **More launchers in the detection** (Rockstar, CD Projekt, Ubisoft Connect, Battle.net, Xbox, Amazon, itch.io), one per pull request, each from a
