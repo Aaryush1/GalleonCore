@@ -75,6 +75,18 @@ target_link_libraries(fuzz_pages_config PRIVATE Qt6::Core)
 target_compile_options(fuzz_pages_config PRIVATE -fsanitize=fuzzer,address,undefined)
 target_link_options(fuzz_pages_config PRIVATE -fsanitize=fuzzer,address,undefined)
 
+# The keys that a game lights, read from widgets.json (a file a person can edit): Qt Core and the pure model of lib/keyboard.
+add_executable(fuzz_game_keys_config
+    fuzz_game_keys_config.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/GameKeysConfig.cpp
+    ${PROJECT_SOURCE_DIR}/lib/keyboard/src/GameKeys.cpp
+    ${PROJECT_SOURCE_DIR}/lib/keyboard/src/KeyIdentity.cpp
+)
+target_include_directories(fuzz_game_keys_config PRIVATE ${PROJECT_SOURCE_DIR}/lib/keyboard/include ${PROJECT_SOURCE_DIR}/daemon)
+target_link_libraries(fuzz_game_keys_config PRIVATE Qt6::Core)
+target_compile_options(fuzz_game_keys_config PRIVATE -fsanitize=fuzzer,address,undefined)
+target_link_options(fuzz_game_keys_config PRIVATE -fsanitize=fuzzer,address,undefined)
+
 # The theme file reader: the stored-zip container and the theme validator, which
 # runs the pages file parser on the manifest.
 add_executable(fuzz_theme_package

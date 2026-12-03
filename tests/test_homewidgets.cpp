@@ -34,6 +34,102 @@ private Q_SLOTS:
         QVERIFY(daemon.firmwareVersion().isEmpty());
     }
 
+    void theKeysOfAGameAreSavedInItsProfileAndReadBackByAnotherInstance() {
+        const QTemporaryDir dir;
+        const auto path = dir.filePath("widgets.json");
+        {
+            HomeWidgets home(nullptr, path);
+            QVERIFY(home.setGameKeys("C:\\Games\\Doom.EXE", {"w", "A", "S", "d"}, "#FF7800"));
+        }
+        const HomeWidgets again(nullptr, path);
+        const auto keys = again.gameKeysFor("doom.exe");
+        QVERIFY(keys.has_value());
+        const auto found = keys.value_or(galleon::keyboard::GameKeys{});
+        const std::vector<std::string> names{"W", "A", "S", "D"}; // in their own form
+        QCOMPARE(found.keys, names);
+        QVERIFY(found.colour == (galleon::keyboard::Rgb{255, 120, 0}));
+        QVERIFY(!again.gameKeysFor("other.exe").has_value());
+        QCOMPARE(again.gameConfig().value("profiles").toMap().value("doom.exe").toMap().value("colour").toString(), QStringLiteral("#ff7800"));
+    }
+    void changingTheTitleAndImageOfAGameKeepsItsKeysAndTheOtherWayRound() {
+        const QTemporaryDir dir;
+        HomeWidgets home(nullptr, dir.filePath("widgets.json"));
+        QVERIFY(home.setGameKeys("doom.exe", {"W", "A", "S", "D"}, {}));
+        QVERIFY(home.setGameProfile("doom.exe", "Doom", {}));
+        QVERIFY(home.gameKeysFor("doom.exe").has_value()); // the keys survived the edit of the title
+        QCOMPARE(home.gameConfig().value("profiles").toMap().value("doom.exe").toMap().value("title").toString(), QStringLiteral("Doom"));
+        QVERIFY(home.setGameKeys("doom.exe", {"W"}, "#00ff00"));
+        QCOMPARE(home.gameConfig().value("profiles").toMap().value("doom.exe").toMap().value("title").toString(), QStringLiteral("Doom")); // and the other way
+        const auto keys = home.gameKeysFor("doom.exe");
+        QVERIFY(keys.has_value());
+        QCOMPARE(int(keys.value_or(galleon::keyboard::GameKeys{}).keys.size()), 1);
+    }
+    void withoutAColourTheDefaultColourIsSaved() {
+        const QTemporaryDir dir;
+        HomeWidgets home(nullptr, dir.filePath("widgets.json"));
+        QVERIFY(home.setGameKeys("doom.exe", {"W"}, {}));
+        const auto keys = home.gameKeysFor("doom.exe");
+        QVERIFY(keys.has_value());
+        QVERIFY(keys.value_or(galleon::keyboard::GameKeys{}).colour == galleon::keyboard::DefaultGameColour);
+    }
+    void keysThatAreNotValidAreRefusedWithAReasonAndNothingIsChanged() {
+        const QTemporaryDir dir;
+        HomeWidgets home(nullptr, dir.filePath("widgets.json"));
+        QVERIFY(home.setGameKeys("doom.exe", {"W", "A"}, "#ff0000"));
+        QVERIFY(!home.setGameKeys("doom.exe", {"W", "Banana"}, "#ff0000"));
+        QVERIFY(!home.error().isEmpty());
+        QVERIFY(!home.setGameKeys("doom.exe", {"W", "w"}, "#ff0000"));
+        QVERIFY(!home.setGameKeys("doom.exe", {"W"}, "orange"));
+        QVERIFY(!home.setGameKeys("", {"W"}, "#ff0000"));
+        QStringList seventeen;
+        for (const char *name : {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q"}) seventeen << name;
+        QVERIFY(!home.setGameKeys("doom.exe", seventeen, {}));
+        const auto kept = home.gameKeysFor("doom.exe");
+        QVERIFY(kept.has_value());
+        QCOMPARE(int(kept.value_or(galleon::keyboard::GameKeys{}).keys.size()), 2); // the refused ones changed nothing
+    }
+    void anEmptyListTakesTheKeysAwayAndDropsAProfileThatHasNothingElse() {
+        const QTemporaryDir dir;
+        HomeWidgets home(nullptr, dir.filePath("widgets.json"));
+        QVERIFY(home.setGameKeys("plain.exe", {"W"}, {}));
+        QVERIFY(home.setGameKeys("plain.exe", {}, {}));
+        QVERIFY(!home.gameKeysFor("plain.exe").has_value());
+        QVERIFY(!home.gameConfig().value("profiles").toMap().contains("plain.exe")); // nothing left in it
+        QVERIFY(home.setGameProfile("titled.exe", "Titled", {}));
+        QVERIFY(home.setGameKeys("titled.exe", {"W"}, {}));
+        QVERIFY(home.setGameKeys("titled.exe", {}, {}));
+        QVERIFY(!home.gameKeysFor("titled.exe").has_value());
+        QCOMPARE(home.gameConfig().value("profiles").toMap().value("titled.exe").toMap().value("title").toString(), QStringLiteral("Titled")); // the title stays
+    }
+    void aFileWithBadKeysIsReadWithoutThemAndKeepsTheRestOfTheProfile() {
+        const QTemporaryDir dir;
+        const auto path = dir.filePath("widgets.json");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QJsonDocument(QJsonObject{{"version", 1}, {"gameMode", QJsonObject{{"profiles", QJsonObject{
+            {"good.exe", QJsonObject{{"title", "Good"}, {"keys", QJsonArray{"W", "A"}}, {"colour", "#ff0000"}}},
+            {"bad.exe", QJsonObject{{"title", "Bad"}, {"keys", QJsonArray{"Banana"}}, {"colour", "#00ff00"}}},
+            {"worse.exe", QJsonObject{{"title", "Worse"}, {"keys", "W"}}},
+            {"nokeys.exe", QJsonObject{{"title", "NoKeys"}, {"colour", "#0000ff"}}}}}}}}).toJson());
+        file.close();
+        const HomeWidgets home(nullptr, path);
+        QVERIFY(home.gameKeysFor("good.exe").has_value());
+        QVERIFY(!home.gameKeysFor("bad.exe").has_value());
+        QVERIFY(!home.gameKeysFor("worse.exe").has_value());
+        const auto profiles = home.gameConfig().value("profiles").toMap();
+        QCOMPARE(profiles.value("bad.exe").toMap().value("title").toString(), QStringLiteral("Bad")); // the title stays
+        QVERIFY(!profiles.value("bad.exe").toMap().contains("keys"));
+        QVERIFY(!profiles.value("bad.exe").toMap().contains("colour"));
+        QVERIFY(!profiles.value("nokeys.exe").toMap().contains("colour")); // a colour with no keys is nothing
+    }
+    void theNumberOfGameProfilesIsBoundedForKeysToo() {
+        const QTemporaryDir dir;
+        HomeWidgets home(nullptr, dir.filePath("widgets.json"));
+        for (int i = 0; i < galleond::MaxGameProfiles; ++i)
+            QVERIFY(home.setGameKeys(QStringLiteral("game%1.exe").arg(i), {"W"}, {}));
+        QVERIFY(!home.setGameKeys("one-more.exe", {"W"}, {}));
+        QVERIFY(home.setGameKeys("game0.exe", {"A"}, {})); // an existing one can still be changed
+    }
     void bosunFirmwareRejectsStaleAndMalformedRuntimeData() {
         const QTemporaryDir dir;
         const auto config = dir.filePath("widgets.json");

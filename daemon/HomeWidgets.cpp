@@ -111,6 +111,9 @@ void HomeWidgets::load() {
     const auto location = object.value(QStringLiteral("location")).toObject().toVariantMap();
     if (location != m_location) { m_location = location; m_weatherAt = 0; m_values.remove("weather"); }
     m_gameConfig = object.value(QStringLiteral("gameMode")).toObject().toVariantMap();
+    // The keys that a game lights come from a file a person can edit: what is not valid is dropped here, before anything uses it.
+    if (m_gameConfig.contains(QStringLiteral("profiles")))
+        m_gameConfig[QStringLiteral("profiles")] = sanitizeGameProfiles(m_gameConfig.value(QStringLiteral("profiles")).toMap());
     m_fpsConfig = object.value(QStringLiteral("fps")).toObject().toVariantMap();
     m_lastFile = bytes;
 }
@@ -413,7 +416,7 @@ bool HomeWidgets::setCaptureOptions(bool managed, const QString &program) {
 }
 bool HomeWidgets::setGameProfile(const QString &process, const QString &title, const QString &image) {
     load();
-    auto key = process.trimmed().toLower(); key.replace('\\', '/'); key = key.section('/', -1);
+    const auto key = gameProfileKey(process);
     const auto url = QUrl(image.trimmed());
     const auto path = url.isLocalFile() ? url.toLocalFile() : image.trimmed();
     if (key.isEmpty() || key.size() > 260 || title.size() > 120 || path.size() > 4096
@@ -421,10 +424,45 @@ bool HomeWidgets::setGameProfile(const QString &process, const QString &title, c
         m_error = tr("Enter a game executable name and an absolute local image path."); Q_EMIT changed(); return false;
     }
     auto profiles = m_gameConfig.value("profiles").toMap();
-    if (profiles.size() >= 100 && !profiles.contains(key)) return false;
-    profiles[key] = QVariantMap{{"title", title.trimmed()}, {"image", path}};
+    if (profiles.size() >= MaxGameProfiles && !profiles.contains(key)) return false;
+    auto profile = profiles.value(key).toMap(); // the keys and the colour of the game are kept: only the title and the image change here
+    profile["title"] = title.trimmed(); profile["image"] = path;
+    profiles[key] = profile;
     m_gameConfig["profiles"] = profiles;
     return save();
+}
+bool HomeWidgets::setGameKeys(const QString &process, const QStringList &keys, const QString &colour) {
+    load();
+    const auto key = gameProfileKey(process);
+    if (key.isEmpty() || key.size() > 260) {
+        m_error = tr("Enter a game executable name."); Q_EMIT changed(); return false;
+    }
+    auto profiles = m_gameConfig.value("profiles").toMap();
+    if (!profiles.contains(key) && profiles.size() >= MaxGameProfiles) {
+        m_error = tr("There are already %1 game profiles.").arg(MaxGameProfiles); Q_EMIT changed(); return false;
+    }
+    auto profile = profiles.value(key).toMap();
+    if (keys.isEmpty()) {
+        profile.remove("keys"); profile.remove("colour"); // no key: the game lights nothing
+    } else {
+        QVariantList names;
+        for (const auto &name : keys) names.push_back(name);
+        const QVariantMap candidate{{"keys", names}, {"colour", colour.isEmpty() ? gameColourText(galleon::keyboard::DefaultGameColour) : colour}};
+        const auto parsed = parseGameKeys(candidate);
+        if (!parsed) {
+            m_error = tr("The keys of a game are keys of the keyboard, each named once, at most %1, and the colour is written #rrggbb.").arg(galleon::keyboard::MaxGameKeys);
+            Q_EMIT changed(); return false;
+        }
+        const auto encoded = encodeGameKeys(*parsed);
+        profile["keys"] = encoded.value("keys"); profile["colour"] = encoded.value("colour");
+    }
+    const bool empty = profile.value("keys").toList().isEmpty() && profile.value("title").toString().isEmpty() && profile.value("image").toString().isEmpty();
+    if (empty) profiles.remove(key); else profiles[key] = profile;
+    m_gameConfig["profiles"] = profiles;
+    return save();
+}
+std::optional<galleon::keyboard::GameKeys> HomeWidgets::gameKeysFor(const QString &process) const {
+    return parseGameKeys(m_gameConfig.value("profiles").toMap().value(gameProfileKey(process)).toMap());
 }
 void HomeWidgets::pollGpu() {
     if (m_gpuProcess.state() != QProcess::NotRunning || QDateTime::currentSecsSinceEpoch() - m_gpuAt < 5) return;

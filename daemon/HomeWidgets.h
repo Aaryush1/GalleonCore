@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <QObject>
+#include "GameKeysConfig.h"
 #include "GameMode.h"
 #include "GameArtworkResolver.h"
 #include "GameCapture.h"
 #include "FpsSetup.h"
 #include <QTimer>
+#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QNetworkAccessManager>
 #include <QProcess>
+#include <optional>
 namespace galleond {
 // Shared by Bosun and the daemon; an atomic file transfers edits across processes.
 class HomeWidgets : public QObject {
@@ -85,6 +88,11 @@ public:
     Q_INVOKABLE bool requestGameCapture(bool start = true);
     Q_INVOKABLE bool setCaptureOptions(bool managed, const QString &program);
     Q_INVOKABLE bool setGameProfile(const QString &process, const QString &title, const QString &image);
+    // The keys the game mode lights for this game and their colour (#rrggbb; empty: the default). An empty list takes them away. Checked by
+    // galleon::keyboard::check; a list that is not valid changes nothing and says why.
+    Q_INVOKABLE bool setGameKeys(const QString &process, const QStringList &keys, const QString &colour);
+    // The keys of a game as they are saved, or nothing. For galleond only: the settings are never given to another program.
+    [[nodiscard]] std::optional<galleon::keyboard::GameKeys> gameKeysFor(const QString &process) const;
     Q_INVOKABLE bool reset();
     Q_INVOKABLE bool apply();
 Q_SIGNALS:

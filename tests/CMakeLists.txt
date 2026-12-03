@@ -202,6 +202,7 @@ add_dependencies(test_gamecapture galleon_test_capture)
 galleond_add_test(test_homewidgets)
 galleond_add_test(test_fpsreader)
 galleond_add_test(test_gamemode)
+galleond_add_test(test_gamekeysconfig)
 
 galleon_add_test(test_updatechecker)
 target_link_libraries(test_updatechecker PRIVATE bosun_core)
