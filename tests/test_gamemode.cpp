@@ -104,6 +104,29 @@ private Q_SLOTS:
         QCOMPARE(GameInstallations::titleForPath("/custom/bottle/drive_c/Games/Test/game.exe", bottle), QStringLiteral("Bottle Game"));
         QVERIFY(GameInstallations::lutrisConfig("game:\n  exe: !execute evil\n", "ignored").directory.isEmpty());
     }
+    void aGameLauncherOfTheMenuGivesItsTitleToTheProcessesStartedFromItsFolder() {
+        // Shape of a real launcher written by a Wine/Heroic setup (Categories=Game, Exec is a bash line).
+        const QByteArray text("[Desktop Entry]\nName[fr_FR]=Medal of Honor: Debarquement\nName=Medal of Honor: Allied Assault\n"
+            "Exec=bash -c '\"/home/u/Games/MOHAA/mohaa_lnx\"'\nPath=/home/u/Games/MOHAA/\nCategories=Game;\nType=Application\n");
+        const auto game = GameInstallations::desktopEntry(text);
+        QCOMPARE(game.title, QStringLiteral("Medal of Honor: Allied Assault"));
+        QCOMPARE(GameInstallations::titleForPath("/home/u/Games/MOHAA/mohaa_lnx", {game}), game.title);
+        QVERIFY(GameInstallations::titleForPath("/home/u/Games/Other/run", {game}).isEmpty());
+    }
+    void aLauncherThatIsNotAGameOrIsHiddenOrHasNoFolderIsIgnored() {
+        const auto make = [](const char *extra, const char *categories) {
+            return GameInstallations::desktopEntry(QByteArray("[Desktop Entry]\nType=Application\nName=X\nPath=/home/u/x\nCategories=")
+                + categories + "\n" + extra);
+        };
+        QVERIFY(!make("", "Game;").directory.isEmpty());
+        QVERIFY(make("", "Utility;").directory.isEmpty());
+        QVERIFY(make("NoDisplay=true\n", "Game;").directory.isEmpty());
+        QVERIFY(make("Hidden=true\n", "Game;").directory.isEmpty());
+        QVERIFY(GameInstallations::desktopEntry("[Desktop Entry]\nType=Application\nName=X\nCategories=Game;\n").directory.isEmpty());
+        QVERIFY(GameInstallations::desktopEntry("[Desktop Entry]\nType=Application\nName=X\nPath=relative/dir\nCategories=Game;\n").directory.isEmpty());
+        // a key of another group does not count
+        QVERIFY(GameInstallations::desktopEntry("[Desktop Entry]\nType=Application\nName=X\nCategories=Game;\n[Desktop Action a]\nPath=/home/u/x\n").directory.isEmpty());
+    }
     void joinedFolderTitlesAreReadableForArtworkSearch() {
         QCOMPARE(GameMode::readableTitle("RedDeadRedemption2"), QStringLiteral("Red Dead Redemption 2"));
         QCOMPARE(GameMode::readableTitle("Ghostrunner.exe"), QStringLiteral("Ghostrunner"));

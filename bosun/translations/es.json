@@ -889,10 +889,13 @@
   "Waiting for the keyboard to come back after waking up.": "Esperando a que el teclado vuelva tras el despertar.",
   "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.": "No se pudo confirmar que las teclas se devolvieran. El programa de vigilancia sigue vigilando y las devolverá cuando galleond termine.",
   "Keys lit during the game": "Teclas encendidas durante el juego",
-  "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Write the executable above, or choose a game here, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.": "Mientras este juego se ejecuta, las teclas que elija aquí se encienden del color que elija. Hace falta que la iluminación directa esté encendida (pestaña Teclado). Escriba arriba el ejecutable, o elija un juego aquí, y luego haga clic en las teclas del dibujo. Los nombres son las posiciones físicas de un teclado QWERTY: W, A, S, D son Z, Q, S, D en un teclado francés. Haga clic en Aplicar para guardar.",
   "FPS (W A S D)": "FPS (W A S D)",
   "No key": "Ninguna tecla",
   "No key chosen": "Ninguna tecla elegida",
   "Keys: %1": "Teclas: %1",
-  "Write the executable of the game above (or choose one in the menu) to save these keys.": "Escriba arriba el ejecutable del juego (o elija uno en el menú) para guardar estas teclas."
+  "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Choose the game in the menu, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.": "Mientras este juego se ejecuta, las teclas que elija aquí se encienden del color que elija. Hace falta que la iluminación directa esté encendida (pestaña Teclado). Elija el juego en el menú y luego haga clic en las teclas del dibujo. Los nombres son las posiciones físicas de un teclado QWERTY: W, A, S, D son Z, Q, S, D en un teclado francés. Haga clic en Aplicar para guardar.",
+  "Choose a game…": "Elija un juego…",
+  "Game": "Juego",
+  "No game yet: write its executable and title above and click Apply, or start the game.": "Aún no hay ningún juego: escriba arriba su ejecutable y su título y haga clic en Aplicar, o inicie el juego.",
+  "Choose a game in the menu to save these keys.": "Elija un juego en el menú para guardar estas teclas."
 }

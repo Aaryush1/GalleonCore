@@ -10,6 +10,8 @@
 #include <QStringList>
 #include <QVariantList>
 
+#include <algorithm>
+
 namespace galleond {
 namespace {
 
@@ -173,6 +175,95 @@ QString gameKeyNameOfUsage(int usage)
         return {};
     const auto name = galleon::keyboard::keyName(static_cast<galleon::keyboard::HidUsage>(usage));
     return name ? QString::fromLatin1(*name) : QString();
+}
+
+namespace {
+// Two titles name the same game when they have the same letters and digits, whatever the
+// capitals, spaces or punctuation: "Medal of Honor: Allied Assault" (a launcher) and
+// "Medal Of Honor - Allied Assault" (the name of the running program).
+QString titleIdentity(const QString &title)
+{
+    QString identity;
+    for (const QChar c : title) {
+        if (c.isLetterOrNumber())
+            identity += c.toLower();
+    }
+    return identity.isEmpty() ? title.trimmed().toLower() : identity;
+}
+} // namespace
+
+QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle, const QStringList &installedTitles)
+{
+    QList<GameMenuEntry> entries;
+    const auto entryOf = [&entries](const QString &id) -> GameMenuEntry * {
+        for (GameMenuEntry &entry : entries) {
+            if (entry.id == id)
+                return &entry;
+        }
+        return nullptr;
+    };
+    for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
+        const QString title = it.value().toMap().value(QStringLiteral("title")).toString().trimmed();
+        const QString id = title.isEmpty() ? it.key() : titleIdentity(title);
+        GameMenuEntry *entry = entryOf(id);
+        if (entry == nullptr) {
+            entries.push_back({id, title.isEmpty() ? it.key() : title, {}, false});
+            entry = &entries.last();
+        }
+        entry->processes.push_back(it.key());
+    }
+    for (const QString &installed : installedTitles) {
+        const QString title = installed.trimmed();
+        if (!title.isEmpty() && entryOf(titleIdentity(title)) == nullptr)
+            entries.push_back({titleIdentity(title), title, {}, false});
+    }
+    const QString running = gameProfileKey(runningProcess);
+    if (!running.isEmpty()) {
+        GameMenuEntry *owner = nullptr;
+        for (GameMenuEntry &entry : entries) {
+            if (entry.processes.contains(running))
+                owner = &entry;
+        }
+        const QString title = runningTitle.trimmed();
+        if (owner == nullptr && !title.isEmpty())
+            owner = entryOf(titleIdentity(title));
+        if (owner == nullptr) {
+            entries.push_back({title.isEmpty() ? running : titleIdentity(title), title.isEmpty() ? running : title, {}, false});
+            owner = &entries.last();
+        }
+        if (!owner->processes.contains(running))
+            owner->processes.push_back(running);
+        owner->running = true;
+    }
+    for (GameMenuEntry &entry : entries)
+        entry.processes.sort();
+    std::ranges::sort(entries, [](const GameMenuEntry &a, const GameMenuEntry &b) {
+        const int order = QString::compare(a.label, b.label, Qt::CaseInsensitive);
+        return order != 0 ? order < 0 : a.id < b.id;
+    });
+    return entries;
+}
+
+QString gameTitleProfileKey(const QString &title)
+{
+    return QStringLiteral("game:") + titleIdentity(title);
+}
+
+std::optional<galleon::keyboard::GameKeys> gameKeysForRunning(const QVariantMap &profiles, const QString &process, const QString &title)
+{
+    if (const auto own = parseGameKeys(profiles.value(gameProfileKey(process)).toMap()))
+        return own;
+    const QString wanted = titleIdentity(title);
+    if (title.trimmed().isEmpty())
+        return std::nullopt;
+    for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
+        const QVariantMap profile = it.value().toMap();
+        if (titleIdentity(profile.value(QStringLiteral("title")).toString()) != wanted)
+            continue;
+        if (const auto keys = parseGameKeys(profile))
+            return keys;
+    }
+    return std::nullopt;
 }
 
 } // namespace galleond

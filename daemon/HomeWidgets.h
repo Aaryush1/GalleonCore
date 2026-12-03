@@ -94,10 +94,22 @@ public:
     // key of a cap of the drawing (from its HID usage; "" when it has none).
     Q_INVOKABLE [[nodiscard]] QVariantMap toggleGameKey(const QStringList &keys, const QString &name) const;
     Q_INVOKABLE [[nodiscard]] QStringList fpsGameKeys() const;
+    // The games of the menu ({"id", "label", "processes", "running"}, GameKeysConfig.h): one entry per game, not per executable.
+    Q_INVOKABLE [[nodiscard]] QVariantList gameMenu(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle,
+                                                    const QStringList &installedTitles) const;
+    // The titles of the games installed on this computer (the Steam library and the launchers found by GameInstallations), tools left out, without
+    // repeats, at most MaxInstalledGameTitles. Local metadata only; the launchers are read in an isolated child, so the first answer can be short.
+    Q_INVOKABLE [[nodiscard]] QStringList installedGameTitles() const;
+    // The profile key for the keys of a game that has no executable yet (gameTitleProfileKey).
+    Q_INVOKABLE [[nodiscard]] QString gameTitleKey(const QString &title) const;
+    // The keys and the colour of ONE game, written to every executable of it (a game has several: the launcher, the shipping build...). Nothing changes
+    // when one of the profiles cannot take them.
+    Q_INVOKABLE bool setGameKeysFor(const QStringList &processes, const QStringList &keys, const QString &colour);
     Q_INVOKABLE [[nodiscard]] QString gameKeyNameOfUsage(int usage) const;
     Q_INVOKABLE bool setGameKeys(const QString &process, const QStringList &keys, const QString &colour);
     // The keys of a game as they are saved, or nothing. For galleond only: the settings are never given to another program.
-    [[nodiscard]] std::optional<galleon::keyboard::GameKeys> gameKeysFor(const QString &process) const;
+    // The keys of a game that runs: those of its executable, else those of a profile with the same title (a game given keys before its first launch).
+    [[nodiscard]] std::optional<galleon::keyboard::GameKeys> gameKeysFor(const QString &process, const QString &title = {}) const;
     Q_INVOKABLE bool reset();
     Q_INVOKABLE bool apply();
 Q_SIGNALS:

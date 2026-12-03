@@ -449,6 +449,10 @@ QtObject {
         const QTemporaryDir dir;
         const auto file = dir.filePath("widgets.json");
         galleond::HomeWidgets widgets(nullptr, file, true); // NOLINT(misc-const-correctness): QML calls its non-const methods
+        // a game with two executables and another game: the menu has two entries, not three
+        QVERIFY(widgets.setGameProfile("neurohell.exe", "NeuroHell", ""));
+        QVERIFY(widgets.setGameProfile("neurohell-win64-shipping.exe", "NeuroHell", ""));
+        QVERIFY(widgets.setGameProfile("cs2.exe", "Counter-Strike 2", ""));
         QQmlEngine engine;
         QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/bosun/qml/GameModePage.qml")));
         const std::unique_ptr<QObject> page(component.createWithInitialProperties({{"widgets", QVariant::fromValue(&widgets)}}));
@@ -460,18 +464,18 @@ QtObject {
         item->setSize(QSizeF(900, 700));
         window.resize(900, 700);
         window.show();
-        auto *process = page->findChild<QObject *>("gameProfileProcess");
         auto *fps = page->findChild<QObject *>("gameKeysFps");
         auto *clear = page->findChild<QObject *>("gameKeysClear");
         auto *apply = page->findChild<QObject *>("applyGameKeys");
         auto *problem = page->findChild<QObject *>("gameKeysProblem");
-        QVERIFY(process && fps && clear && apply && problem);
-        // keys chosen but no game written: nothing can be saved, and the page says so
+        QVERIFY(fps && clear && apply && problem);
+        QCOMPARE(page->property("gameMenu").toList().size(), 2);
+        // keys chosen but no game in the menu: nothing is saved, and the page says so
         QVERIFY(QMetaObject::invokeMethod(fps, "clicked"));
         QCOMPARE(page->property("draftKeys").toStringList(), (QStringList{"W", "A", "S", "D"}));
         QVERIFY(problem->property("visible").toBool());
         QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
-        QVERIFY(!widgets.gameKeysFor("cs2.exe"));
+        QVERIFY(!widgets.gameKeysFor("neurohell.exe"));
         // a click on a cap of the drawing adds a key (the cap of the space bar), and a second click takes it away
         const QVariantList caps = QQmlProperty(page->findChild<QObject *>("gameKeysMap"), "map").read().toMap().value("caps").toList();
         int space = -1;
@@ -483,25 +487,65 @@ QtObject {
         QCOMPARE(page->property("draftKeys").toStringList(), (QStringList{"W", "A", "S", "D", "Space"}));
         QVERIFY(QMetaObject::invokeMethod(page.get(), "clickCap", Q_ARG(QVariant, space)));
         QCOMPARE(page->property("draftKeys").toStringList(), (QStringList{"W", "A", "S", "D"}));
-        // with a game written, Apply saves the keys and the colour of the draft
-        QVERIFY(QQmlProperty(process, "input.text").write("CS2.exe"));
-        QVERIFY(QQmlProperty(process, "input.text").read().toString() == QStringLiteral("CS2.exe"));
+        // choose the game in the menu: Apply saves the keys for EVERY executable of it, and for no other game
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseGame", Q_ARG(QVariant, QStringLiteral("neurohell"))));
+        QCOMPARE(page->property("draftKeys").toStringList(), QStringList()); // none saved yet: the draft starts empty
         QVERIFY(QMetaObject::invokeMethod(fps, "clicked"));
         QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
-        const auto saved = widgets.gameKeysFor("cs2.exe");
-        if (!saved) {
-            QFAIL("the keys of the game were not saved");
-            return;
+        for (const char *process : {"neurohell.exe", "neurohell-win64-shipping.exe"}) {
+            const auto saved = widgets.gameKeysFor(process);
+            if (!saved) {
+                QFAIL(process);
+                return;
+            }
+            QCOMPARE(saved->keys, (std::vector<std::string>{"W", "A", "S", "D"}));
         }
-        QCOMPARE(saved->keys, (std::vector<std::string>{"W", "A", "S", "D"}));
-        // choosing the game again brings its keys back, and "No key" followed by Apply takes them away
-        QVERIFY(QQmlProperty(process, "input.text").write(""));
+        QVERIFY(!widgets.gameKeysFor("cs2.exe"));
+        // choosing the other game and coming back brings the saved keys back; "No key" then Apply takes them away from both executables
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseGame", Q_ARG(QVariant, QStringLiteral("counter-strike 2"))));
         QCOMPARE(page->property("draftKeys").toStringList(), QStringList());
-        QVERIFY(QQmlProperty(process, "input.text").write("cs2.exe"));
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseGame", Q_ARG(QVariant, QStringLiteral("neurohell"))));
         QCOMPARE(page->property("draftKeys").toStringList(), (QStringList{"W", "A", "S", "D"}));
         QVERIFY(QMetaObject::invokeMethod(clear, "clicked"));
         QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
-        QVERIFY(!widgets.gameKeysFor("cs2.exe"));
+        QVERIFY(!widgets.gameKeysFor("neurohell.exe"));
+        QVERIFY(!widgets.gameKeysFor("neurohell-win64-shipping.exe"));
+    }
+    void gameTabGivesKeysToAnInstalledGameThatWasNeverLaunchedAndTheGameFindsThemByItsTitle() {
+        const QTemporaryDir dir;
+        galleond::HomeWidgets widgets(nullptr, dir.filePath("widgets.json"), true); // NOLINT(misc-const-correctness): QML calls its non-const methods
+        QQmlEngine engine;
+        QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/bosun/qml/GameModePage.qml")));
+        const std::unique_ptr<QObject> page(component.createWithInitialProperties({{"widgets", QVariant::fromValue(&widgets)}}));
+        QVERIFY2(page, qPrintable(component.errorString()));
+        QQuickWindow window;
+        auto *item = qobject_cast<QQuickItem *>(page.get());
+        QVERIFY(item);
+        item->setParentItem(window.contentItem());
+        item->setSize(QSizeF(900, 700));
+        window.resize(900, 700);
+        window.show();
+        // the games found on the computer are entries of the menu (the titles are given here: the real scan reads the machine)
+        QVERIFY(page->setProperty("installedTitles", QStringList{"Hades", "Celeste"}));
+        QCOMPARE(page->property("gameMenu").toList().size(), 2);
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseGame", Q_ARG(QVariant, QStringLiteral("hades"))));
+        auto *fps = page->findChild<QObject *>("gameKeysFps");
+        auto *apply = page->findChild<QObject *>("applyGameKeys");
+        QVERIFY(fps && apply);
+        QVERIFY(QMetaObject::invokeMethod(fps, "clicked"));
+        QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
+        // when Hades runs, whatever its executable is called, its title finds the keys; another game finds none
+        const auto found = widgets.gameKeysFor("hades.exe", "Hades");
+        if (!found) {
+            QFAIL("the keys of the installed game were not found by its title");
+            return;
+        }
+        QCOMPARE(found->keys, (std::vector<std::string>{"W", "A", "S", "D"}));
+        QVERIFY(!widgets.gameKeysFor("celeste.exe", "Celeste"));
+        QVERIFY(!widgets.gameKeysFor("hades.exe", {}));
+        // the game is now one entry (its profile carries its title), not two
+        QVERIFY(page->setProperty("installedTitles", QStringList{"Hades", "Celeste"}));
+        QCOMPARE(page->property("gameMenu").toList().size(), 2);
     }
     void gameTabAppliesItsOwnFields() {
         const QTemporaryDir dir;

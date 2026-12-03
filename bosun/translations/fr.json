@@ -889,10 +889,13 @@
   "Waiting for the keyboard to come back after waking up.": "En attente du retour du clavier après le réveil.",
   "The keys could not be confirmed as given back. The watchdog keeps watching and gives them back when galleond ends.": "Il n'a pas pu être confirmé que les touches ont été rendues. Le programme de surveillance continue et les rendra quand galleond se terminera.",
   "Keys lit during the game": "Touches allumées pendant le jeu",
-  "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Write the executable above, or choose a game here, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.": "Tant que ce jeu tourne, les touches que vous choisissez ici sont allumées de la couleur que vous choisissez. Il faut que l’éclairage direct soit allumé (onglet Clavier). Écrivez l’exécutable ci-dessus, ou choisissez un jeu ici, puis cliquez les touches sur le dessin. Les noms sont les places physiques d’un clavier QWERTY : W, A, S, D sont Z, Q, S, D sur un clavier français. Cliquez sur Appliquer pour enregistrer.",
   "FPS (W A S D)": "FPS (W A S D)",
   "No key": "Aucune touche",
   "No key chosen": "Aucune touche choisie",
   "Keys: %1": "Touches : %1",
-  "Write the executable of the game above (or choose one in the menu) to save these keys.": "Écrivez l’exécutable du jeu ci-dessus (ou choisissez-en un dans le menu) pour enregistrer ces touches."
+  "While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Choose the game in the menu, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.": "Tant que ce jeu tourne, les touches que vous choisissez ici sont allumées de la couleur que vous choisissez. Il faut que l’éclairage direct soit allumé (onglet Clavier). Choisissez le jeu dans le menu, puis cliquez les touches sur le dessin. Les noms sont les places physiques d’un clavier QWERTY : W, A, S, D sont Z, Q, S, D sur un clavier français. Cliquez sur Appliquer pour enregistrer.",
+  "Choose a game…": "Choisissez un jeu…",
+  "Game": "Jeu",
+  "No game yet: write its executable and title above and click Apply, or start the game.": "Aucun jeu pour l’instant : écrivez son exécutable et son titre plus haut puis cliquez sur Appliquer, ou lancez le jeu.",
+  "Choose a game in the menu to save these keys.": "Choisissez un jeu dans le menu pour enregistrer ces touches."
 }

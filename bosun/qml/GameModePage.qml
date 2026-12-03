@@ -56,16 +56,29 @@ Flickable {
     property var draftKeys: []
     property string draftColour: "#ff7800"
     property string keysProblem: ""
-    readonly property string profileKey: gameProcess.input.text.trim().toLowerCase()
-    // The games the menu offers: those that have a profile, and the one that is running now (its name as the profiles write it).
-    readonly property var knownGames: {
-        const names = Object.keys((widgets.gameConfig || {}).profiles || {})
+    // The game that the keys are for, chosen in the menu (its id, see GameKeysConfig.h), and whether the menu is open.
+    property string selectedGame: ""
+    property bool gameMenuOpen: false
+    readonly property string runningProcess: {
         const state = widgets.gameState || {}
-        if (state.active && state.process) {
-            const running = String(state.process).split(/[\\/]/).pop().toLowerCase()
-            if (running !== "" && names.indexOf(running) < 0) names.push(running)
+        return state.active && state.process ? String(state.process).split(/[\\/]/).pop().toLowerCase() : ""
+    }
+    readonly property string runningTitle: runningProcess !== "" ? String((widgets.gameState || {}).title || "") : ""
+    // One entry per game (not per executable): {id, label, processes, running}.
+    // The games installed on this computer (titles): read when the menu is first opened, then again while it is open (the launchers answer after a moment).
+    property var installedTitles: []
+    readonly property var gameMenu: widgets.gameMenu((widgets.gameConfig || {}).profiles || {}, runningProcess, runningTitle, installedTitles)
+    function refreshInstalled() {
+        const titles = widgets.installedGameTitles()
+        if (JSON.stringify(titles) !== JSON.stringify(installedTitles)) installedTitles = titles
+    }
+    onGameMenuOpenChanged: if (gameMenuOpen) refreshInstalled()
+    Timer { interval: 1500; repeat: true; running: page.gameMenuOpen; onTriggered: page.refreshInstalled() }
+    readonly property var selectedEntry: {
+        for (const entry of gameMenu) {
+            if (entry.id === selectedGame) return entry
         }
-        return names
+        return null
     }
     // The cap -> colour of the drawing: the keys of the list, in the colour of the game.
     readonly property var litCaps: {
@@ -78,11 +91,33 @@ Flickable {
         }
         return lit
     }
+    // The keys saved for the game: those of its first executable that has some.
     function loadDraft() {
-        const profile = ((widgets.gameConfig || {}).profiles || {})[profileKey] || {}
-        draftKeys = profile.keys ? profile.keys.slice() : []
-        draftColour = profile.colour || "#ff7800"
+        const profiles = (widgets.gameConfig || {}).profiles || {}
+        draftKeys = []
+        draftColour = "#ff7800"
         keysProblem = ""
+        if (!selectedEntry) return
+        for (const process of processesOf(selectedEntry)) {
+            const profile = profiles[process] || {}
+            if (profile.keys) {
+                draftKeys = profile.keys.slice()
+                draftColour = profile.colour || "#ff7800"
+                return
+            }
+        }
+    }
+    function chooseGame(id) {
+        selectedGame = id
+        gameMenuOpen = false
+        loadDraft()
+    }
+    // The game that runs is chosen when nothing is.
+    onRunningProcessChanged: {
+        if (runningProcess === "" || selectedGame !== "") return
+        for (const entry of gameMenu) {
+            if (entry.running) { chooseGame(entry.id); return }
+        }
     }
     function clickCap(index) {
         const cap = gameMap.map.caps[index]
@@ -92,9 +127,32 @@ Flickable {
         draftKeys = result.keys
         keysProblem = result.problem
     }
-    Connections {
-        target: gameProcess.input
-        function onTextChanged() { page.loadDraft() }
+    // The profiles that hold the keys of a game: its executables, or, for a game seen only as installed, the key made from its title.
+    function processesOf(entry) {
+        return entry.processes.length > 0 ? entry.processes : [widgets.gameTitleKey(entry.label)]
+    }
+    // Writes the keys to every executable of the chosen game. False (and the reason in `keysProblem`) when they cannot be saved.
+    function saveKeys() {
+        const entry = selectedEntry
+        if (!entry) {
+            if (draftKeys.length === 0) return true
+            keysProblem = qsTr("Choose a game in the menu to save these keys.")
+            return false
+        }
+        const profiles = (widgets.gameConfig || {}).profiles || {}
+        const processes = processesOf(entry)
+        let same = true
+        for (const process of processes) {
+            const stored = profiles[process] || {}
+            if (JSON.stringify(stored.keys || []) !== JSON.stringify(draftKeys)
+                || (draftKeys.length > 0 && (stored.colour || "#ff7800") !== draftColour)) same = false
+        }
+        if (same) return true
+        // a game with no executable yet gets a profile with its title, which is what finds it again when it runs
+        if (entry.processes.length === 0 && !widgets.setGameProfile(processes[0], entry.label, "")) { keysProblem = widgets.error; return false }
+        if (widgets.setGameKeysFor(processes, draftKeys, draftColour)) return true
+        keysProblem = widgets.error
+        return false
     }
     function applyEdits() {
         // Keep pending text before backend notifications refresh the bound fields.
@@ -114,12 +172,7 @@ Flickable {
                 if (!widgets.setGameProfile(key, title, image)) return
             }
         }
-        if (key !== "") {
-            const stored = (widgets.gameConfig.profiles || {})[key] || {}
-            const same = JSON.stringify(stored.keys || []) === JSON.stringify(draftKeys)
-                && (draftKeys.length === 0 || (stored.colour || "#ff7800") === draftColour)
-            if (!same && !widgets.setGameKeys(key, draftKeys, draftColour)) return
-        }
+        if (selectedEntry && !saveKeys()) return
         widgets.apply()
     }
     Column {
@@ -558,20 +611,46 @@ Flickable {
         Text { text: qsTr("Keys lit during the game"); color: "white"; font.pixelSize: 18; font.bold: true }
         Text {
             width: parent.width; wrapMode: Text.Wrap; color: "#aebac6"
-            text: qsTr("While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Write the executable above, or choose a game here, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.")
+            text: qsTr("While this game runs, the keys you choose here are lit in the colour you choose. It needs the live lighting to be on (Keyboard tab). Choose the game in the menu, then click the keys on the drawing. The names are the physical places of a QWERTY keyboard: W, A, S, D are Z, Q, S, D on a French keyboard. Click Apply to save.")
         }
-        Flow {
-            width: parent.width; spacing: 8
-            visible: page.knownGames.length > 0
+        Rectangle {
+            id: gameMenuButton
+            objectName: "gameKeysMenu"
+            width: Math.min(420, parent.width); height: 36; radius: 6
+            color: "#262a2f"; border.width: 1; border.color: page.gameMenuOpen ? "#80e5d1" : "#55ffffff"
+            Accessible.role: Accessible.ComboBox
+            Accessible.name: qsTr("Game")
+            Text {
+                anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12
+                anchors.right: parent.right; anchors.rightMargin: 12; elide: Text.ElideRight
+                color: page.selectedEntry ? "white" : "#9aa0a6"; font.pixelSize: 14
+                text: (page.selectedEntry ? page.selectedEntry.label + (page.selectedEntry.running ? "  ●" : "") : qsTr("Choose a game…")) + "   ▾"
+            }
+            MouseArea { anchors.fill: parent; onClicked: page.gameMenuOpen = !page.gameMenuOpen }
+        }
+        Column {
+            visible: page.gameMenuOpen
+            width: gameMenuButton.width
             Repeater {
-                model: page.knownGames
-                delegate: Pill {
-                    required property string modelData
+                model: page.gameMenu
+                delegate: Rectangle {
+                    id: option
+                    required property var modelData
                     objectName: "gameKeysGame"
-                    text: ((page.widgets.gameConfig.profiles || {})[modelData] || {}).title || modelData
-                    selected: modelData === page.profileKey
-                    onClicked: gameProcess.input.text = modelData
+                    width: gameMenuButton.width; height: 34
+                    color: option.modelData.id === page.selectedGame ? "#3a3f47" : "#262a2f"
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12
+                        color: "white"; font.pixelSize: 14
+                        text: option.modelData.label + (option.modelData.running ? "  ●" : "")
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: page.chooseGame(option.modelData.id) }
                 }
+            }
+            Text {
+                visible: page.gameMenu.length === 0
+                width: parent.width; wrapMode: Text.Wrap; color: "#9aa0a6"; font.pixelSize: 13
+                text: qsTr("No game yet: write its executable and title above and click Apply, or start the game.")
             }
         }
         Row {
@@ -599,12 +678,12 @@ Flickable {
         Text {
             objectName: "gameKeysProblem"
             width: parent.width; wrapMode: Text.Wrap; color: "#ffb74d"
-            visible: page.keysProblem !== "" || (page.draftKeys.length > 0 && page.profileKey === "")
-            text: page.keysProblem !== "" ? page.keysProblem : qsTr("Write the executable of the game above (or choose one in the menu) to save these keys.")
+            visible: page.keysProblem !== "" || (page.draftKeys.length > 0 && page.selectedEntry === null)
+            text: page.keysProblem !== "" ? page.keysProblem : qsTr("Choose a game in the menu to save these keys.")
         }
         Row {
             spacing: 12
-            Pill { objectName: "applyGameKeys"; text: qsTr("Apply"); selected: page.widgets.pending; onClicked: page.applyEdits() }
+            Pill { objectName: "applyGameKeys"; text: qsTr("Apply"); selected: page.widgets.pending; onClicked: { if (page.saveKeys()) page.widgets.apply() } }
         }
         Text { width: parent.width; wrapMode: Text.Wrap; text: page.widgets.error; color: "#ffb74d" }
     }

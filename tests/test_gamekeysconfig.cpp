@@ -167,6 +167,109 @@ private Q_SLOTS:
         QVERIFY(gameKeyNameOfUsage(0x10000).isEmpty());
         QVERIFY(gameKeyNameOfUsage(0xFE00).isEmpty());
     }
+
+    void aGameWithSeveralExecutablesIsOneEntryOfTheMenu()
+    {
+        const QVariantMap profiles{{"neurohell.exe", QVariantMap{{"title", "NeuroHell"}}},
+                                   {"neurohell-win64-shipping.exe", QVariantMap{{"title", "neurohell "}}}, // the capitals and the blanks do not matter
+                                   {"launcher.exe", QVariantMap{{"title", "NeuroHell"}}},
+                                   {"cs2.exe", QVariantMap{{"title", "Counter-Strike 2"}}}};
+        const auto menu = gameMenuEntries(profiles, {}, {});
+        QCOMPARE(menu.size(), 2);
+        QCOMPARE(menu[0].label, QStringLiteral("Counter-Strike 2")); // sorted by name
+        QCOMPARE(menu[1].processes, (QStringList{"launcher.exe", "neurohell-win64-shipping.exe", "neurohell.exe"}));
+        QVERIFY(!menu[1].running);
+    }
+
+    void aProfileWithoutATitleStandsAloneUnderItsExecutable()
+    {
+        const auto menu = gameMenuEntries({{"game.exe", QVariantMap{{"keys", QVariantList{"W"}}}}, {"other.exe", QVariantMap{}}}, {}, {});
+        QCOMPARE(menu.size(), 2);
+        QCOMPARE(menu[0].label, QStringLiteral("game.exe"));
+        QCOMPARE(menu[0].processes, (QStringList{"game.exe"}));
+    }
+
+    void theGameThatRunsJoinsItsEntryOrBecomesOne()
+    {
+        const QVariantMap profiles{{"neurohell.exe", QVariantMap{{"title", "NeuroHell"}}}};
+        // a new executable of a game that is known by its title: the same entry, now running
+        auto menu = gameMenuEntries(profiles, "C:\\Games\\NeuroHell-Win64-Shipping.EXE", "NeuroHell");
+        QCOMPARE(menu.size(), 1);
+        QVERIFY(menu[0].running);
+        QCOMPARE(menu[0].processes, (QStringList{"neurohell-win64-shipping.exe", "neurohell.exe"}));
+        // a game that has no profile at all: an entry of its own, so that it can be chosen
+        menu = gameMenuEntries(profiles, "cs2.exe", "Counter-Strike 2");
+        QCOMPARE(menu.size(), 2);
+        QCOMPARE(menu[0].label, QStringLiteral("Counter-Strike 2"));
+        QVERIFY(menu[0].running);
+        QVERIFY(!menu[1].running);
+        // without a title it is known by its executable
+        menu = gameMenuEntries({}, "mystery.exe", {});
+        QCOMPARE(menu.size(), 1);
+        QCOMPARE(menu[0].label, QStringLiteral("mystery.exe"));
+        // nothing runs: nothing is added
+        QCOMPARE(gameMenuEntries(profiles, {}, "NeuroHell").size(), 1);
+        QVERIFY(!gameMenuEntries(profiles, {}, "NeuroHell")[0].running);
+    }
+
+    void anInstalledGameIsAnEntryEvenBeforeItsFirstLaunchAndNeverTwice()
+    {
+        const QVariantMap profiles{{"neurohell.exe", QVariantMap{{"title", "NeuroHell"}}}};
+        const auto menu = gameMenuEntries(profiles, {}, {}, {"Hades", " hades ", "neurohell", "", "Celeste"});
+        QCOMPARE(menu.size(), 3); // Celeste, Hades, NeuroHell: the title that has a profile is not repeated, nor the blanks and the capitals
+        QCOMPARE(menu[0].label, QStringLiteral("Celeste"));
+        QVERIFY(menu[0].processes.isEmpty()); // no executable known yet
+        QCOMPARE(menu[2].processes, (QStringList{"neurohell.exe"}));
+    }
+
+    void theSameGameWrittenDifferentlyIsOneEntryAndFindsItsKeys()
+    {
+        // the launcher writes "Medal of Honor: Allied Assault", the program is "Medal Of Honor - Allied Assault"
+        const QVariantMap keys{{"keys", QVariantList{"W"}}, {"colour", "#00ff00"}, {"title", "Medal of Honor: Allied Assault"}};
+        const QVariantMap profiles{{gameTitleProfileKey("Medal of Honor: Allied Assault"), keys}};
+        const auto entries = gameMenuEntries(profiles, "medal of honor - allied assault", "Medal Of Honor Allied Assault",
+                                             {"Medal of Honor: Allied Assault"});
+        QCOMPARE(entries.size(), 1);
+        QVERIFY(entries.first().running);
+        QVERIFY(gameKeysForRunning(profiles, "medal of honor - allied assault", "Medal Of Honor Allied Assault").has_value());
+        QVERIFY(!gameKeysForRunning(profiles, "other", "Medal of Honor: Spearhead").has_value());
+    }
+    void theKeysOfATitleAreFoundByAnyExecutableOfTheGameThatRuns()
+    {
+        const QVariantMap keys{{"keys", QVariantList{"W", "A"}}, {"colour", "#00ff00"}};
+        QVariantMap byTitle = keys;
+        byTitle["title"] = "Hades";
+        QVariantMap own = keys;
+        own["keys"] = QVariantList{"Space"};
+        own["title"] = "Hades";
+        const QVariantMap profiles{{gameTitleProfileKey("Hades"), byTitle}, {"hades.exe", QVariantMap{{"title", "Hades"}}}};
+        // the executable has no keys of its own: those of the title
+        const auto found = gameKeysForRunning(profiles, "C:\\Games\\Hades.exe", " HADES ");
+        if (!found) {
+            QFAIL("the keys of the title were not found");
+            return;
+        }
+        QCOMPARE(found->keys, (std::vector<std::string>{"W", "A"}));
+        // without the title of the game that runs there is nothing to find it by
+        QVERIFY(!gameKeysForRunning(profiles, "hades.exe", {}).has_value());
+        QVERIFY(!gameKeysForRunning(profiles, "other.exe", "Another game").has_value());
+        // the keys of the executable come first
+        QVariantMap withOwn = profiles;
+        withOwn["hades.exe"] = own;
+        const auto first = gameKeysForRunning(withOwn, "hades.exe", "Hades");
+        if (!first) {
+            QFAIL("the keys of the executable were not found");
+            return;
+        }
+        QCOMPARE(first->keys, (std::vector<std::string>{"Space"}));
+    }
+
+    void theKeyOfAGameKnownByItsTitleCannotBeCutAtASlash()
+    {
+        QCOMPARE(gameTitleProfileKey(" Fate/Grand Order "), QStringLiteral("game:fategrandorder"));
+        QCOMPARE(gameTitleProfileKey("A\\B"), QStringLiteral("game:ab"));
+        QCOMPARE(gameProfileKey(gameTitleProfileKey("Fate/Grand Order")), QStringLiteral("game:fategrandorder")); // survives gameProfileKey
+    }
 };
 
 QTEST_APPLESS_MAIN(TestGameKeysConfig)

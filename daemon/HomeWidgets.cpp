@@ -1,6 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Paul Woisard
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "HomeWidgets.h"
+
+#include "GameInstallations.h"
+#include "SteamLibrary.h"
+
+#include <algorithm>
 #include <galleon/Protocol.h>
 #include "FpsReader.h"
 #include "PresentMonService.h"
@@ -16,6 +21,7 @@
 #include <QNetworkReply>
 #include <QSaveFile>
 #include <QRegularExpression>
+#include <QSet>
 #include <QStandardPaths>
 #include <QLocale>
 #include <cmath>
@@ -435,6 +441,46 @@ QVariantMap HomeWidgets::toggleGameKey(const QStringList &keys, const QString &n
     const auto result = toggledGameKey(keys, name);
     return {{"keys", result.keys}, {"problem", result.problem}};
 }
+QVariantList HomeWidgets::gameMenu(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle, const QStringList &installedTitles) const // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
+{
+    QVariantList menu;
+    for (const GameMenuEntry &entry : gameMenuEntries(profiles, runningProcess, runningTitle, installedTitles))
+        menu.push_back(QVariantMap{{"id", entry.id}, {"label", entry.label}, {"processes", entry.processes}, {"running", entry.running}});
+    return menu;
+}
+QStringList HomeWidgets::installedGameTitles() const // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
+{
+    QStringList titles;
+    QSet<QString> seen;
+    const auto add = [&titles, &seen](const QString &name) {
+        const QString title = name.trimmed();
+        if (title.isEmpty() || title.size() > MaxGameTitleChars || titles.size() >= MaxInstalledGameTitles || seen.contains(title.toLower())) return;
+        seen.insert(title.toLower());
+        titles.push_back(title);
+    };
+    for (const auto &game : SteamLibrary::installedGames()) {
+        if (!SteamLibrary::isTool(game)) add(game.name);
+    }
+    for (const auto &game : GameInstallations::discover()) add(game.title);
+    return titles;
+}
+QString HomeWidgets::gameTitleKey(const QString &title) const { return gameTitleProfileKey(title); } // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
+bool HomeWidgets::setGameKeysFor(const QStringList &processes, const QStringList &keys, const QString &colour)
+{
+    if (processes.isEmpty() || processes.size() > MaxGameProfiles) {
+        m_error = tr("Choose a game."); Q_EMIT changed(); return false;
+    }
+    load();
+    const auto profiles = m_gameConfig.value("profiles").toMap();
+    qsizetype added = 0;
+    for (const auto &process : processes) {
+        if (!profiles.contains(gameProfileKey(process))) ++added;
+    }
+    if (profiles.size() + added > MaxGameProfiles) {
+        m_error = tr("There are already %1 game profiles.").arg(MaxGameProfiles); Q_EMIT changed(); return false;
+    }
+    return std::ranges::all_of(processes, [this, &keys, &colour](const QString &process) { return setGameKeys(process, keys, colour); });
+}
 QStringList HomeWidgets::fpsGameKeys() const // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
 {
     return fpsGameKeyNames();
@@ -473,8 +519,8 @@ bool HomeWidgets::setGameKeys(const QString &process, const QStringList &keys, c
     m_gameConfig["profiles"] = profiles;
     return save();
 }
-std::optional<galleon::keyboard::GameKeys> HomeWidgets::gameKeysFor(const QString &process) const {
-    return parseGameKeys(m_gameConfig.value("profiles").toMap().value(gameProfileKey(process)).toMap());
+std::optional<galleon::keyboard::GameKeys> HomeWidgets::gameKeysFor(const QString &process, const QString &title) const {
+    return gameKeysForRunning(m_gameConfig.value("profiles").toMap(), process, title);
 }
 void HomeWidgets::pollGpu() {
     if (m_gpuProcess.state() != QProcess::NotRunning || QDateTime::currentSecsSinceEpoch() - m_gpuAt < 5) return;
