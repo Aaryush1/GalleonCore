@@ -16,7 +16,7 @@ the RGB keyboard.
 
 | Item | State | Needs the keyboard? |
 | --- | --- | --- |
-| Keyboard effects engine (`*.keys-fx`), then the gaming mode | **Not started** | yes |
+| Keyboard effects engine (`*.keys-fx`), then the gaming mode | **Started** (3 December 2026: design in [`KEYS_FX.md`](KEYS_FX.md) and the pure logic of the keys of a game; nothing is wired yet) | yes |
 | Module screensaver synchronised on the keyboard (one box, off by default) | **Not started** | yes |
 | Faithful keyboard preview in Bosun (same rendering as the real keyboard) | **Not started** (the animated preview exists and is not faithful) | yes |
 | Live lighting, brightness and 24 h curve, lights off until morning, rings colours, key signals, keys glow under your fingers | Done in code and tests; device and Windows results are the rows of section 3 | already tried on the keyboard |
