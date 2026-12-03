@@ -3,6 +3,8 @@
 
 #include "Wiring.h"
 
+#include "GameKeysLighting.h"
+#include "LightingController.h"
 #include "PagesController.h"
 #include "ScreenController.h"
 #include "ScreensaverController.h"
@@ -13,6 +15,18 @@ void connectGameToScreensaver(ScreenController &screen, ScreensaverController &s
 {
     QObject::connect(&screen, &ScreenController::gameActiveChanged, &screensaver, &ScreensaverController::setInhibited);
     screensaver.setInhibited(screen.gameActive());
+}
+
+void connectGameToKeyboard(ScreenController &screen, LightingController &lighting, GameKeysLighting &gameKeys)
+{
+    GameKeysLighting *keys = &gameKeys;
+    QObject::connect(&screen, &ScreenController::gameKeysChanged, &lighting,
+                     [keys](const std::optional<galleon::keyboard::GameKeys> &wanted) { keys->show(wanted); });
+    QObject::connect(&lighting, &LightingController::activeChanged, &screen, [keys](bool active) {
+        if (active)
+            keys->showAgain();
+    });
+    keys->show(screen.gameKeysWanted());
 }
 
 void connectPagesToScreen(PagesController &pages, ScreenController &screen)

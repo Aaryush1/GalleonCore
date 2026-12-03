@@ -30,6 +30,7 @@
 #include "KeySignalsAccess.h"
 #include "KeySignalsLocal.h"
 #include "SessionEnding.h"
+#include "GameKeysLighting.h"
 #include "KeySignalsService.h"
 #include "LightingController.h"
 #include "LightingGlowTarget.h"
@@ -60,6 +61,8 @@
 #include "WallpaperCatalog.h"
 
 #include <galleon/Protocol.h>
+#include <galleon/keyboard/GameKeys.h>
+#include <galleon/keyboard/KeySignals.h>
 #include <galleon/StreamDeck.h>
 
 #include <QCommandLineParser>
@@ -1130,6 +1133,14 @@ int main(int argc, char *argv[])
     // The keys that other programs may light, on every platform: off unless the person allowed it in Bosun (key-signals.json). Linux reaches it by D-Bus
     // (KeySignalsBus below), Windows by the local endpoint (connectKeySignals).
     galleond::KeySignalsService keySignals(lighting, [] { return galleond::keySignalsAllowed(galleond::keySignalsAccessPath()); });
+    // Game mode: the keys chosen for the running game, lit under the reserved client name (the service above refuses that name to every program).
+    galleond::GameKeysLighting gameKeys(
+        [&lighting](const QString &key, int red, int green, int blue) {
+            return lighting.setSignal(QString::fromLatin1(galleon::keyboard::GameSignalClient), key, red, green, blue, galleon::keyboard::SignalEffect::Steady,
+                                      galleon::keyboard::MaxSignalSeconds);
+        },
+        [&lighting] { lighting.clearSignals(QString::fromLatin1(galleon::keyboard::GameSignalClient)); });
+    galleond::connectGameToKeyboard(controller, lighting, gameKeys);
     // org.galleoncore.Deck on the session bus (the name was claimed at the start):
     // SetWallpaper, ClearWallpaper, Wallpapers.
 #ifdef Q_OS_WIN

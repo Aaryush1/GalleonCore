@@ -42,7 +42,7 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
 2. A small **bridge in `Wiring.cpp`** (not in the keyboard component) hears "game started, process X" and "game ended". The rule of `AGENTS.md` stays:
    the keyboard-owning component never calls into the screen controllers and is never called by them; the bridge is the only place that knows both.
 3. For a game with a setting, the bridge asks the lighting controller, through its existing signal call, to light the resolved LEDs under the client
-   `galleond-game`, and to clear that client when the game ends. Signals last at most 24 hours: a very long session refreshes them.
+   `galleond-game`, and to clear that client when the game ends. Signals last at most 24 hours: a game session longer than that loses its keys (not refreshed).
 4. With the live lighting **off**, nothing is lit (decision to confirm): the game mode never switches the keyboard on by itself.
 
 ## Security and privacy (AGENTS.md, rules 1 to 8)
@@ -61,7 +61,10 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
    reads and writes `keys` (a list of 1 to 16 names of physical keys, each once) and `colour` (`#rrggbb`, exactly) in the profile of `widgets.json`,
    next to `title` and `image`; `HomeWidgets::setGameKeys` and `gameKeysFor`; a profile whose keys or colour are not valid keeps its title and
    image and loses them at load; `fuzz_game_keys_config`. Nothing uses them yet.
-2. **The bridge**: game started/ended lights and clears the keys (`Wiring.cpp`, reserved client, tests with fakes).
+2. **The bridge**: game started/ended lights and clears the keys. **Done (4 December 2026)**: `ScreenController::gameKeysChanged` says what the running
+   game wants lit; `connectGameToKeyboard` (`Wiring.cpp`) hands it to `GameKeysLighting` (pure, two functions given: light, clear), which uses the
+   signal board under `galleond-game`; lit again when the live lighting comes back; `KeySignalsService` refuses the name `galleond-game` to every
+   program (set, clear, clear all, sender gone). Not seen on the keyboard yet; nothing edits the keys but the configuration file until the tab exists.
 3. **The "Mode Jeu" tab**: menu of games, keys on the drawing, FPS button, colour (four languages).
 4. **More launchers in the detection** (Rockstar, CD Projekt, Ubisoft Connect, Battle.net, Xbox, Amazon, itch.io), one per pull request, each from a
    cited source or a real sample, read-only metadata with bounded sizes. Already read: Steam (library and added games), Epic and Legendary, GOG
@@ -126,4 +129,4 @@ stone in a pond.
 - Which games the menu lists: only those already seen by GalleonCore, or every installed and detected game.
 - A colour per game, or one colour for all (the model has one per game).
 - Other presets than FPS (arrows, space bar, Shift and Ctrl), later.
-- Nothing lit while the live lighting is off (proposed), or the game mode may switch it on for the length of the game.
+- Nothing lit while the live lighting is off (proposed, and what the bridge does now: the keys are shown when the lighting is switched on during the game), or the game mode may switch it on for the length of the game.
