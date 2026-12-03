@@ -24,6 +24,9 @@ namespace galleond {
 inline constexpr int MaxGameProfiles = 100;
 // A name of a key is a few words ("Left Shift"): longer than this is not a key name, and is refused before it is looked up.
 inline constexpr int MaxGameKeyNameChars = 32;
+// The titles of the games installed on this computer that the menu of the "Mode Jeu" tab takes: a title is at most this long, and there are at most so many.
+inline constexpr int MaxGameTitleChars = 120;
+inline constexpr int MaxInstalledGameTitles = 500;
 
 // The key of a game profile for a process or a path: the file name, lower case, with "/" or "\\" cut away ("C:\\Games\\Game.EXE" gives "game.exe"). Pure.
 [[nodiscard]] QString gameProfileKey(const QString &process);
@@ -71,6 +74,17 @@ struct GameMenuEntry
 // The games of the menu, sorted by name without regard to the capitals: the profiles are grouped by title (case-insensitive), so a game with four
 // executables is one entry; a profile without a title stands alone under its executable. The game that runs now (`runningProcess`, with its title when
 // it has one) is added to the entry of its title or, failing that, is an entry of its own, so that a game seen for the first time can be chosen. Pure.
-[[nodiscard]] QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle);
+// `installedTitles` are the games found installed on this computer (Steam, Epic, GOG, Heroic, Lutris...): each is an entry, with no executable until one is
+// seen, so that a game can be given keys before its first launch.
+[[nodiscard]] QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle,
+                                                   const QStringList &installedTitles = {});
+
+// The profile key under which the keys of a game that has no executable yet are kept: "game:" and its title in lower case, a "/" or "\\" of the title
+// replaced by "-" (gameProfileKey would cut at it). The profile also holds the title, which is what finds it again. Pure.
+[[nodiscard]] QString gameTitleProfileKey(const QString &title);
+
+// The profile that holds the keys for a running game: the profile of its executable when that has keys, else the first profile (in key order) with the
+// same title, whatever the capitals, that has valid keys. nullopt when there is none. Pure.
+[[nodiscard]] std::optional<galleon::keyboard::GameKeys> gameKeysForRunning(const QVariantMap &profiles, const QString &process, const QString &title);
 
 } // namespace galleond

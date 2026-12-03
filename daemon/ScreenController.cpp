@@ -159,7 +159,7 @@ std::optional<galleon::keyboard::GameKeys> ScreenController::gameKeysWanted() co
     const auto state = m_homeWidgets.gameState();
     if (!state.value(QStringLiteral("active")).toBool())
         return std::nullopt;
-    return m_homeWidgets.gameKeysFor(state.value(QStringLiteral("process")).toString());
+    return m_homeWidgets.gameKeysFor(state.value(QStringLiteral("process")).toString(), state.value(QStringLiteral("title")).toString());
 }
 
 bool ScreenController::deckAvailable() const

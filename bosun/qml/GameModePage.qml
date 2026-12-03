@@ -65,7 +65,15 @@ Flickable {
     }
     readonly property string runningTitle: runningProcess !== "" ? String((widgets.gameState || {}).title || "") : ""
     // One entry per game (not per executable): {id, label, processes, running}.
-    readonly property var gameMenu: widgets.gameMenu((widgets.gameConfig || {}).profiles || {}, runningProcess, runningTitle)
+    // The games installed on this computer (titles): read when the menu is first opened, then again while it is open (the launchers answer after a moment).
+    property var installedTitles: []
+    readonly property var gameMenu: widgets.gameMenu((widgets.gameConfig || {}).profiles || {}, runningProcess, runningTitle, installedTitles)
+    function refreshInstalled() {
+        const titles = widgets.installedGameTitles()
+        if (JSON.stringify(titles) !== JSON.stringify(installedTitles)) installedTitles = titles
+    }
+    onGameMenuOpenChanged: if (gameMenuOpen) refreshInstalled()
+    Timer { interval: 1500; repeat: true; running: page.gameMenuOpen; onTriggered: page.refreshInstalled() }
     readonly property var selectedEntry: {
         for (const entry of gameMenu) {
             if (entry.id === selectedGame) return entry
@@ -90,7 +98,7 @@ Flickable {
         draftColour = "#ff7800"
         keysProblem = ""
         if (!selectedEntry) return
-        for (const process of selectedEntry.processes) {
+        for (const process of processesOf(selectedEntry)) {
             const profile = profiles[process] || {}
             if (profile.keys) {
                 draftKeys = profile.keys.slice()
@@ -119,6 +127,10 @@ Flickable {
         draftKeys = result.keys
         keysProblem = result.problem
     }
+    // The profiles that hold the keys of a game: its executables, or, for a game seen only as installed, the key made from its title.
+    function processesOf(entry) {
+        return entry.processes.length > 0 ? entry.processes : [widgets.gameTitleKey(entry.label)]
+    }
     // Writes the keys to every executable of the chosen game. False (and the reason in `keysProblem`) when they cannot be saved.
     function saveKeys() {
         const entry = selectedEntry
@@ -128,14 +140,17 @@ Flickable {
             return false
         }
         const profiles = (widgets.gameConfig || {}).profiles || {}
+        const processes = processesOf(entry)
         let same = true
-        for (const process of entry.processes) {
+        for (const process of processes) {
             const stored = profiles[process] || {}
             if (JSON.stringify(stored.keys || []) !== JSON.stringify(draftKeys)
                 || (draftKeys.length > 0 && (stored.colour || "#ff7800") !== draftColour)) same = false
         }
         if (same) return true
-        if (widgets.setGameKeysFor(entry.processes, draftKeys, draftColour)) return true
+        // a game with no executable yet gets a profile with its title, which is what finds it again when it runs
+        if (entry.processes.length === 0 && !widgets.setGameProfile(processes[0], entry.label, "")) { keysProblem = widgets.error; return false }
+        if (widgets.setGameKeysFor(processes, draftKeys, draftColour)) return true
         keysProblem = widgets.error
         return false
     }

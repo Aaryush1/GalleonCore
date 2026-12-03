@@ -511,6 +511,42 @@ QtObject {
         QVERIFY(!widgets.gameKeysFor("neurohell.exe"));
         QVERIFY(!widgets.gameKeysFor("neurohell-win64-shipping.exe"));
     }
+    void gameTabGivesKeysToAnInstalledGameThatWasNeverLaunchedAndTheGameFindsThemByItsTitle() {
+        const QTemporaryDir dir;
+        galleond::HomeWidgets widgets(nullptr, dir.filePath("widgets.json"), true); // NOLINT(misc-const-correctness): QML calls its non-const methods
+        QQmlEngine engine;
+        QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/bosun/qml/GameModePage.qml")));
+        const std::unique_ptr<QObject> page(component.createWithInitialProperties({{"widgets", QVariant::fromValue(&widgets)}}));
+        QVERIFY2(page, qPrintable(component.errorString()));
+        QQuickWindow window;
+        auto *item = qobject_cast<QQuickItem *>(page.get());
+        QVERIFY(item);
+        item->setParentItem(window.contentItem());
+        item->setSize(QSizeF(900, 700));
+        window.resize(900, 700);
+        window.show();
+        // the games found on the computer are entries of the menu (the titles are given here: the real scan reads the machine)
+        QVERIFY(page->setProperty("installedTitles", QStringList{"Hades", "Celeste"}));
+        QCOMPARE(page->property("gameMenu").toList().size(), 2);
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseGame", Q_ARG(QVariant, QStringLiteral("hades"))));
+        auto *fps = page->findChild<QObject *>("gameKeysFps");
+        auto *apply = page->findChild<QObject *>("applyGameKeys");
+        QVERIFY(fps && apply);
+        QVERIFY(QMetaObject::invokeMethod(fps, "clicked"));
+        QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
+        // when Hades runs, whatever its executable is called, its title finds the keys; another game finds none
+        const auto found = widgets.gameKeysFor("hades.exe", "Hades");
+        if (!found) {
+            QFAIL("the keys of the installed game were not found by its title");
+            return;
+        }
+        QCOMPARE(found->keys, (std::vector<std::string>{"W", "A", "S", "D"}));
+        QVERIFY(!widgets.gameKeysFor("celeste.exe", "Celeste"));
+        QVERIFY(!widgets.gameKeysFor("hades.exe", {}));
+        // the game is now one entry (its profile carries its title), not two
+        QVERIFY(page->setProperty("installedTitles", QStringList{"Hades", "Celeste"}));
+        QCOMPARE(page->property("gameMenu").toList().size(), 2);
+    }
     void gameTabAppliesItsOwnFields() {
         const QTemporaryDir dir;
         const auto file = dir.filePath("widgets.json");

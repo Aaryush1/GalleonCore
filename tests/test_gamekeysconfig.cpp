@@ -211,6 +211,53 @@ private Q_SLOTS:
         QCOMPARE(gameMenuEntries(profiles, {}, "NeuroHell").size(), 1);
         QVERIFY(!gameMenuEntries(profiles, {}, "NeuroHell")[0].running);
     }
+
+    void anInstalledGameIsAnEntryEvenBeforeItsFirstLaunchAndNeverTwice()
+    {
+        const QVariantMap profiles{{"neurohell.exe", QVariantMap{{"title", "NeuroHell"}}}};
+        const auto menu = gameMenuEntries(profiles, {}, {}, {"Hades", " hades ", "neurohell", "", "Celeste"});
+        QCOMPARE(menu.size(), 3); // Celeste, Hades, NeuroHell: the title that has a profile is not repeated, nor the blanks and the capitals
+        QCOMPARE(menu[0].label, QStringLiteral("Celeste"));
+        QVERIFY(menu[0].processes.isEmpty()); // no executable known yet
+        QCOMPARE(menu[2].processes, (QStringList{"neurohell.exe"}));
+    }
+
+    void theKeysOfATitleAreFoundByAnyExecutableOfTheGameThatRuns()
+    {
+        const QVariantMap keys{{"keys", QVariantList{"W", "A"}}, {"colour", "#00ff00"}};
+        QVariantMap byTitle = keys;
+        byTitle["title"] = "Hades";
+        QVariantMap own = keys;
+        own["keys"] = QVariantList{"Space"};
+        own["title"] = "Hades";
+        const QVariantMap profiles{{gameTitleProfileKey("Hades"), byTitle}, {"hades.exe", QVariantMap{{"title", "Hades"}}}};
+        // the executable has no keys of its own: those of the title
+        const auto found = gameKeysForRunning(profiles, "C:\\Games\\Hades.exe", " HADES ");
+        if (!found) {
+            QFAIL("the keys of the title were not found");
+            return;
+        }
+        QCOMPARE(found->keys, (std::vector<std::string>{"W", "A"}));
+        // without the title of the game that runs there is nothing to find it by
+        QVERIFY(!gameKeysForRunning(profiles, "hades.exe", {}).has_value());
+        QVERIFY(!gameKeysForRunning(profiles, "other.exe", "Another game").has_value());
+        // the keys of the executable come first
+        QVariantMap withOwn = profiles;
+        withOwn["hades.exe"] = own;
+        const auto first = gameKeysForRunning(withOwn, "hades.exe", "Hades");
+        if (!first) {
+            QFAIL("the keys of the executable were not found");
+            return;
+        }
+        QCOMPARE(first->keys, (std::vector<std::string>{"Space"}));
+    }
+
+    void theKeyOfAGameKnownByItsTitleCannotBeCutAtASlash()
+    {
+        QCOMPARE(gameTitleProfileKey(" Fate/Grand Order "), QStringLiteral("game:fate-grand order"));
+        QCOMPARE(gameTitleProfileKey("A\\B"), QStringLiteral("game:a-b"));
+        QCOMPARE(gameProfileKey(gameTitleProfileKey("Fate/Grand Order")), QStringLiteral("game:fate-grand order")); // survives gameProfileKey
+    }
 };
 
 QTEST_APPLESS_MAIN(TestGameKeysConfig)

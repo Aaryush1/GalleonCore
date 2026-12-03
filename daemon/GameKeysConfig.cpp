@@ -177,7 +177,7 @@ QString gameKeyNameOfUsage(int usage)
     return name ? QString::fromLatin1(*name) : QString();
 }
 
-QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle)
+QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString &runningProcess, const QString &runningTitle, const QStringList &installedTitles)
 {
     QList<GameMenuEntry> entries;
     const auto entryOf = [&entries](const QString &id) -> GameMenuEntry * {
@@ -196,6 +196,11 @@ QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString 
             entry = &entries.last();
         }
         entry->processes.push_back(it.key());
+    }
+    for (const QString &installed : installedTitles) {
+        const QString title = installed.trimmed();
+        if (!title.isEmpty() && entryOf(title.toLower()) == nullptr)
+            entries.push_back({title.toLower(), title, {}, false});
     }
     const QString running = gameProfileKey(runningProcess);
     if (!running.isEmpty()) {
@@ -222,6 +227,31 @@ QList<GameMenuEntry> gameMenuEntries(const QVariantMap &profiles, const QString 
         return order != 0 ? order < 0 : a.id < b.id;
     });
     return entries;
+}
+
+QString gameTitleProfileKey(const QString &title)
+{
+    QString key = title.trimmed().toLower();
+    key.replace(QLatin1Char('/'), QLatin1Char('-'));
+    key.replace(QLatin1Char('\\'), QLatin1Char('-'));
+    return QStringLiteral("game:") + key;
+}
+
+std::optional<galleon::keyboard::GameKeys> gameKeysForRunning(const QVariantMap &profiles, const QString &process, const QString &title)
+{
+    if (const auto own = parseGameKeys(profiles.value(gameProfileKey(process)).toMap()))
+        return own;
+    const QString wanted = title.trimmed().toLower();
+    if (wanted.isEmpty())
+        return std::nullopt;
+    for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
+        const QVariantMap profile = it.value().toMap();
+        if (profile.value(QStringLiteral("title")).toString().trimmed().toLower() != wanted)
+            continue;
+        if (const auto keys = parseGameKeys(profile))
+            return keys;
+    }
+    return std::nullopt;
 }
 
 } // namespace galleond
