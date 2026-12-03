@@ -38,6 +38,7 @@ add_library(galleon_keyboard STATIC
     src/BragiReply.cpp
     src/CalibrationFlow.cpp
     src/Brightness.cpp
+    src/GameKeys.cpp
     src/KeyboardLink.cpp
     src/KeyIdentity.cpp
     src/KeyMap.cpp
