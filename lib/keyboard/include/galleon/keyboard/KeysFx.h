@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: 2026 Paul Woisard
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+#pragma once
+
+#include "galleon/keyboard/Appearance.h"
+#include "galleon/keyboard/Ripple.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// The model of a `*.keys-fx` effect file (docs/KEYS_FX.md, "Rules of the format"), version 1: a base colour that changes with time, and a few reactions.
+// This file is the PURE MODEL: what an effect is, its limits, its checks, and what colour the base has at a given time. Reading a file and playing it are
+// elsewhere (daemon/KeysFxFile.h, and the lighting later). Nothing here reads, sends, saves or logs anything.
+//
+// What the privacy rules of AGENTS.md ("Security and privacy by design") make of this:
+//   - An effect is DECLARATIVE DATA. It holds colours, times and the settings of a few built-in reactions; no script, no expression, no executable of any
+//     kind, and (version 1) no picture. galleond interprets it.
+//   - A reaction says "when a key goes down, do this" (rule 2: a behaviour is requested). The effect NEVER receives which key was pressed, in what order
+//     or how often, and nothing in the model can hold such a thing.
+//   - The limits are PER FILE and any excess refuses the file as a whole: it is never cleaned or corrected (rule: external data is untrusted). They keep a
+//     file that is damaged or made to hurt from growing without limit in memory or in time.
+namespace galleon::keyboard {
+
+inline constexpr std::size_t MaxKeysFxFileBytes = 256U * 1024U; // the whole file (the later SVG textures included)
+inline constexpr std::size_t MaxKeysFxKeyframes = 64;           // in total for the file, not per track
+inline constexpr std::size_t MaxKeysFxInstructions = 32;        // in total for the file
+inline constexpr double MaxKeysFxSeconds = 60.0;                // the longest timeline
+inline constexpr std::size_t MaxKeysFxNameBytes = 64;
+
+// How the colour goes from a keyframe to the next one. A fade is a mode of the passage: it creates no keyframe.
+enum class KeysFxBlend : std::uint8_t { Step, Fade };
+
+struct KeysFxKeyframe
+{
+    double at = 0.0; // seconds from the start of the effect
+    Rgb colour;
+    KeysFxBlend blend = KeysFxBlend::Step; // how the colour leaves this keyframe
+
+    friend bool operator==(const KeysFxKeyframe &, const KeysFxKeyframe &) = default;
+};
+
+// What a key press makes the keyboard do. The two reactions that exist (ReactiveGlow.h, Ripple.h); the file only chooses one and its settings.
+enum class KeysFxReaction : std::uint8_t { Glow, Ripple };
+
+// One rule that does not depend on time: "when a key goes down: <reaction> in <colour>". `ripple` is only used by the Ripple reaction.
+struct KeysFxInstruction
+{
+    KeysFxReaction reaction = KeysFxReaction::Glow;
+    Rgb colour;
+    RippleSettings ripple;
+
+    friend bool operator==(const KeysFxInstruction &, const KeysFxInstruction &) = default;
+};
+
+struct KeysFx
+{
+    std::string name;     // 1 to MaxKeysFxNameBytes printable ASCII characters; never a path or an author's name
+    double duration = 1.0; // seconds, more than 0 and at most MaxKeysFxSeconds
+    bool loop = true;      // after `duration` it starts again; else it holds its last colour
+    std::vector<KeysFxKeyframe> keyframes;
+    std::vector<KeysFxInstruction> instructions;
+
+    friend bool operator==(const KeysFx &, const KeysFx &) = default;
+};
+
+enum class KeysFxError : std::uint8_t {
+    Ok,
+    BadName,                // empty, longer than MaxKeysFxNameBytes, or not printable ASCII
+    BadDuration,            // not more than 0, more than MaxKeysFxSeconds, or not a number
+    NoKeyframes,
+    TooManyKeyframes,
+    FirstKeyframeNotAtZero,
+    KeyframesNotInOrder,    // not strictly increasing (also a time that is not a number)
+    KeyframeAfterTheEnd,    // a keyframe later than `duration`
+    TooManyInstructions,
+    BadRipple               // the settings of a ripple are not valid (Ripple.h)
+};
+
+struct KeysFxCheck
+{
+    KeysFxError error = KeysFxError::Ok;
+    std::size_t index = 0; // the keyframe or the instruction that was refused, when the error is about one
+};
+
+[[nodiscard]] bool isValidKeysFxName(const std::string &name);
+
+// Whether the effect can be used. The first problem found is the one given. Pure.
+[[nodiscard]] KeysFxCheck check(const KeysFx &effect);
+
+// The base colour `seconds` after the effect started. With `loop` the time wraps; without it the last colour is held. A fade goes in a straight line
+// in each channel from a keyframe to the next one (the last one fades towards the first when the effect loops); a step holds the colour until the next
+// keyframe. A time that is negative or not a number counts as 0. An effect that does not pass check() gives black. Pure.
+[[nodiscard]] Rgb keysFxColourAt(const KeysFx &effect, double seconds);
+
+} // namespace galleon::keyboard

@@ -72,7 +72,7 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
 4. **More launchers in the detection** (Rockstar, CD Projekt, Ubisoft Connect, Battle.net, Xbox, Amazon, itch.io), one per pull request, each from a
    cited source or a real sample, read-only metadata with bounded sizes. Already read: Steam (library and added games), Epic and Legendary, GOG
    (registry), EA, Heroic, and Lutris and Bottles on Linux.
-5. **The `*.keys-fx` engine and format** (the rest of the first item; its rules are above): LED positions are measured; next a pure engine of effects (a sky by the hour
+5. **The `*.keys-fx` engine and format** (the rest of the first item; its rules are above; **slice 1 done on 4 December 2026**: the model, the reader and the fuzz target of the format version 1, see below; next: playing the effect in galleond, then the SVG textures, then the editor): LED positions are measured; next a pure engine of effects (a sky by the hour
    first, no key press), then the file format with strict validation and a fuzz target, an editor in Bosun, the reactive effects (press detection
    in galleond only, off by default, explicit, with the review of the logs and frames the rules ask for), and the exchange of files. See
    `ROADMAP.md`, section 4, for the notes and the owner's decisions on the file (active content refused as a whole).
@@ -108,6 +108,32 @@ How they are counted:
 - An **instruction** is a rule that does not depend on time, for instance a reaction to a key press.
 - An SVG texture is **static**: it is drawn once when the file is opened, into one colour per LED (146 colours). A fade between two textures is then
   a mix of two lists of colours, computed for each frame of the keyboard: little work, and no animated SVG.
+
+## The format, version 1 (first slice of the engine, 4 December 2026)
+
+What exists: the **model and its checks** (`lib/keyboard/KeysFx.{h,cpp}`, pure) and the **strict reader and writer** of the file (`daemon/KeysFxFile`),
+with a fuzz target (`fuzz_keys_fx_file`). **Not wired**: nothing plays an effect yet, and nothing in Bosun offers one.
+
+The file is JSON with exactly these keys (an extra or missing key, or a value of the wrong kind, refuses the file):
+
+```json
+{ "format": "galleon-keys-fx", "version": 1, "name": "Ocean", "duration": 10, "loop": true,
+  "keyframes": [ {"at": 0, "colour": "#000040"}, {"at": 5, "colour": "#0000a0", "blend": "fade"} ],
+  "instructions": [ {"on": "keypress", "do": "glow", "colour": "#4080ff"},
+                    {"on": "keypress", "do": "ripple", "colour": "#80c0ff", "speed": 300, "width": 40, "duration": 1.2} ] }
+```
+
+- `keyframes`: the **base colour** through time. The first is at 0, they follow each other strictly, none is after `duration`. `blend` is `"step"`
+  (default: the colour is held until the next keyframe) or `"fade"` (a straight line in each channel to the next keyframe; the last one fades back to
+  the first when the effect loops, and is held when it does not). A fade creates no keyframe.
+- `instructions`: reactions, each independent of time. The only trigger is `"keypress"`, and it **carries nothing**: the effect never learns which key.
+  `glow` (a colour) and `ripple` (a colour and the settings of `Ripple.h`, with the same bounds) are the two that exist.
+- Colours are `#rrggbb`, exactly. The name is 1 to 64 plain ASCII characters (never a path or an author).
+- Limits (any excess refuses the whole file): 256 KiB, 64 keyframes, 32 instructions, 60 seconds. The checks are the same in the reader and in the
+  model, and a file that passes is written back as the same effect.
+- **No pictures in version 1.** The SVG textures and their active-content rules (listed above) come in a later slice, with their own validator; until then a
+  file has no way to carry one, so a file that tries is refused as having an unknown key.
+- A duplicated key inside one JSON object is not detected (the parser keeps the last one); the file is still checked in full afterwards.
 
 ## First reactive effect: the ripple (idea of the owner, 3 December 2026)
 

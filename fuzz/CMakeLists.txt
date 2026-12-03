@@ -103,3 +103,18 @@ target_include_directories(fuzz_theme_package PRIVATE ${PROJECT_SOURCE_DIR}/lib/
 target_link_libraries(fuzz_theme_package PRIVATE Qt6::Core)
 target_compile_options(fuzz_theme_package PRIVATE -fsanitize=fuzzer,address,undefined)
 target_link_options(fuzz_theme_package PRIVATE -fsanitize=fuzzer,address,undefined)
+
+# A keys effect file (*.keys-fx): untrusted, from anybody. Qt Core and the pure model of lib/keyboard.
+add_executable(fuzz_keys_fx_file
+    fuzz_keys_fx_file.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/KeysFxFile.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/GameKeysConfig.cpp
+    ${PROJECT_SOURCE_DIR}/lib/keyboard/src/KeysFx.cpp
+    ${PROJECT_SOURCE_DIR}/lib/keyboard/src/Ripple.cpp
+    ${PROJECT_SOURCE_DIR}/lib/keyboard/src/GameKeys.cpp
+    ${PROJECT_SOURCE_DIR}/lib/keyboard/src/KeyIdentity.cpp
+)
+target_include_directories(fuzz_keys_fx_file PRIVATE ${PROJECT_SOURCE_DIR}/lib/keyboard/include ${PROJECT_SOURCE_DIR}/daemon)
+target_link_libraries(fuzz_keys_fx_file PRIVATE Qt6::Core)
+target_compile_options(fuzz_keys_fx_file PRIVATE -fsanitize=fuzzer,address,undefined)
+target_link_options(fuzz_keys_fx_file PRIVATE -fsanitize=fuzzer,address,undefined)

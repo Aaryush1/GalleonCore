@@ -1,0 +1,185 @@
+// SPDX-FileCopyrightText: 2026 Paul Woisard
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The model of a keys effect: its limits, its checks, and the colour of its base through time. Pure, no file.
+#include <galleon/keyboard/KeysFx.h>
+
+#include <QTest>
+
+#include <limits>
+
+using namespace galleon::keyboard;
+
+namespace {
+
+KeysFx twoColours()
+{
+    KeysFx effect;
+    effect.name = "Two colours";
+    effect.duration = 10.0;
+    effect.loop = true;
+    effect.keyframes = {{0.0, Rgb{0, 0, 100}, KeysFxBlend::Step}, {4.0, Rgb{200, 0, 0}, KeysFxBlend::Step}};
+    return effect;
+}
+
+} // namespace
+
+class TestKeysFx : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void anEffectWithinTheLimitsIsValid()
+    {
+        QCOMPARE(check(twoColours()).error, KeysFxError::Ok);
+        KeysFx full = twoColours();
+        full.keyframes.clear();
+        for (std::size_t i = 0; i < MaxKeysFxKeyframes; ++i)
+            full.keyframes.push_back({static_cast<double>(i) * 0.5, Rgb{1, 2, 3}, KeysFxBlend::Step});
+        full.duration = MaxKeysFxSeconds;
+        for (std::size_t i = 0; i < MaxKeysFxInstructions; ++i)
+            full.instructions.push_back({KeysFxReaction::Glow, Rgb{9, 9, 9}, {}});
+        QCOMPARE(check(full).error, KeysFxError::Ok);
+    }
+
+    void oneKeyframeTooManyRefusesTheWholeEffect()
+    {
+        KeysFx effect = twoColours();
+        effect.keyframes.clear();
+        for (std::size_t i = 0; i <= MaxKeysFxKeyframes; ++i)
+            effect.keyframes.push_back({static_cast<double>(i) * 0.5, Rgb{}, KeysFxBlend::Step});
+        QCOMPARE(check(effect).error, KeysFxError::TooManyKeyframes);
+    }
+
+    void oneInstructionTooManyRefusesTheWholeEffect()
+    {
+        KeysFx effect = twoColours();
+        effect.instructions.assign(MaxKeysFxInstructions + 1, KeysFxInstruction{KeysFxReaction::Glow, Rgb{}, {}});
+        QCOMPARE(check(effect).error, KeysFxError::TooManyInstructions);
+    }
+
+    void aDurationOutsideTheBoundsOrNotANumberIsRefused()
+    {
+        for (const double bad : {0.0, -1.0, MaxKeysFxSeconds + 0.001, std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()}) {
+            KeysFx effect = twoColours();
+            effect.duration = bad;
+            QCOMPARE(check(effect).error, KeysFxError::BadDuration);
+        }
+    }
+
+    void keyframesMustStartAtZeroAndFollowEachOtherInTimeInsideTheDuration()
+    {
+        KeysFx effect = twoColours();
+        effect.keyframes.front().at = 0.5;
+        QCOMPARE(check(effect).error, KeysFxError::FirstKeyframeNotAtZero);
+        effect = twoColours();
+        effect.keyframes.push_back({4.0, Rgb{}, KeysFxBlend::Step}); // the same instant twice
+        QCOMPARE(check(effect).error, KeysFxError::KeyframesNotInOrder);
+        QCOMPARE(check(effect).index, std::size_t{2});
+        effect = twoColours();
+        effect.keyframes.push_back({3.0, Rgb{}, KeysFxBlend::Step}); // back in time
+        QCOMPARE(check(effect).error, KeysFxError::KeyframesNotInOrder);
+        effect = twoColours();
+        effect.keyframes.push_back({std::numeric_limits<double>::quiet_NaN(), Rgb{}, KeysFxBlend::Step});
+        QCOMPARE(check(effect).error, KeysFxError::KeyframesNotInOrder);
+        effect = twoColours();
+        effect.keyframes.push_back({10.5, Rgb{}, KeysFxBlend::Step}); // after the end
+        QCOMPARE(check(effect).error, KeysFxError::KeyframeAfterTheEnd);
+        effect = twoColours();
+        effect.keyframes.clear();
+        QCOMPARE(check(effect).error, KeysFxError::NoKeyframes);
+    }
+
+    void aNameIsShortPlainAsciiAndNeverAPathOrAnAuthor()
+    {
+        QVERIFY(isValidKeysFxName("Ocean ripple"));
+        QVERIFY(isValidKeysFxName(std::string(MaxKeysFxNameBytes, 'a')));
+        QVERIFY(!isValidKeysFxName(""));
+        QVERIFY(!isValidKeysFxName(std::string(MaxKeysFxNameBytes + 1, 'a')));
+        QVERIFY(!isValidKeysFxName("line\nbreak"));
+        QVERIFY(!isValidKeysFxName("caf\xC3\xA9")); // not ASCII
+        QVERIFY(!isValidKeysFxName(std::string("nul\0byte", 8)));
+    }
+
+    void theSettingsOfARippleAreCheckedLikeEverywhereElse()
+    {
+        KeysFx effect = twoColours();
+        const KeysFxInstruction ripple{KeysFxReaction::Ripple, Rgb{1, 1, 1}, RippleSettings{300.0, 40.0, 1.2}};
+        effect.instructions = {ripple};
+        QCOMPARE(check(effect).error, KeysFxError::Ok);
+        effect.instructions[0].ripple.speed = 5000.0;
+        QCOMPARE(check(effect).error, KeysFxError::BadRipple);
+        effect.instructions[0].ripple = RippleSettings{1000.0, 10.0, 1.2}; // a ring thinner than a tenth of the speed would jump over a LED
+        QCOMPARE(check(effect).error, KeysFxError::BadRipple);
+        // the settings of a glow are not looked at: a glow has none
+        effect.instructions[0].reaction = KeysFxReaction::Glow;
+        QCOMPARE(check(effect).error, KeysFxError::Ok);
+    }
+
+    void aStepHoldsTheColourUntilTheNextKeyframe()
+    {
+        const KeysFx effect = twoColours();
+        QCOMPARE(keysFxColourAt(effect, 0.0), (Rgb{0, 0, 100}));
+        QCOMPARE(keysFxColourAt(effect, 3.99), (Rgb{0, 0, 100}));
+        QCOMPARE(keysFxColourAt(effect, 4.0), (Rgb{200, 0, 0}));
+        QCOMPARE(keysFxColourAt(effect, 9.99), (Rgb{200, 0, 0}));
+    }
+
+    void aFadeGoesInAStraightLineToTheNextKeyframe()
+    {
+        KeysFx effect = twoColours();
+        effect.keyframes[0].blend = KeysFxBlend::Fade;
+        QCOMPARE(keysFxColourAt(effect, 0.0), (Rgb{0, 0, 100}));
+        QCOMPARE(keysFxColourAt(effect, 2.0), (Rgb{100, 0, 50})); // halfway
+        QCOMPARE(keysFxColourAt(effect, 4.0), (Rgb{200, 0, 0}));
+    }
+
+    void aLoopingEffectStartsAgainAndTheLastFadeGoesBackToTheFirstKeyframe()
+    {
+        KeysFx effect = twoColours();
+        effect.keyframes[1].blend = KeysFxBlend::Fade; // from 4 s to the end at 10 s: back to blue
+        QCOMPARE(keysFxColourAt(effect, 4.0), (Rgb{200, 0, 0}));
+        QCOMPARE(keysFxColourAt(effect, 7.0), (Rgb{100, 0, 50})); // halfway back
+        QCOMPARE(keysFxColourAt(effect, 10.0), (Rgb{0, 0, 100}));  // one turn later: the start
+        QCOMPARE(keysFxColourAt(effect, 14.0), (Rgb{200, 0, 0}));
+    }
+
+    void anEffectThatDoesNotLoopHoldsItsLastColourForEver()
+    {
+        KeysFx effect = twoColours();
+        effect.loop = false;
+        effect.keyframes[1].blend = KeysFxBlend::Fade; // nothing to fade to
+        QCOMPARE(keysFxColourAt(effect, 7.0), (Rgb{200, 0, 0}));
+        QCOMPARE(keysFxColourAt(effect, 5000.0), (Rgb{200, 0, 0}));
+    }
+
+    void aTimeThatIsNegativeOrNotANumberCountsAsTheStart()
+    {
+        const KeysFx effect = twoColours();
+        QCOMPARE(keysFxColourAt(effect, -3.0), (Rgb{0, 0, 100}));
+        QCOMPARE(keysFxColourAt(effect, std::numeric_limits<double>::quiet_NaN()), (Rgb{0, 0, 100}));
+        QCOMPARE(keysFxColourAt(effect, std::numeric_limits<double>::infinity()), (Rgb{0, 0, 100}));
+    }
+
+    void anEffectThatIsNotValidIsBlackAndNeverReadsOutOfItsLists()
+    {
+        KeysFx effect = twoColours();
+        effect.keyframes.clear();
+        QCOMPARE(keysFxColourAt(effect, 1.0), (Rgb{}));
+        effect = twoColours();
+        effect.duration = -1.0;
+        QCOMPARE(keysFxColourAt(effect, 1.0), (Rgb{}));
+    }
+
+    void aLastKeyframeAtTheVeryEndHasNothingLeftToFadeThrough()
+    {
+        KeysFx effect = twoColours();
+        effect.keyframes[1].at = 10.0; // the end
+        effect.keyframes[1].blend = KeysFxBlend::Fade;
+        QCOMPARE(keysFxColourAt(effect, 9.5), (Rgb{0, 0, 100}));
+        QCOMPARE(keysFxColourAt(effect, 10.0), (Rgb{0, 0, 100})); // wraps to the start
+    }
+};
+
+QTEST_APPLESS_MAIN(TestKeysFx)
+#include "test_keysfx.moc"

@@ -39,6 +39,7 @@ add_library(galleon_keyboard STATIC
     src/CalibrationFlow.cpp
     src/Brightness.cpp
     src/GameKeys.cpp
+    src/KeysFx.cpp
     src/KeyboardLink.cpp
     src/KeyIdentity.cpp
     src/KeyMap.cpp

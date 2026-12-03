@@ -79,6 +79,7 @@ add_library(galleond_core STATIC
     LightingGlowTarget.h
     KeySignalsService.h KeySignalsService.cpp
     GameKeysLighting.h GameKeysLighting.cpp
+    KeysFxFile.h KeysFxFile.cpp
     KeySignalsLocal.h KeySignalsLocal.cpp
     SessionEnding.h SessionEnding.cpp
     LightingState.h LightingState.cpp
