@@ -33,6 +33,7 @@
 #include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
+#include <QQmlProperty>
 #include <QQmlPropertyMap>
 #include <QQuickWindow>
 #include <QPointer>
@@ -151,6 +152,16 @@ QList<QQuickItem *> namedItems(QObject *root, const QString &name)
     QList<QQuickItem *> found;
     if (auto *window = qobject_cast<QQuickWindow *>(root))
         collectNamed(window->contentItem(), name, found);
+    return found;
+}
+
+// The same, but only inside the drawing of the Keyboard tab: the Mode Jeu tab has a drawing of its own, with the same names for its caps.
+QList<QQuickItem *> namedItemsInKeyboardTab(QObject *root, const QString &name)
+{
+    QList<QQuickItem *> found;
+    const auto boards = namedItems(root, QStringLiteral("keyboardMap"));
+    if (!boards.isEmpty())
+        collectNamed(boards.constFirst(), name, found);
     return found;
 }
 
@@ -433,6 +444,64 @@ QtObject {
         languages.setPreference("en");
         QCOMPARE(status->property("text").toString(), message);
         QCOMPARE(widgets.value("captureStatus").toMap().value("message").toString(), message);
+    }
+    void gameTabChoosesTheKeysOfAGameAndSavesThemWithApply() {
+        const QTemporaryDir dir;
+        const auto file = dir.filePath("widgets.json");
+        galleond::HomeWidgets widgets(nullptr, file, true); // NOLINT(misc-const-correctness): QML calls its non-const methods
+        QQmlEngine engine;
+        QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/bosun/qml/GameModePage.qml")));
+        const std::unique_ptr<QObject> page(component.createWithInitialProperties({{"widgets", QVariant::fromValue(&widgets)}}));
+        QVERIFY2(page, qPrintable(component.errorString()));
+        QQuickWindow window;
+        auto *item = qobject_cast<QQuickItem *>(page.get());
+        QVERIFY(item);
+        item->setParentItem(window.contentItem());
+        item->setSize(QSizeF(900, 700));
+        window.resize(900, 700);
+        window.show();
+        auto *process = page->findChild<QObject *>("gameProfileProcess");
+        auto *fps = page->findChild<QObject *>("gameKeysFps");
+        auto *clear = page->findChild<QObject *>("gameKeysClear");
+        auto *apply = page->findChild<QObject *>("applyGameKeys");
+        auto *problem = page->findChild<QObject *>("gameKeysProblem");
+        QVERIFY(process && fps && clear && apply && problem);
+        // keys chosen but no game written: nothing can be saved, and the page says so
+        QVERIFY(QMetaObject::invokeMethod(fps, "clicked"));
+        QCOMPARE(page->property("draftKeys").toStringList(), (QStringList{"W", "A", "S", "D"}));
+        QVERIFY(problem->property("visible").toBool());
+        QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
+        QVERIFY(!widgets.gameKeysFor("cs2.exe"));
+        // a click on a cap of the drawing adds a key (the cap of the space bar), and a second click takes it away
+        const QVariantList caps = QQmlProperty(page->findChild<QObject *>("gameKeysMap"), "map").read().toMap().value("caps").toList();
+        int space = -1;
+        for (int i = 0; i < caps.size(); ++i)
+            if (caps.at(i).toMap().value("usage").toInt() == 44) // the space bar has no legend on the drawing
+                space = i;
+        QVERIFY(space >= 0);
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "clickCap", Q_ARG(QVariant, space)));
+        QCOMPARE(page->property("draftKeys").toStringList(), (QStringList{"W", "A", "S", "D", "Space"}));
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "clickCap", Q_ARG(QVariant, space)));
+        QCOMPARE(page->property("draftKeys").toStringList(), (QStringList{"W", "A", "S", "D"}));
+        // with a game written, Apply saves the keys and the colour of the draft
+        QVERIFY(QQmlProperty(process, "input.text").write("CS2.exe"));
+        QVERIFY(QQmlProperty(process, "input.text").read().toString() == QStringLiteral("CS2.exe"));
+        QVERIFY(QMetaObject::invokeMethod(fps, "clicked"));
+        QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
+        const auto saved = widgets.gameKeysFor("cs2.exe");
+        if (!saved) {
+            QFAIL("the keys of the game were not saved");
+            return;
+        }
+        QCOMPARE(saved->keys, (std::vector<std::string>{"W", "A", "S", "D"}));
+        // choosing the game again brings its keys back, and "No key" followed by Apply takes them away
+        QVERIFY(QQmlProperty(process, "input.text").write(""));
+        QCOMPARE(page->property("draftKeys").toStringList(), QStringList());
+        QVERIFY(QQmlProperty(process, "input.text").write("cs2.exe"));
+        QCOMPARE(page->property("draftKeys").toStringList(), (QStringList{"W", "A", "S", "D"}));
+        QVERIFY(QMetaObject::invokeMethod(clear, "clicked"));
+        QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
+        QVERIFY(!widgets.gameKeysFor("cs2.exe"));
     }
     void gameTabAppliesItsOwnFields() {
         const QTemporaryDir dir;
@@ -3090,7 +3159,7 @@ QtObject {
         // Seven sections in a row, equal, the first at the left end of the bar, the fourth in the middle, the seventh at the right end.
         QList<QQuickItem *> sections;
         for (int position = 1; position <= 7; ++position) {
-            const auto found = namedItems(root, QStringLiteral("stripSection%1").arg(position));
+            const auto found = namedItemsInKeyboardTab(root, QStringLiteral("stripSection%1").arg(position));
             QCOMPARE(found.size(), 1);
             sections << found.constFirst();
         }
@@ -3257,7 +3326,7 @@ QtObject {
         QVERIFY(board->opacity() < 0.6);
 
         // A key with no colour is out: dark grey, not white (as on the keyboard when the live lighting is switched on).
-        const auto noColour = namedItems(root, "cap0");
+        const auto noColour = namedItemsInKeyboardTab(root, "cap0");
         QCOMPARE(noColour.size(), 1);
         QVERIFY(noColour.constFirst()->property("light").value<QColor>().lightnessF() < 0.35);
 
@@ -3286,7 +3355,7 @@ QtObject {
             QCOMPARE(colours.value(lamp).toString(), QStringLiteral("#e53935"));
         QCOMPARE(colours.value(lamps.constFirst().toString()).toString(), QStringLiteral("#e53935"));
         // The live lighting is off: the colour is kept, but the drawing stays black and grey (and cannot be clicked).
-        const auto stillGrey = namedItems(root, "cap40");
+        const auto stillGrey = namedItemsInKeyboardTab(root, "cap40");
         QCOMPARE(stillGrey.size(), 1);
         QVERIFY(stillGrey.constFirst()->property("light").value<QColor>().lightnessF() < 0.35);
         QVERIFY(!board->isEnabled());

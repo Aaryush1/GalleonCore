@@ -3,7 +3,10 @@
 
 #include "GameKeysConfig.h"
 
+#include <galleon/keyboard/KeyIdentity.h>
+
 #include <QMetaType>
+#include <QObject>
 #include <QStringList>
 #include <QVariantList>
 
@@ -128,6 +131,48 @@ QVariantMap sanitizeGameProfiles(QVariantMap profiles)
         ++it;
     }
     return profiles;
+}
+
+GameKeyToggle toggledGameKey(const QStringList &keys, const QString &name)
+{
+    if (name.size() > MaxGameKeyNameChars)
+        return {keys, QObject::tr("This is not the name of a key.")};
+    const auto usage = galleon::keyboard::hidUsageFromKeyName(name.toStdString());
+    if (!usage)
+        return {keys, QObject::tr("This is not the name of a key.")};
+    const auto canonical = galleon::keyboard::keyName(*usage);
+    if (!canonical)
+        return {keys, QObject::tr("This is not the name of a key.")};
+    const QString own = QString::fromLatin1(*canonical);
+    const galleon::keyboard::HidUsage wanted = *usage;
+    QStringList result = keys;
+    for (qsizetype i = 0; i < result.size(); ++i) {
+        const auto other = galleon::keyboard::hidUsageFromKeyName(result.at(i).toStdString());
+        if (other && *other == wanted) {
+            result.removeAt(i);
+            return {result, {}};
+        }
+    }
+    if (result.size() >= galleon::keyboard::MaxGameKeys)
+        return {keys, QObject::tr("A game lights at most %1 keys.").arg(galleon::keyboard::MaxGameKeys)};
+    result.push_back(own);
+    return {result, {}};
+}
+
+QStringList fpsGameKeyNames()
+{
+    QStringList names;
+    for (const std::string &key : galleon::keyboard::fpsKeys())
+        names.push_back(QString::fromStdString(key));
+    return names;
+}
+
+QString gameKeyNameOfUsage(int usage)
+{
+    if (usage < 0 || usage > 0xFFFF)
+        return {};
+    const auto name = galleon::keyboard::keyName(static_cast<galleon::keyboard::HidUsage>(usage));
+    return name ? QString::fromLatin1(*name) : QString();
 }
 
 } // namespace galleond

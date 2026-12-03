@@ -132,6 +132,41 @@ private Q_SLOTS:
         QVERIFY(!clean.contains("text.exe")); // not a map: dropped
         QCOMPARE(clean.value("plain.exe").toMap().value("title").toString(), QStringLiteral("Plain"));
     }
+
+    void aClickAddsAKeyThatIsNotThereAndTakesAwayOneThatIs()
+    {
+        const auto added = toggledGameKey({"W"}, "a");
+        QCOMPARE(added.keys, (QStringList{"W", "A"})); // the name is kept in its own form
+        QVERIFY(added.problem.isEmpty());
+        const auto removed = toggledGameKey({"W", "A"}, "W");
+        QCOMPARE(removed.keys, (QStringList{"A"}));
+        QVERIFY(toggledGameKey({"W"}, "w").keys.isEmpty()); // the capitals do not matter
+    }
+
+    void aClickOnAnUnknownNameOrAFullListChangesNothingAndSaysWhy()
+    {
+        const QStringList some{"W", "A"};
+        const auto unknown = toggledGameKey(some, "NoSuchKey");
+        QCOMPARE(unknown.keys, some);
+        QVERIFY(!unknown.problem.isEmpty());
+        QVERIFY(!toggledGameKey(some, QString(40, 'x')).problem.isEmpty());
+        QStringList full;
+        for (const char *name : {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"})
+            full.push_back(name);
+        const auto tooMany = toggledGameKey(full, "Q");
+        QCOMPARE(tooMany.keys, full);
+        QVERIFY(!tooMany.problem.isEmpty());
+        QCOMPARE(toggledGameKey(full, "P").keys.size(), 15); // a full list can still lose one
+    }
+
+    void theFpsPresetAndTheNameOfACapComeFromTheTables()
+    {
+        QCOMPARE(fpsGameKeyNames(), (QStringList{"W", "A", "S", "D"}));
+        QCOMPARE(gameKeyNameOfUsage(0x1A), QStringLiteral("W")); // HID usage of the physical W
+        QVERIFY(gameKeyNameOfUsage(-1).isEmpty());
+        QVERIFY(gameKeyNameOfUsage(0x10000).isEmpty());
+        QVERIFY(gameKeyNameOfUsage(0xFE00).isEmpty());
+    }
 };
 
 QTEST_APPLESS_MAIN(TestGameKeysConfig)

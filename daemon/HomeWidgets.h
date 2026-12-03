@@ -90,6 +90,11 @@ public:
     Q_INVOKABLE bool setGameProfile(const QString &process, const QString &title, const QString &image);
     // The keys the game mode lights for this game and their colour (#rrggbb; empty: the default). An empty list takes them away. Checked by
     // galleon::keyboard::check; a list that is not valid changes nothing and says why.
+    // For the "Mode Jeu" tab (pure, GameKeysConfig.h): the list after a click on a key of the drawing ({"keys", "problem"}), the FPS preset, and the name of the
+    // key of a cap of the drawing (from its HID usage; "" when it has none).
+    Q_INVOKABLE [[nodiscard]] QVariantMap toggleGameKey(const QStringList &keys, const QString &name) const;
+    Q_INVOKABLE [[nodiscard]] QStringList fpsGameKeys() const;
+    Q_INVOKABLE [[nodiscard]] QString gameKeyNameOfUsage(int usage) const;
     Q_INVOKABLE bool setGameKeys(const QString &process, const QStringList &keys, const QString &colour);
     // The keys of a game as they are saved, or nothing. For galleond only: the settings are never given to another program.
     [[nodiscard]] std::optional<galleon::keyboard::GameKeys> gameKeysFor(const QString &process) const;

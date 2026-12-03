@@ -6,6 +6,7 @@
 #include <galleon/keyboard/GameKeys.h>
 
 #include <QString>
+#include <QStringList>
 #include <QVariantMap>
 
 #include <optional>
@@ -41,5 +42,19 @@ inline constexpr int MaxGameKeyNameChars = 32;
 // The profiles of a file as they may be used: an entry that is not a map is dropped, and a profile whose `keys` or `colour` is not valid loses both
 // (a `colour` with no usable `keys` is nothing). Titles and images are left as they are. Pure.
 [[nodiscard]] QVariantMap sanitizeGameProfiles(QVariantMap profiles);
+
+// What a click on a key of the drawing does to the list of keys of a game: the key is taken away when it is in the list, else added at the end. The names
+// are those of KeyIdentity.h and the list keeps them in their own form. `problem` says why nothing changed (not a key, or the list already holds
+// MaxGameKeys), else it is empty. Pure.
+struct GameKeyToggle
+{
+    QStringList keys;
+    QString problem;
+};
+[[nodiscard]] GameKeyToggle toggledGameKey(const QStringList &keys, const QString &name);
+
+// The "FPS" preset (the physical W, A, S and D) as names; and the name of the key of a HID usage ("" when it has none), for the click on the drawing.
+[[nodiscard]] QStringList fpsGameKeyNames();
+[[nodiscard]] QString gameKeyNameOfUsage(int usage);
 
 } // namespace galleond
