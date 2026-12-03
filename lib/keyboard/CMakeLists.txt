@@ -58,6 +58,7 @@ add_library(galleon_keyboard STATIC
     src/LiveYield.cpp
     src/MatrixRain.cpp
     src/ReactiveGlow.cpp
+    src/Ripple.cpp
     src/SkyEffects.cpp
     src/SkyPalette.cpp
     src/SunTimes.cpp

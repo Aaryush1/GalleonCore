@@ -102,6 +102,11 @@ How they are counted:
 
 ## First reactive effect: the ripple (idea of the owner, 3 December 2026)
 
+**State (4 December 2026): the pure engine is done** (`lib/keyboard/Ripple.{h,cpp}`: `RippleSettings`, `rippleShare`, `RippleBoard`, tested by
+`test_ripple`); it is **not wired** to the press source or to Bosun yet. It gives each LED a share of the wave and the drawing over the frame is the
+glow's own `withGlow`. Defaults: 300 mm/s, a ring of 40 mm (about two keys), 1.2 seconds; at most 8 waves at once; a width that is at least a tenth of
+the speed so that the ring cannot jump over a LED between two images at about 20 images a second.
+
 Dark blue keys; when a key is pressed, a wave of lighter blue leaves that key and spreads over the neighbouring keys, fading as it goes, like a
 stone in a pond.
 
