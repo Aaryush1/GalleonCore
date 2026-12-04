@@ -931,5 +931,12 @@
   "Save": "Speichern",
   "Save as a copy": "Als Kopie speichern",
   "The keyboard effect was saved.": "Der Tastatureffekt wurde gespeichert.",
-  "The keyboard effect was saved as a copy.": "Der Tastatureffekt wurde als Kopie gespeichert."
+  "The keyboard effect was saved as a copy.": "Der Tastatureffekt wurde als Kopie gespeichert.",
+  "Corsair mode (Legacy)": "Corsair-Modus (Legacy)",
+  "Web Hub and the brightness kept by the keyboard": "Web Hub und die im Tastatur gespeicherte Helligkeit",
+  "GalleonCore mode": "GalleonCore-Modus",
+  "Live lighting, colours, glow and ripple": "Direktbeleuchtung, Farben, Leuchten und Welle",
+  "Custom effects": "Eigene Effekte",
+  "Effects from .keys-fx files": "Effekte aus .keys-fx-Dateien",
+  "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.": "Ein Effekt wird nur angezeigt, solange die Direktbeleuchtung an ist. Schalten Sie sie im GalleonCore-Modus ein."
 }
