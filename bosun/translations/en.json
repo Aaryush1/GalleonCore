@@ -938,5 +938,8 @@
   "Live lighting, colours, glow and ripple": "Live lighting, colours, glow and ripple",
   "Custom effects": "Custom effects",
   "Effects from .keys-fx files": "Effects from .keys-fx files",
-  "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.": "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode."
+  "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.": "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.",
+  "Colour %1 of %2": "Colour %1 of %2",
+  "Colour %1 at %2 s": "Colour %1 at %2 s",
+  "0 s": "0 s"
 }

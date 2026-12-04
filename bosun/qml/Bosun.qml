@@ -535,7 +535,7 @@ Window {
             Column {
                 id: keyboardColumn
                 y: 6
-                width: Math.min(keyboardScroll.width, 1500)
+                width: Math.min(keyboardScroll.width, 2600)
                 spacing: 12
 
                 Text {
@@ -615,21 +615,25 @@ Window {
                 Column {
                     id: modePages
                     objectName: "modePages"
-                    // Two columns of sections on a wide window, one on a narrow one; the order of reading is the same (a section, then the next).
-                    readonly property bool wide: keyboardColumn.width - modeBar.width - 12 >= 1040
-                    readonly property real sectionWidth: wide ? (width - 24) / 2 : width
-                    width: wide ? keyboardColumn.width - modeBar.width - 12 : Math.min(760, keyboardColumn.width - modeBar.width - 12)
+                    // One column of sections on a narrow window, two on a wide one, three on a very wide one; the order of reading is the same (a section, then the next).
+                    readonly property real avail: keyboardColumn.width - modeBar.width - 12
+                    readonly property int columns: avail >= 1500 ? 3 : (avail >= 1040 ? 2 : 1)
+                    readonly property real sectionWidth: columns === 1 ? width : (width - 24 * (columns - 1)) / columns
+                    // The Legacy mode keeps its two columns, however wide the window is.
+                    readonly property real legacyWidth: Math.min(width, 1280)
+                    readonly property real legacySectionWidth: columns === 1 ? legacyWidth : (legacyWidth - 24) / 2
+                    width: columns === 1 ? Math.min(760, avail) : avail
                     spacing: 12
                 Column {
                     objectName: "brightnessView"
-                    width: parent.width
+                    width: modePages.legacyWidth
                     spacing: 12
                     visible: win.keyboardView === "brightness"
                 Flow {
                     width: parent.width
                     spacing: 24
                 Column {
-                    width: modePages.sectionWidth
+                    width: modePages.legacySectionWidth
                     spacing: 12
                 Text {
                     color: "white"
@@ -708,7 +712,7 @@ Window {
                 }
                 }
                 Column {
-                    width: modePages.sectionWidth
+                    width: modePages.legacySectionWidth
                     spacing: 12
                 Text {
                     width: parent.width
@@ -726,7 +730,7 @@ Window {
                 }
                 }
                 Column {
-                    width: modePages.sectionWidth
+                    width: modePages.legacySectionWidth
                     spacing: 12
                 Text {
                     color: "white"
@@ -1090,10 +1094,14 @@ Window {
                         text: qsTr("A place is personal data. The one typed here stays in the appearance file on this computer, is only used to compute the sunrise and the sunset, and is never sent anywhere. The place of the weather widget is read only while this is on, and it comes first.")
                     }
                 }
+                }
+                Column {
+                    width: modePages.sectionWidth
+                    spacing: 12
                 KeyboardMap {
                     id: keyboardMap
                     objectName: "keyboardMap"
-                    width: Math.min(parent.width, 740)
+                    width: Math.min(parent.width, 1000)
                     opacity: win.keysShowTheDrawing ? 1 : 0.4 // greyed: what the keyboard shows now is not this
                     colors: win.keysShowTheDrawing ? win.lampColors : ({}) // black and grey while the keys do not show it
                     enabled: win.keysShowTheDrawing // and not to be edited blind
@@ -1173,6 +1181,10 @@ Window {
                     led: win.ledOfCap(win.selectedCap)
                     onAnswered: (error, done) => win.answered(error, done)
                 }
+                }
+                Column {
+                    width: modePages.sectionWidth
+                    spacing: 12
                 Text {
                     color: "#c9ced6"
                     font.pixelSize: 13
@@ -1393,7 +1405,7 @@ Window {
                 }
                 Column {
                     objectName: "effectsView"
-                    width: modePages.sectionWidth
+                    width: parent.width
                     spacing: 12
                     visible: win.keyboardView === "effects"
                     Text {
@@ -1410,6 +1422,8 @@ Window {
                     visible: win.keysFx !== null
                     store: win.keysFx
                     editor: win.keysFxEditor
+                    columns: modePages.columns
+                    columnWidth: modePages.sectionWidth
                     onAnswered: (error, done) => win.answered(error, done)
                 }
                 }
