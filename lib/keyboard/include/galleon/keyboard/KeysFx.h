@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -94,5 +95,24 @@ struct KeysFxCheck
 // in each channel from a keyframe to the next one (the last one fades towards the first when the effect loops); a step holds the colour until the next
 // keyframe. A time that is negative or not a number counts as 0. An effect that does not pass check() gives black. Pure.
 [[nodiscard]] Rgb keysFxColourAt(const KeysFx &effect, double seconds);
+
+// What the effect makes of the shown appearance at `colour` (the one keysFxColourAt gave): the same appearance with its base replaced by that one colour.
+// The retouches and the level stay, so the effect is a moving BASE and nothing else. Pure.
+[[nodiscard]] Appearance withKeysFxColour(const Appearance &shown, Rgb colour);
+
+// One layer of reaction drawn when a key goes down: a glow (the key itself lights and fades) when `ripple` is empty, or a ripple with these settings.
+struct KeysFxLayer
+{
+    Rgb colour;
+    std::optional<RippleSettings> ripple;
+
+    friend bool operator==(const KeysFxLayer &, const KeysFxLayer &) = default;
+};
+
+// The layers an effect asks for, in the order of the file (a later one is drawn over an earlier one): the FIRST glow and the FIRST ripple of the
+// instructions, at most two. Further instructions of the same kind pass check() and are ignored, which keeps the work and the memory of the glow bounded
+// whatever the file says. Empty for an effect with no instruction: the person's own style stays. This only CHOOSES styles: whether a key press is
+// observed at all stays the person's choice in Bosun (AGENTS.md, rule 5); an effect never switches the detection on. Pure.
+[[nodiscard]] std::vector<KeysFxLayer> keysFxLayers(const KeysFx &effect);
 
 } // namespace galleon::keyboard

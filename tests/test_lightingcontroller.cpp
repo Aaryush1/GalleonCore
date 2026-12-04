@@ -9,6 +9,8 @@
 #include "AppearanceFile.h"
 #include "BrightnessCurve.h"
 #include "LightingAppearanceApplier.h"
+#include "KeysFxApplier.h"
+#include "KeysFxFile.h"
 #include "KeySignalsAccess.h"
 #include "KeyGlowDriver.h"
 #include "LightingGlowTarget.h"
@@ -502,6 +504,108 @@ private Q_SLOTS:
         QCOMPARE(ledColour(rig.frame(), glowLed() + 1), pictureColour()); // only that key
         rig.advance(3000); // past the fade of 1.5 s
         QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == pictureColour()), 3000);
+    }
+
+    // ---- a `*.keys-fx` effect: the base moves with time; its glow style replaces the person's, and never switches the glow on ----
+
+    static galleon::keyboard::KeysFx twoStepEffect()
+    {
+        galleon::keyboard::KeysFx effect;
+        effect.name = "two steps";
+        effect.duration = 10.0;
+        effect.keyframes = {{0.0, {0, 0, 100}, galleon::keyboard::KeysFxBlend::Step}, {5.0, {0, 0, 200}, galleon::keyboard::KeysFxBlend::Step}};
+        return effect;
+    }
+    static galleon::keyboard::KeysFx redGlowEffect()
+    {
+        galleon::keyboard::KeysFx effect = twoStepEffect();
+        galleon::keyboard::KeysFxInstruction glow;
+        glow.reaction = galleon::keyboard::KeysFxReaction::Glow;
+        glow.colour = {255, 0, 0};
+        effect.instructions.push_back(glow);
+        return effect;
+    }
+
+    void anEffectMovesTheBaseWithTimeAndTheAppearanceComesBackWhenItIsTakenAway()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        QVERIFY(rig.controller->setKeysFx(twoStepEffect()));
+        rig.hold();
+        rig.advance(300);
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{0, 0, 100}), 3000);
+        rig.advance(5000);
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{0, 0, 200}), 3000);
+        QVERIFY(rig.controller->setKeysFx(std::nullopt));
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == pictureColour()), 3000);
+    }
+
+    void anEffectThatDoesNotPassTheChecksIsRefusedAndNothingChanges()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setKeysFx(twoStepEffect()));
+        galleon::keyboard::KeysFx bad = twoStepEffect();
+        bad.keyframes.clear();
+        QVERIFY(!rig.controller->setKeysFx(bad));
+        const auto &kept = rig.controller->keysFx();
+        if (!kept) {
+            QFAIL("the effect that was set before was lost");
+            return;
+        }
+        QCOMPARE(kept->name, std::string("two steps"));
+    }
+
+    void theGlowOfAnEffectHasItsColourInPlaceOfThePersonsAndTheirColourComesBack()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        QVERIFY(rig.controller->setKeysFx(redGlowEffect()));
+        rig.controller->setKeyGlow(true);
+        rig.hold();
+        rig.advance(300);
+        rig.controller->touchKeyGlow(glowLed());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == std::vector<std::uint8_t>{255, 0, 0}), 3000);
+        rig.advance(3000);
+        QVERIFY(rig.controller->setKeysFx(std::nullopt));
+        rig.controller->touchKeyGlow(glowLed());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == glowCyan()), 3000);
+    }
+
+    void aGlowAndARippleOfAnEffectPlayTogetherTheKeyGlowsAndTheRingSpreads()
+    {
+        galleon::keyboard::KeysFx effect = redGlowEffect();
+        galleon::keyboard::KeysFxInstruction ripple;
+        ripple.reaction = galleon::keyboard::KeysFxReaction::Ripple;
+        ripple.colour = {0, 255, 0};
+        effect.instructions.insert(effect.instructions.begin(), ripple); // the ring first, the glow drawn over it
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.controller->setPositions(rippleLeds());
+        QVERIFY(rig.controller->setKeysFx(effect));
+        rig.controller->setKeyGlow(true);
+        rig.hold();
+        rig.advance(300);
+        rig.controller->touchKeyGlow(glowLed());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == std::vector<std::uint8_t>{255, 0, 0}), 3000); // the glow, over the ring
+        rig.advance(333);
+        const std::vector<std::uint8_t> base{0, 0, 100}; // what the effect shows under the reactions
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 60) != base), 3000);                                         // the ring has reached the neighbour
+        const auto neighbour = ledColour(rig.frame(), 60);
+        QVERIFY(neighbour[1] > neighbour[0]);                                                                         // and it is green, not the red of the glow
+    }
+
+    void anEffectWithAReactionNeverSwitchesTheKeyDetectionOn()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        QVERIFY(rig.controller->setKeysFx(redGlowEffect()));
+        QVERIFY(!rig.controller->keyGlow()); // the person did not choose it
+        rig.hold();
+        rig.advance(300);
+        rig.controller->touchKeyGlow(glowLed());
+        rig.advance(100);
+        QVERIFY(!rig.controller->keyGlow());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) != std::vector<std::uint8_t>{255, 0, 0}), 3000);
     }
 
     // ---- the ripple: the same key presses, but a ring spreads from the key over the keys around it ----
@@ -1648,6 +1752,81 @@ private Q_SLOTS:
         rig.hold();
         QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 58) == std::vector<std::uint8_t>{10, 20, 30}), 3000);
         QCOMPARE(ledColour(rig.frame(), 4), (std::vector<std::uint8_t>{255, 255, 255}));
+    }
+
+    // ---- the file of the effect (keys-fx/active.keys-fx), applied by KeysFxApplier
+
+    static void writeEffectFile(const QString &path, const galleon::keyboard::KeysFx &effect)
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write(encodeKeysFx(effect));
+    }
+
+    void aGoodEffectFileIsPlayedWhenTheLightingIsSwitchedOnAndNeverSwitchesItOn()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("active.keys-fx");
+        writeEffectFile(path, twoStepEffect());
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        const KeysFxApplier applier(*rig.controller, path);
+        QVERIFY(!rig.controller->active());
+        QVERIFY(!rig.controller->keysFx().has_value()); // not read while off
+        rig.hold();
+        QVERIFY(rig.controller->keysFx().has_value());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{0, 0, 100}), 3000);
+        QVERIFY(!rig.controller->keyGlow()); // the effect does not choose to watch the keys
+    }
+
+    void noEffectFileOrARefusedOneIsNoEffectWhenSwitchedOnAndTheOldEffectIsNotKept()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("active.keys-fx");
+        Rig rig;
+        QVERIFY(rig.controller->setKeysFx(twoStepEffect())); // the one of an earlier time
+        const KeysFxApplier applier(*rig.controller, path);
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the keys effect file is not used:")));
+        QFile bad(path);
+        QVERIFY(bad.open(QIODevice::WriteOnly));
+        bad.write("{ not an effect");
+        bad.close();
+        rig.hold();
+        QVERIFY(!rig.controller->keysFx().has_value());
+    }
+
+    void anEffectFileThatBecomesRefusedKeepsTheEffectAndADeletedOneTakesItAway()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("active.keys-fx");
+        writeEffectFile(path, twoStepEffect());
+        Rig rig;
+        KeysFxApplier applier(*rig.controller, path);
+        rig.hold();
+        QVERIFY(rig.controller->keysFx().has_value());
+        QFile bad(path);
+        QVERIFY(bad.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        bad.write("{ half written");
+        bad.close();
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the keys effect file is not used:")));
+        applier.onFileMaybeChanged();
+        QVERIFY(rig.controller->keysFx().has_value()); // a damaged file does not change what the keys show
+        QVERIFY(QFile::remove(path));
+        applier.onFileMaybeChanged();
+        QVERIFY(!rig.controller->keysFx().has_value());
+    }
+
+    void theJournalNamesTheEffectAndNothingAboutKeys()
+    {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("active.keys-fx");
+        writeEffectFile(path, redGlowEffect());
+        Rig rig;
+        const KeysFxApplier applier(*rig.controller, path);
+        QTest::ignoreMessage(QtInfoMsg, QRegularExpression(QStringLiteral(
+            "^galleond: lighting: the keys effect file was read: \"two steps\", 2 keyframes, 1 instructions \\((applied|refused)\\)$")));
+        rig.controller->Enable(true);
+        QTRY_VERIFY_WITH_TIMEOUT(rig.controller->active(), 3000);
     }
 
     void theJournalNamesTheSkyAndNeverWritesItsPlace()

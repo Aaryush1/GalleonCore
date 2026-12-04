@@ -196,6 +196,7 @@ bool LightingController::setMatrixRain(bool on)
     if (m_worker) {
         const galleon::keyboard::Appearance shown = shownAppearance(); // the rain, or the appearance again
         QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), shown] { worker->setAppearance(shown); }, Qt::QueuedConnection);
+        handEffectToWorker(); // after the appearance: the effect is played again over it when the rain stops
     }
     return true;
 }
@@ -306,8 +307,7 @@ void LightingController::setKeyGlowColour(galleon::keyboard::Rgb colour)
     if (colour == m_glowColour)
         return;
     m_glowColour = colour;
-    if (m_worker)
-        QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), colour] { worker->setGlowColour(colour); }, Qt::QueuedConnection);
+    handGlowStyleToWorker();
 }
 
 void LightingController::setKeyGlowRipple(std::optional<galleon::keyboard::RippleSettings> settings)
@@ -317,8 +317,47 @@ void LightingController::setKeyGlowRipple(std::optional<galleon::keyboard::Rippl
     if (settings == m_rippleSettings)
         return;
     m_rippleSettings = settings;
-    if (m_worker)
-        QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), settings] { worker->setRipple(settings); }, Qt::QueuedConnection);
+    handGlowStyleToWorker();
+}
+
+std::vector<galleon::keyboard::KeysFxLayer> LightingController::glowLayers() const
+{
+    if (m_keysFx) {
+        auto layers = galleon::keyboard::keysFxLayers(*m_keysFx);
+        if (!layers.empty())
+            return layers;
+    }
+    return {galleon::keyboard::KeysFxLayer{m_glowColour, m_rippleSettings}};
+}
+
+void LightingController::handGlowStyleToWorker()
+{
+    if (!m_worker)
+        return;
+    auto layers = glowLayers();
+    QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), layers = std::move(layers)]() mutable { worker->setGlowLayers(std::move(layers)); },
+                              Qt::QueuedConnection);
+}
+
+void LightingController::handEffectToWorker()
+{
+    if (!m_worker)
+        return;
+    // The hidden rain is what the keys show while it runs: the effect waits for it.
+    const std::optional<galleon::keyboard::KeysFx> effect = m_matrix ? std::nullopt : m_keysFx;
+    QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), effect] { worker->setEffect(effect); }, Qt::QueuedConnection);
+}
+
+bool LightingController::setKeysFx(std::optional<galleon::keyboard::KeysFx> effect)
+{
+    if (effect && galleon::keyboard::check(*effect).error != galleon::keyboard::KeysFxError::Ok)
+        return false;
+    if (effect == m_keysFx)
+        return true;
+    m_keysFx = std::move(effect);
+    handEffectToWorker();
+    handGlowStyleToWorker();
+    return true;
 }
 
 void LightingController::touchKeyGlow(std::uint16_t led)
@@ -345,8 +384,9 @@ void LightingController::startWorker()
     m_worker = std::make_unique<LightingWorker>(m_opener, m_clock, shownAppearance(), m_night ? std::nullopt : m_tool, m_positions, m_dayHours, m_skyDay);
     m_worker->setSignals(m_signals); // before it moves: nobody else touches it yet
     m_worker->setGlow(m_glowOn);
-    m_worker->setGlowColour(m_glowColour);
-    m_worker->setRipple(m_rippleSettings);
+    m_worker->setGlowLayers(glowLayers());
+    if (m_keysFx && !m_matrix)
+        m_worker->setEffect(m_keysFx);
     m_worker->moveToThread(&m_thread);
     connect(m_worker.get(), &LightingWorker::reported, this, &LightingController::onWorkerState);
     m_thread.start();
