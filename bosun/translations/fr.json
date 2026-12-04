@@ -920,8 +920,6 @@
   "Plays once": "Joué une fois",
   "%1 s": "%1 s",
   "Colours over time": "Couleurs au fil du temps",
-  "Fades in": "En fondu",
-  "Jumps to it": "Saute dessus",
   "Add a colour": "Ajouter une couleur",
   "Under the keys you press": "Sous les touches que vous pressez",
   "Speed": "Vitesse",
@@ -941,5 +939,9 @@
   "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.": "Un effet ne s’affiche que lorsque l’éclairage direct est allumé. Allumez-le dans le mode GalleonCore.",
   "Colour %1 of %2": "Couleur %1 sur %2",
   "Colour %1 at %2 s": "Couleur %1 à %2 s",
-  "0 s": "0 s"
+  "0 s": "0 s",
+  "Fades to the next": "Fond vers la suivante",
+  "Jumps to the next": "Saute à la suivante",
+  "The drawing plays the colours of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.": "Le dessin joue les couleurs de l’effet. La lueur et l’onde s’affichent sur le clavier lui-même, sous les touches que vous pressez.",
+  "The keyboard in the colour of the effect at this moment": "Le clavier dans la couleur de l’effet à cet instant"
 }

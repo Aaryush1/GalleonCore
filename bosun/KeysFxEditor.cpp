@@ -191,6 +191,11 @@ QString KeysFxEditor::setRipple(bool on, const QString &colour, int speed, int w
     return edit([=, &colour](auto &effect) { return galleond::setKeysFxRipple(effect, on, colour, speed, width, duration); });
 }
 
+QString KeysFxEditor::colourAt(double seconds) const
+{
+    return galleond::gameColourText(galleon::keyboard::keysFxColourAt(m_effect, seconds));
+}
+
 QString KeysFxEditor::save()
 {
     if (!m_editing)

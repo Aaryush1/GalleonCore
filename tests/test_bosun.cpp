@@ -3020,6 +3020,11 @@ QtObject {
         QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxEditorForm"), 3000);
         QVERIFY(editor.editing());
         QVERIFY(shown("keysFxColours") && shown("keysFxTimeline"));
+        // the preview: the drawing plays the colours of the draft (Ocean: #000040 at the start, half way to #0030a0 at 2.5 s), and the timeline shows where it is
+        QCOMPARE(editor.colourAt(0), QStringLiteral("#000040"));
+        QCOMPARE(editor.colourAt(2.5), QStringLiteral("#001870"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxPreview") && shown("keysFxPlayhead"), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(namedItems(root, QStringLiteral("keysFxPreview")).constFirst()->property("colour").toString() != QStringLiteral("#000000"), 3000);
         QVERIFY(!shown("keysFxEditSave") || !editor.dirty()); // nothing changed yet
         {
             const auto xOf = [root](const char *name) { return namedItems(root, QString::fromLatin1(name)).constFirst()->mapToScene(QPointF(0, 0)).x(); };

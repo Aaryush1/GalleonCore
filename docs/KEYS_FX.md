@@ -95,8 +95,8 @@ beyond a fixed subset; personal metadata (paths, the author's name from an edito
 | What | Limit | Counted how |
 | --- | --- | --- |
 | Size of the file | 256 KiB | everything in it, **all the SVG textures included** |
-| Size of one SVG texture | 128 KiB | each texture |
-| Number of SVG textures | 8 (proposed) | the textures of the whole file |
+| Size of the SVG textures | 128 KiB in total | all the textures together, inside the 256 KiB of the file (decided by the owner, 4 December 2026) |
+| Number of SVG textures | 4 (decided by the owner, 4 December 2026) | the textures of the whole file |
 | Keyframes | 64 | **in total for the file**, not per track |
 | Duration | 60 seconds | the longest timeline |
 | Instructions | 32 | **in total for the file** (the rules, like "on a key press, ...") |
@@ -198,3 +198,13 @@ would break a rule is refused with the reason and leaves the draft as it was, so
   Both write the file atomically, under a safe name only, and never `active.keys-fx` directly.
 
 Nothing here reads a key press, and editing never switches the detection on: the glow still depends only on "Keys glow under your fingers".
+
+## The preview of an effect in Bosun (slice 3b-2, 4 December 2026)
+
+While an effect is open in the editor, the strip of its colours has a thin line that moves along it and the keyboard drawing next to it shows the colour the
+draft has at that moment (`KeysFxEditor.colourAt`, which is `keysFxColourAt`: the same function galleond plays). It restarts from the beginning each time an
+effect is opened, repeats when the effect repeats, and holds the last colour when it does not. It is the BASE of the effect only: the glow and the ripple
+show on the keyboard under the keys pressed, and the preview never simulates key presses. Nothing is read from the keyboard.
+
+The "fade" of a colour is how it goes to the NEXT one (the last one goes towards the first when the effect repeats), as `keysFxColourAt` plays it; the
+editor says "Fades to the next" and "Jumps to the next", and the strip is drawn the same way.
