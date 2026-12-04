@@ -11,6 +11,10 @@ Column {
 
     // KeysFxStore: effects, activeName, presetNames, use / stop / remove / addPreset / refresh.
     property var store: null
+    // KeysFxEditor: the effect being edited (null in a test without it).
+    property var editor: null
+    // The file whose "Uninstall" was clicked once: the second click removes it.
+    property string confirming: ""
     // The answer of a request: the error ("" when done) and the message to show when it was done.
     signal answered(string error, string done)
 
@@ -77,10 +81,30 @@ Column {
                     onClicked: panel.answered(panel.store.stop(), qsTr("No keyboard effect is in use any more."))
                 }
                 Pill {
-                    objectName: "keysFxRemove"
+                    objectName: "keysFxEdit"
+                    visible: row.modelData.usable && panel.editor !== null
+                    text: qsTr("Edit")
+                    onClicked: {
+                        const why = panel.editor.open(row.modelData.file)
+                        if (why !== "")
+                            panel.answered(why, "")
+                    }
+                }
+                Pill {
+                    objectName: "keysFxUninstall"
                     danger: true
-                    text: qsTr("Remove")
-                    onClicked: panel.answered(panel.store.remove(row.modelData.file), qsTr("The keyboard effect %1 was removed from the list.").arg(row.modelData.name))
+                    selected: panel.confirming === row.modelData.file
+                    text: panel.confirming === row.modelData.file ? qsTr("Click again to uninstall") : qsTr("Uninstall")
+                    onClicked: {
+                        if (panel.confirming !== row.modelData.file) {
+                            panel.confirming = row.modelData.file
+                            return
+                        }
+                        panel.confirming = ""
+                        if (panel.editor !== null && panel.editor.editing)
+                            panel.editor.close()
+                        panel.answered(panel.store.remove(row.modelData.file), qsTr("The keyboard effect %1 was uninstalled.").arg(row.modelData.name))
+                    }
                 }
                 Text {
                     objectName: "keysFxWhy"
@@ -92,6 +116,17 @@ Column {
                 }
             }
         }
+    }
+    KeysFxEditorForm {
+        objectName: "keysFxEditorForm"
+        visible: panel.editor !== null && panel.editor.editing
+        editor: panel.editor
+        onAnswered: (error, done) => panel.answered(error, done)
+    }
+    Connections {
+        target: panel.editor
+        ignoreUnknownSignals: true
+        function onSaved() { panel.store.refresh() }
     }
     Text {
         objectName: "keysFxEmpty"

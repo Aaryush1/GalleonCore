@@ -51,6 +51,12 @@ struct KeysFxEntry
 // Removes the file of an effect (never active.keys-fx: stopKeysFx does that). "" when done, else why not.
 [[nodiscard]] QString removeKeysFx(const QString &folder, const QString &file);
 
+// The effect of a file of the folder, read in full by the strict reader. "" when done, else why not (a name that is not a safe one, a file that cannot be read, a refusal of the reader).
+[[nodiscard]] QString loadKeysFx(const QString &folder, const QString &file, galleon::keyboard::KeysFx *effect);
+// Writes an edited effect over the file of an effect that is already in the folder (never creates one, never active.keys-fx): checked in full, then written atomically.
+// "" when done, else why not (nothing is written then).
+[[nodiscard]] QString replaceKeysFx(const QString &folder, const QString &file, const galleon::keyboard::KeysFx &effect);
+
 // The effects that come with the program, to start from: a few names, each a valid effect (a test checks it).
 [[nodiscard]] std::vector<galleon::keyboard::KeysFx> keysFxPresets();
 
