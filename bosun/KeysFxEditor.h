@@ -67,6 +67,8 @@ public:
     Q_INVOKABLE [[nodiscard]] QString setGlow(bool on, const QString &colour);
     Q_INVOKABLE [[nodiscard]] QString setRipple(bool on, const QString &colour, int speed, int width, double duration);
     // Writes the draft over the file it was opened from, or as a new file of the list under its name. After a good save the draft is clean and still open.
+    // The base colour of the draft `seconds` after it started (what galleond would show), as "#rrggbb": for the preview. Reads the draft only.
+    Q_INVOKABLE [[nodiscard]] QString colourAt(double seconds) const;
     Q_INVOKABLE [[nodiscard]] QString save();
     Q_INVOKABLE [[nodiscard]] QString saveAsCopy();
 

@@ -21,6 +21,19 @@ Column {
 
     spacing: 10
 
+    // The preview plays the effect from its start whenever it is on screen: the seconds since it started, and the colour the draft has then.
+    property real clock: 0
+    readonly property bool previewing: colours.visible && colours.editor !== null && colours.editor.editing
+    property real startedAt: 0
+    onPreviewingChanged: if (colours.previewing) { colours.startedAt = Date.now(); colours.clock = 0 }
+    Timer {
+        objectName: "keysFxPreviewClock"
+        interval: 125 // the step of the effects
+        repeat: true
+        running: colours.previewing
+        onTriggered: colours.clock = (Date.now() - colours.startedAt) / 1000
+    }
+
     Text {
         color: "white"
         font.pixelSize: 15
@@ -32,8 +45,22 @@ Column {
         width: parent.width
         keyframes: colours.frames
         duration: colours.editor !== null ? colours.editor.duration : 1
+        loop: colours.editor !== null && colours.editor.loop
+        playhead: colours.previewing ? (colours.editor.loop ? colours.clock % colours.editor.duration : Math.min(colours.clock, colours.editor.duration)) : -1
         selected: colours.shown
         onChosen: index => colours.current = index
+    }
+    KeysFxPreview {
+        objectName: "keysFxPreview"
+        width: Math.min(parent.width, 760)
+        colour: colours.previewing ? colours.editor.colourAt(colours.clock) : "#000000"
+    }
+    Text {
+        width: parent.width
+        wrapMode: Text.Wrap
+        color: "#9aa0a6"
+        font.pixelSize: 12
+        text: qsTr("The drawing plays the colours of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.")
     }
     Text {
         objectName: "keysFxKeyframe"
@@ -59,7 +86,7 @@ Column {
         Pill {
             objectName: "keysFxKeyframeFade"
             selected: colours.frame !== null && colours.frame.fade
-            text: selected ? qsTr("Fades in") : qsTr("Jumps to it")
+            text: selected ? qsTr("Fades to the next") : qsTr("Jumps to the next")
             onClicked: colours.answered(colours.editor.setKeyframeFade(colours.shown, !colours.frame.fade), "")
         }
         Pill {

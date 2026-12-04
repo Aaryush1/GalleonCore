@@ -920,8 +920,6 @@
   "Plays once": "Plays once",
   "%1 s": "%1 s",
   "Colours over time": "Colours over time",
-  "Fades in": "Fades in",
-  "Jumps to it": "Jumps to it",
   "Add a colour": "Add a colour",
   "Under the keys you press": "Under the keys you press",
   "Speed": "Speed",
@@ -941,5 +939,9 @@
   "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.": "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.",
   "Colour %1 of %2": "Colour %1 of %2",
   "Colour %1 at %2 s": "Colour %1 at %2 s",
-  "0 s": "0 s"
+  "0 s": "0 s",
+  "Fades to the next": "Fades to the next",
+  "Jumps to the next": "Jumps to the next",
+  "The drawing plays the colours of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.": "The drawing plays the colours of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.",
+  "The keyboard in the colour of the effect at this moment": "The keyboard in the colour of the effect at this moment"
 }

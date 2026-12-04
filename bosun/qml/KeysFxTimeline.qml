@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The colours of an effect over time, drawn as one horizontal strip from 0 to the length of the effect: each colour is held up to the next one, or
-// fades into it when the next one "fades in". A marker under the strip stands for each colour; choosing one selects it for the controls next to it.
+// fades into it when it "fades to the next" (the last one fades towards the first when the effect repeats, as galleond plays it). A marker under the
+// strip stands for each colour; choosing one selects it for the controls next to it. A thin line shows where the preview is.
 // Pure presentation of what KeysFxEditor holds: nothing is changed here.
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -12,6 +13,8 @@ Item {
 
     property var keyframes: [] // [{at, colour, fade}, ...] in the order of time
     property real duration: 1  // seconds
+    property bool loop: false  // the effect repeats
+    property real playhead: -1 // seconds, where the preview is; -1 for none
     property int selected: 0
     signal chosen(int index)
 
@@ -37,13 +40,15 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property var following: segment.index + 1 < line.keyframes.length ? line.keyframes[segment.index + 1] : null
+                // The colour this one fades to: the next one, or the first when the effect repeats; none when it jumps or has nothing to go to.
+                readonly property var target: !segment.modelData.fade ? null : segment.following !== null ? segment.following : (line.loop ? line.keyframes[0] : null)
                 x: segment.modelData.at / line.span * strip.width
                 width: Math.max(1, ((segment.following !== null ? segment.following.at : line.duration) - segment.modelData.at) / line.span * strip.width)
                 height: strip.height
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0; color: segment.modelData.colour }
-                    GradientStop { position: 1; color: segment.following !== null && segment.following.fade ? segment.following.colour : segment.modelData.colour }
+                    GradientStop { position: 1; color: segment.target !== null ? segment.target.colour : segment.modelData.colour }
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -51,6 +56,15 @@ Item {
                 }
             }
         }
+    }
+    Rectangle {
+        objectName: "keysFxPlayhead"
+        visible: line.playhead >= 0
+        x: Math.min(line.width - 2, Math.max(0, Math.min(line.playhead, line.duration) / line.span * line.width - 1))
+        y: strip.y - 3
+        width: 2
+        height: strip.height + 6
+        color: "white"
     }
     Repeater {
         model: line.keyframes
