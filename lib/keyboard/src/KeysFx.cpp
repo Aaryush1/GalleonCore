@@ -80,4 +80,25 @@ Rgb keysFxColourAt(const KeysFx &effect, double seconds)
     return mix(from.colour, to.colour, std::clamp((time - from.at) / length, 0.0, 1.0));
 }
 
+Appearance withKeysFxColour(const Appearance &shown, Rgb colour)
+{
+    Appearance result = shown;
+    result.base = BaseType::Uniform;
+    result.colour = colour;
+    result.rainbowSpeed = 0;
+    return result;
+}
+
+std::optional<KeysFxGlow> keysFxGlow(const KeysFx &effect)
+{
+    if (effect.instructions.empty())
+        return std::nullopt;
+    const KeysFxInstruction &first = effect.instructions.front();
+    KeysFxGlow glow;
+    glow.colour = first.colour;
+    if (first.reaction == KeysFxReaction::Ripple)
+        glow.ripple = first.ripple;
+    return glow;
+}
+
 } // namespace galleon::keyboard

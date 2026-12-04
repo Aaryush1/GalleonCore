@@ -11,6 +11,7 @@
 #include <galleon/keyboard/Appearance.h>
 #include <galleon/keyboard/KeyMap.h>
 #include <galleon/keyboard/KeySignals.h>
+#include <galleon/keyboard/KeysFx.h>
 #include <galleon/keyboard/ReactiveGlow.h>
 #include <galleon/keyboard/Ripple.h>
 #include <galleon/keyboard/LiveScene.h>
@@ -178,6 +179,13 @@ public:
     // off and handed to each worker when it starts.
     void setKeyGlowRipple(std::optional<galleon::keyboard::RippleSettings> settings);
     [[nodiscard]] std::optional<galleon::keyboard::RippleSettings> keyGlowRipple() const { return m_rippleSettings; }
+    // A `*.keys-fx` effect (docs/KEYS_FX.md) played as the BASE of the lighting while it is on: its colour moves with time instead of the appearance's base; the
+    // retouches and the level of the appearance stay, and the signals, the glow and the night are drawn over it as ever. nullopt (or an effect that does not
+    // pass check(), which is refused: false, nothing changed) goes back to the appearance. The hidden rain and a tool's scene are shown over it. Kept while the
+    // lighting is off. THE EFFECT NEVER SWITCHES ANYTHING ON: when it has an instruction, its colour and style (glow or ripple) replace the person's own while the
+    // reactive glow runs, and the glow still only runs when the person chose it in Bosun (KeyGlowDriver.h).
+    bool setKeysFx(std::optional<galleon::keyboard::KeysFx> effect);
+    [[nodiscard]] const std::optional<galleon::keyboard::KeysFx> &keysFx() const { return m_keysFx; }
     // The LED of a key, from the key map built into galleond (a key whose light was not measured has none): what the glow needs to turn a usage into a LED.
     [[nodiscard]] std::optional<std::uint16_t> ledForUsage(galleon::keyboard::HidUsage usage) const { return m_keyMap.ledForKey(usage); }
     // For tests: the key map used to find the LED of a key (the measured one built into galleond by default).
@@ -209,6 +217,10 @@ private:
     void sendSignals();
     [[nodiscard]] double signalSeconds() const;
     [[nodiscard]] galleon::keyboard::Appearance shownAppearance() const; // the appearance with the level in force
+    [[nodiscard]] galleon::keyboard::Rgb effectiveGlowColour() const;    // the effect's colour when it has an instruction, else the person's
+    [[nodiscard]] std::optional<galleon::keyboard::RippleSettings> effectiveRipple() const;
+    void handGlowStyleToWorker();
+    void handEffectToWorker();
     bool stopWorker();
     void finish(const QString &detail, bool cleanExit = false);
     void remember(LightingMemory memory) const;
@@ -249,6 +261,7 @@ private:
     std::optional<galleon::keyboard::RippleSettings> m_rippleSettings; // the style of the effect: nothing means the glow
     bool m_glowOn = false; // the glow is on (chosen in Bosun and running): handed to each worker when it starts
     galleon::keyboard::KeyMap m_keyMap;
+    std::optional<galleon::keyboard::KeysFx> m_keysFx; // always passes check(); the base while it is set
 };
 
 } // namespace galleond

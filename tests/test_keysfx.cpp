@@ -179,6 +179,58 @@ private Q_SLOTS:
         QCOMPARE(keysFxColourAt(effect, 9.5), (Rgb{0, 0, 100}));
         QCOMPARE(keysFxColourAt(effect, 10.0), (Rgb{0, 0, 100})); // wraps to the start
     }
+
+    void theEffectReplacesTheBaseOnlyAndKeepsTheRetouchesAndTheLevel()
+    {
+        Appearance shown;
+        shown.base = BaseType::Rainbow;
+        shown.rainbowSpeed = 400;
+        shown.level = 700;
+        shown.retouches.push_back({59, Rgb{1, 2, 3}});
+        const Appearance played = withKeysFxColour(shown, Rgb{10, 20, 30});
+        QCOMPARE(played.base, BaseType::Uniform);
+        QCOMPARE(played.colour, (Rgb{10, 20, 30}));
+        QCOMPARE(played.rainbowSpeed, 0);
+        QCOMPARE(played.level, 700);
+        QCOMPARE(played.retouches, shown.retouches);
+        QVERIFY(isValid(played));
+    }
+
+    void theFirstInstructionGivesTheStyleOfTheGlowAndAGlowHasNoRipple()
+    {
+        KeysFx effect = twoColours();
+        QVERIFY(!keysFxGlow(effect).has_value()); // no instruction: the person's own style stays
+        KeysFxInstruction glow;
+        glow.reaction = KeysFxReaction::Glow;
+        glow.colour = Rgb{5, 6, 7};
+        effect.instructions.push_back(glow);
+        KeysFxInstruction ripple;
+        ripple.reaction = KeysFxReaction::Ripple;
+        ripple.colour = Rgb{8, 9, 10};
+        effect.instructions.push_back(ripple);
+        const auto style = keysFxGlow(effect);
+        QVERIFY(style.has_value());
+        if (!style)
+            return;
+        QCOMPARE(style->colour, (Rgb{5, 6, 7}));
+        QVERIFY(!style->ripple.has_value()); // the first instruction decides; the second is ignored in this version
+    }
+
+    void aRippleInstructionGivesItsSettings()
+    {
+        KeysFx effect = twoColours();
+        KeysFxInstruction ripple;
+        ripple.reaction = KeysFxReaction::Ripple;
+        ripple.colour = Rgb{8, 9, 10};
+        ripple.ripple.speed = 250.0;
+        effect.instructions.push_back(ripple);
+        const auto style = keysFxGlow(effect);
+        QVERIFY(style.has_value() && style->ripple.has_value());
+        if (!style || !style->ripple)
+            return;
+        QCOMPARE(style->ripple->speed, 250.0);
+        QCOMPARE(style->colour, (Rgb{8, 9, 10}));
+    }
 };
 
 QTEST_APPLESS_MAIN(TestKeysFx)

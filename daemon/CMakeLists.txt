@@ -58,6 +58,7 @@ add_library(galleond_core STATIC
     KeyboardStatePublisher.h KeyboardStatePublisher.cpp
     AppearanceFile.h AppearanceFile.cpp
     LightingAppearanceApplier.h LightingAppearanceApplier.cpp
+    KeysFxApplier.h KeysFxApplier.cpp
     RingSettings.h RingSettings.cpp
     LightingRestore.h LightingRestore.cpp
     NightMode.h NightMode.cpp

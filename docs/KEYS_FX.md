@@ -73,7 +73,7 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
 4. **More launchers in the detection** (Rockstar, CD Projekt, Ubisoft Connect, Battle.net, Xbox, Amazon, itch.io), one per pull request, each from a
    cited source or a real sample, read-only metadata with bounded sizes. Already read: Steam (library and added games), Epic and Legendary, GOG
    (registry), EA, Heroic, and Lutris and Bottles on Linux.
-5. **The `*.keys-fx` engine and format** (the rest of the first item; its rules are above; **slice 1 done on 3 December 2026**: the model, the reader and the fuzz target of the format version 1, see below; next: playing the effect in galleond, then the SVG textures, then the editor): LED positions are measured; next a pure engine of effects (a sky by the hour
+5. **The `*.keys-fx` engine and format** (the rest of the first item; its rules are above; **slice 1 done on 3 December 2026**: the model, the reader and the fuzz target of the format version 1, see below; **slice 2 done on 4 December 2026**: galleond plays an effect, see "Playing an effect" below; next: the SVG textures, then the editor): LED positions are measured; next a pure engine of effects (a sky by the hour
    first, no key press), then the file format with strict validation and a fuzz target, an editor in Bosun, the reactive effects (press detection
    in galleond only, off by default, explicit, with the review of the logs and frames the rules ask for), and the exchange of files. See
    `ROADMAP.md`, section 4, for the notes and the owner's decisions on the file (active content refused as a whole).
@@ -160,3 +160,25 @@ stone in a pond.
 - A colour per game, or one colour for all (the model has one per game).
 - Other presets than FPS (arrows, space bar, Shift and Ctrl), later.
 - Nothing lit while the live lighting is off (proposed, and what the bridge does now: the keys are shown when the lighting is switched on during the game), or the game mode may switch it on for the length of the game.
+
+## Playing an effect (slice 2, 4 December 2026)
+
+galleond plays the file `~/.config/galleoncore/keys-fx/active.keys-fx` (on Windows, the same name under the configuration folder) while the live lighting is on.
+Until the editor of Bosun exists, an effect is chosen by copying its file under that name; deleting the file stops the effect.
+
+- **The base.** The colour of the effect, at the time since it started playing, replaces the base of the appearance (`withKeysFxColour`). The retouches and
+  the level of the appearance stay. Over it come, as before: the glow or the ripple, the signals of the programs (and the game mode), and the night.
+- **The file is read** when the lighting is switched on, and again when it changes while the lighting is on. No file, or a refused one, at switch-on means no
+  effect. A file that becomes refused while playing is ignored (the effect stays); a file that is deleted removes the effect.
+- **The reactions.** The first instruction of the file gives the colour and the style (a glow, or a ripple with its settings) used by the reactive glow in
+  place of the person's own. **It never switches the detection of key presses on**: the glow only runs when the person turned it on in Bosun. The other
+  instructions are accepted by the format and ignored for now.
+- The log says the name of the effect and the number of keyframes and instructions, and nothing else.
+
+Example (a slow blue breathing with a ripple; save it as `active.keys-fx`):
+
+```json
+{ "format": "galleon-keys-fx", "version": 1, "name": "Ocean", "duration": 10, "loop": true,
+  "keyframes": [ {"at": 0, "colour": "#000040", "blend": "fade"}, {"at": 5, "colour": "#0030a0", "blend": "fade"} ],
+  "instructions": [ {"on": "keypress", "do": "ripple", "colour": "#80c0ff", "speed": 300, "width": 40, "duration": 1.2} ] }
+```

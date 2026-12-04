@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -94,5 +95,22 @@ struct KeysFxCheck
 // in each channel from a keyframe to the next one (the last one fades towards the first when the effect loops); a step holds the colour until the next
 // keyframe. A time that is negative or not a number counts as 0. An effect that does not pass check() gives black. Pure.
 [[nodiscard]] Rgb keysFxColourAt(const KeysFx &effect, double seconds);
+
+// What the effect makes of the shown appearance at `colour` (the one keysFxColourAt gave): the same appearance with its base replaced by that one colour.
+// The retouches and the level stay, so the effect is a moving BASE and nothing else. Pure.
+[[nodiscard]] Appearance withKeysFxColour(const Appearance &shown, Rgb colour);
+
+// The style the effect gives to the reactive glow: the colour, and the settings of a ripple when the instruction is a ripple (nothing for a glow). Version 1
+// plays the FIRST instruction only; the others are kept in the file (they pass check()) and ignored until a later slice. nullopt for an effect with no
+// instruction. This only CHOOSES a style: whether a key press is observed at all stays the person's choice in Bosun (AGENTS.md, rule 5); an effect never
+// switches the detection on. Pure.
+struct KeysFxGlow
+{
+    Rgb colour;
+    std::optional<RippleSettings> ripple;
+
+    friend bool operator==(const KeysFxGlow &, const KeysFxGlow &) = default;
+};
+[[nodiscard]] std::optional<KeysFxGlow> keysFxGlow(const KeysFx &effect);
 
 } // namespace galleon::keyboard

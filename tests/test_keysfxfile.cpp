@@ -219,6 +219,16 @@ private Q_SLOTS:
         file.insert("keyframes", QJsonArray{QJsonObject{{"at", 1}, {"colour", "#000000"}}});
         QVERIFY(readKeysFx(bytesOf(file)).why.contains("0 seconds"));
     }
+
+    void theExampleOfTheDocumentationIsAcceptedAsItIsWritten()
+    {
+        // The same text as docs/KEYS_FX.md ("Playing an effect"): a person copies it, so it has to be a good file.
+        const QByteArray example = R"({ "format": "galleon-keys-fx", "version": 1, "name": "Ocean", "duration": 10, "loop": true,
+  "keyframes": [ {"at": 0, "colour": "#000040", "blend": "fade"}, {"at": 5, "colour": "#0030a0", "blend": "fade"} ],
+  "instructions": [ {"on": "keypress", "do": "ripple", "colour": "#80c0ff", "speed": 300, "width": 40, "duration": 1.2} ] })";
+        const auto read = readKeysFx(example);
+        QVERIFY2(read.effect.has_value(), qPrintable(read.why));
+    }
 };
 
 QTEST_APPLESS_MAIN(TestKeysFxFile)
