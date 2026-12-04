@@ -139,14 +139,14 @@ public Q_SLOTS:
         if (!on)
             m_loggedLit = -1; // the log says the number of lit LEDs again, now that it can no longer reveal a press
     }
-    void setGlowColour(galleon::keyboard::Rgb colour) { m_glowColour = colour; }
-    // The style of the effect: nothing for the glow (the key itself glows and fades), or the settings of a ripple (Ripple.h, a ring spreads from the key). Changing
-    // it forgets the touches of both, so that nothing of the other style is left on the keyboard.
-    void setRipple(std::optional<galleon::keyboard::RippleSettings> settings)
+    // What a key that goes down draws: one layer per style, a glow (the key itself glows and fades) when the layer has no ripple, or a ripple (Ripple.h, a ring
+    // spreads from the key). The person's own choice is one layer; an effect may ask for a glow and a ripple together (KeysFx.h, at most one of each kind).
+    // Changing the layers forgets the touches, so that nothing of an earlier style is left on the keyboard.
+    void setGlowLayers(std::vector<galleon::keyboard::KeysFxLayer> layers)
     {
-        if (settings == m_rippleSettings)
+        if (layers == m_layers)
             return;
-        m_rippleSettings = settings;
+        m_layers = std::move(layers);
         m_glow.clear();
         m_ripple.clear();
     }
@@ -155,10 +155,12 @@ public Q_SLOTS:
         if (!m_glowOn)
             return;
         const double at = signalSeconds(m_clock());
-        if (m_rippleSettings)
-            static_cast<void>(m_ripple.touch(led, at));
-        else
-            static_cast<void>(m_glow.touch(led, at));
+        for (const auto &layer : m_layers) {
+            if (layer.ripple)
+                static_cast<void>(m_ripple.touch(led, at));
+            else
+                static_cast<void>(m_glow.touch(led, at));
+        }
     }
 
     // Called with a blocking connection: it returns once the keys are given back and the keyboard is closed. True when the
@@ -233,12 +235,14 @@ private:
         // The glow of the keys that were pressed, then the signals over it: what another program asked to show stays visible.
         galleon::keyboard::LiveFrame under = *m_base;
         if (m_glowOn) {
-            if (m_rippleSettings) {
-                m_ripple.expire(at, *m_rippleSettings);
-                under = galleon::keyboard::withGlow(under, m_ripple.shares(m_positions, at, *m_rippleSettings), m_glowColour, m_level);
-            } else {
-                m_glow.expire(at, lighting::GlowFadeSeconds);
-                under = galleon::keyboard::withGlow(under, m_glow.shares(at, lighting::GlowFadeSeconds), m_glowColour, m_level);
+            for (const auto &layer : m_layers) {
+                if (layer.ripple) {
+                    m_ripple.expire(at, *layer.ripple);
+                    under = galleon::keyboard::withGlow(under, m_ripple.shares(m_positions, at, *layer.ripple), layer.colour, m_level);
+                } else {
+                    m_glow.expire(at, lighting::GlowFadeSeconds);
+                    under = galleon::keyboard::withGlow(under, m_glow.shares(at, lighting::GlowFadeSeconds), layer.colour, m_level);
+                }
             }
         }
         const auto frame = galleon::keyboard::withSignals(under, m_signals.overlay(at), m_level);
@@ -335,10 +339,9 @@ private:
     galleon::keyboard::SignalBoard m_signals;
     galleon::keyboard::GlowBoard m_glow; // only here, only while m_glowOn: the LED and the time of each recent touch, bounded
     galleon::keyboard::RippleBoard m_ripple; // the same, for the ripple style: at most MaxRipples touches, forgotten with the glow
-    std::optional<galleon::keyboard::RippleSettings> m_rippleSettings; // nothing: the glow style
+    std::vector<galleon::keyboard::KeysFxLayer> m_layers{{galleon::keyboard::DefaultGlowColour, std::nullopt}}; // what a key press draws: the glow of cyan until told otherwise
     std::vector<galleon::keyboard::LedPosition> m_positions;
     bool m_glowOn = false;
-    galleon::keyboard::Rgb m_glowColour = galleon::keyboard::DefaultGlowColour;
     std::optional<galleon::keyboard::LiveFrame> m_base;     // the picture under the signals
     std::optional<galleon::keyboard::LiveFrame> m_lastSent; // what the keyboard was last given
     bool m_baseChanged = false;                              // the picture under the signals has not been sent yet

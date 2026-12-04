@@ -89,16 +89,23 @@ Appearance withKeysFxColour(const Appearance &shown, Rgb colour)
     return result;
 }
 
-std::optional<KeysFxGlow> keysFxGlow(const KeysFx &effect)
+std::vector<KeysFxLayer> keysFxLayers(const KeysFx &effect)
 {
-    if (effect.instructions.empty())
-        return std::nullopt;
-    const KeysFxInstruction &first = effect.instructions.front();
-    KeysFxGlow glow;
-    glow.colour = first.colour;
-    if (first.reaction == KeysFxReaction::Ripple)
-        glow.ripple = first.ripple;
-    return glow;
+    std::vector<KeysFxLayer> layers;
+    bool glow = false;
+    bool ripple = false;
+    for (const KeysFxInstruction &instruction : effect.instructions) {
+        bool &seen = instruction.reaction == KeysFxReaction::Ripple ? ripple : glow;
+        if (seen)
+            continue;
+        seen = true;
+        KeysFxLayer layer;
+        layer.colour = instruction.colour;
+        if (instruction.reaction == KeysFxReaction::Ripple)
+            layer.ripple = instruction.ripple;
+        layers.push_back(layer);
+    }
+    return layers;
 }
 
 } // namespace galleon::keyboard

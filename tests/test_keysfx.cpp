@@ -196,40 +196,52 @@ private Q_SLOTS:
         QVERIFY(isValid(played));
     }
 
-    void theFirstInstructionGivesTheStyleOfTheGlowAndAGlowHasNoRipple()
+    void anEffectWithoutInstructionsAsksForNoLayerSoThePersonsOwnStyleStays()
+    {
+        QVERIFY(keysFxLayers(twoColours()).empty());
+    }
+
+    void aGlowAndARippleAreTwoLayersInTheOrderOfTheFile()
     {
         KeysFx effect = twoColours();
-        QVERIFY(!keysFxGlow(effect).has_value()); // no instruction: the person's own style stays
         KeysFxInstruction glow;
         glow.reaction = KeysFxReaction::Glow;
         glow.colour = Rgb{5, 6, 7};
-        effect.instructions.push_back(glow);
-        KeysFxInstruction ripple;
-        ripple.reaction = KeysFxReaction::Ripple;
-        ripple.colour = Rgb{8, 9, 10};
-        effect.instructions.push_back(ripple);
-        const auto style = keysFxGlow(effect);
-        QVERIFY(style.has_value());
-        if (!style)
-            return;
-        QCOMPARE(style->colour, (Rgb{5, 6, 7}));
-        QVERIFY(!style->ripple.has_value()); // the first instruction decides; the second is ignored in this version
-    }
-
-    void aRippleInstructionGivesItsSettings()
-    {
-        KeysFx effect = twoColours();
         KeysFxInstruction ripple;
         ripple.reaction = KeysFxReaction::Ripple;
         ripple.colour = Rgb{8, 9, 10};
         ripple.ripple.speed = 250.0;
-        effect.instructions.push_back(ripple);
-        const auto style = keysFxGlow(effect);
-        QVERIFY(style.has_value() && style->ripple.has_value());
-        if (!style || !style->ripple)
+        effect.instructions = {glow, ripple};
+        const auto layers = keysFxLayers(effect);
+        QCOMPARE(layers.size(), std::size_t{2});
+        if (layers.size() != 2)
             return;
-        QCOMPARE(style->ripple->speed, 250.0);
-        QCOMPARE(style->colour, (Rgb{8, 9, 10}));
+        QCOMPARE(layers[0].colour, (Rgb{5, 6, 7}));
+        QVERIFY(!layers[0].ripple.has_value());
+        QCOMPARE(layers[1].colour, (Rgb{8, 9, 10}));
+        const auto &ring = layers[1].ripple;
+        if (!ring) {
+            QFAIL("the second layer is not a ripple");
+            return;
+        }
+        QCOMPARE(ring->speed, 250.0);
+        effect.instructions = {ripple, glow};
+        const auto reversed = keysFxLayers(effect);
+        QVERIFY(reversed.size() == 2 && reversed[0].ripple.has_value() && !reversed[1].ripple.has_value());
+    }
+
+    void onlyTheFirstGlowAndTheFirstRippleAreKept()
+    {
+        KeysFx effect = twoColours();
+        KeysFxInstruction glow;
+        glow.reaction = KeysFxReaction::Glow;
+        glow.colour = Rgb{1, 1, 1};
+        KeysFxInstruction other = glow;
+        other.colour = Rgb{2, 2, 2};
+        effect.instructions = {glow, other, glow, other};
+        const auto layers = keysFxLayers(effect);
+        QCOMPARE(layers.size(), std::size_t{1});
+        QCOMPARE(layers.front().colour, (Rgb{1, 1, 1}));
     }
 };
 

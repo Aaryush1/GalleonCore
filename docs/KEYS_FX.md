@@ -170,9 +170,9 @@ Until the editor of Bosun exists, an effect is chosen by copying its file under 
   the level of the appearance stay. Over it come, as before: the glow or the ripple, the signals of the programs (and the game mode), and the night.
 - **The file is read** when the lighting is switched on, and again when it changes while the lighting is on. No file, or a refused one, at switch-on means no
   effect. A file that becomes refused while playing is ignored (the effect stays); a file that is deleted removes the effect.
-- **The reactions.** The first instruction of the file gives the colour and the style (a glow, or a ripple with its settings) used by the reactive glow in
-  place of the person's own. **It never switches the detection of key presses on**: the glow only runs when the person turned it on in Bosun. The other
-  instructions are accepted by the format and ignored for now.
+- **The reactions.** The effect gives the styles used by the reactive glow in place of the person's own: **the first glow and the first ripple** of its
+  instructions, drawn together in the order of the file (a later one over an earlier one). A second glow, or a second ripple, passes the checks and is
+  ignored for now. **It never switches the detection of key presses on**: the glow only runs when the person turned it on in Bosun.
 - The log says the name of the effect and the number of keyframes and instructions, and nothing else.
 
 Example (a slow blue breathing with a ripple; save it as `active.keys-fx`):

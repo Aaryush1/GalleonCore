@@ -100,17 +100,19 @@ struct KeysFxCheck
 // The retouches and the level stay, so the effect is a moving BASE and nothing else. Pure.
 [[nodiscard]] Appearance withKeysFxColour(const Appearance &shown, Rgb colour);
 
-// The style the effect gives to the reactive glow: the colour, and the settings of a ripple when the instruction is a ripple (nothing for a glow). Version 1
-// plays the FIRST instruction only; the others are kept in the file (they pass check()) and ignored until a later slice. nullopt for an effect with no
-// instruction. This only CHOOSES a style: whether a key press is observed at all stays the person's choice in Bosun (AGENTS.md, rule 5); an effect never
-// switches the detection on. Pure.
-struct KeysFxGlow
+// One layer of reaction drawn when a key goes down: a glow (the key itself lights and fades) when `ripple` is empty, or a ripple with these settings.
+struct KeysFxLayer
 {
     Rgb colour;
     std::optional<RippleSettings> ripple;
 
-    friend bool operator==(const KeysFxGlow &, const KeysFxGlow &) = default;
+    friend bool operator==(const KeysFxLayer &, const KeysFxLayer &) = default;
 };
-[[nodiscard]] std::optional<KeysFxGlow> keysFxGlow(const KeysFx &effect);
+
+// The layers an effect asks for, in the order of the file (a later one is drawn over an earlier one): the FIRST glow and the FIRST ripple of the
+// instructions, at most two. Further instructions of the same kind pass check() and are ignored, which keeps the work and the memory of the glow bounded
+// whatever the file says. Empty for an effect with no instruction: the person's own style stays. This only CHOOSES styles: whether a key press is
+// observed at all stays the person's choice in Bosun (AGENTS.md, rule 5); an effect never switches the detection on. Pure.
+[[nodiscard]] std::vector<KeysFxLayer> keysFxLayers(const KeysFx &effect);
 
 } // namespace galleon::keyboard

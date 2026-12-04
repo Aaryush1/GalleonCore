@@ -217,8 +217,7 @@ private:
     void sendSignals();
     [[nodiscard]] double signalSeconds() const;
     [[nodiscard]] galleon::keyboard::Appearance shownAppearance() const; // the appearance with the level in force
-    [[nodiscard]] galleon::keyboard::Rgb effectiveGlowColour() const;    // the effect's colour when it has an instruction, else the person's
-    [[nodiscard]] std::optional<galleon::keyboard::RippleSettings> effectiveRipple() const;
+    [[nodiscard]] std::vector<galleon::keyboard::KeysFxLayer> glowLayers() const; // the effect's layers when it has instructions, else the person's one
     void handGlowStyleToWorker();
     void handEffectToWorker();
     bool stopWorker();

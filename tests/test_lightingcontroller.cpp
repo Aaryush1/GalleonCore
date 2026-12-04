@@ -571,6 +571,29 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == glowCyan()), 3000);
     }
 
+    void aGlowAndARippleOfAnEffectPlayTogetherTheKeyGlowsAndTheRingSpreads()
+    {
+        galleon::keyboard::KeysFx effect = redGlowEffect();
+        galleon::keyboard::KeysFxInstruction ripple;
+        ripple.reaction = galleon::keyboard::KeysFxReaction::Ripple;
+        ripple.colour = {0, 255, 0};
+        effect.instructions.insert(effect.instructions.begin(), ripple); // the ring first, the glow drawn over it
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.controller->setPositions(rippleLeds());
+        QVERIFY(rig.controller->setKeysFx(effect));
+        rig.controller->setKeyGlow(true);
+        rig.hold();
+        rig.advance(300);
+        rig.controller->touchKeyGlow(glowLed());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), glowLed()) == std::vector<std::uint8_t>{255, 0, 0}), 3000); // the glow, over the ring
+        rig.advance(333);
+        const std::vector<std::uint8_t> base{0, 0, 100}; // what the effect shows under the reactions
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 60) != base), 3000);                                         // the ring has reached the neighbour
+        const auto neighbour = ledColour(rig.frame(), 60);
+        QVERIFY(neighbour[1] > neighbour[0]);                                                                         // and it is green, not the red of the glow
+    }
+
     void anEffectWithAReactionNeverSwitchesTheKeyDetectionOn()
     {
         Rig rig;

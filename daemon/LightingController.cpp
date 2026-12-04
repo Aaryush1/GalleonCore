@@ -320,34 +320,23 @@ void LightingController::setKeyGlowRipple(std::optional<galleon::keyboard::Rippl
     handGlowStyleToWorker();
 }
 
-galleon::keyboard::Rgb LightingController::effectiveGlowColour() const
+std::vector<galleon::keyboard::KeysFxLayer> LightingController::glowLayers() const
 {
     if (m_keysFx) {
-        if (const auto style = galleon::keyboard::keysFxGlow(*m_keysFx))
-            return style->colour;
+        auto layers = galleon::keyboard::keysFxLayers(*m_keysFx);
+        if (!layers.empty())
+            return layers;
     }
-    return m_glowColour;
-}
-
-std::optional<galleon::keyboard::RippleSettings> LightingController::effectiveRipple() const
-{
-    if (m_keysFx) {
-        if (const auto style = galleon::keyboard::keysFxGlow(*m_keysFx))
-            return style->ripple;
-    }
-    return m_rippleSettings;
+    return {galleon::keyboard::KeysFxLayer{m_glowColour, m_rippleSettings}};
 }
 
 void LightingController::handGlowStyleToWorker()
 {
     if (!m_worker)
         return;
-    const galleon::keyboard::Rgb colour = effectiveGlowColour();
-    const auto ripple = effectiveRipple();
-    QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), colour, ripple] {
-        worker->setGlowColour(colour);
-        worker->setRipple(ripple);
-    }, Qt::QueuedConnection);
+    auto layers = glowLayers();
+    QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), layers = std::move(layers)]() mutable { worker->setGlowLayers(std::move(layers)); },
+                              Qt::QueuedConnection);
 }
 
 void LightingController::handEffectToWorker()
@@ -395,8 +384,7 @@ void LightingController::startWorker()
     m_worker = std::make_unique<LightingWorker>(m_opener, m_clock, shownAppearance(), m_night ? std::nullopt : m_tool, m_positions, m_dayHours, m_skyDay);
     m_worker->setSignals(m_signals); // before it moves: nobody else touches it yet
     m_worker->setGlow(m_glowOn);
-    m_worker->setGlowColour(effectiveGlowColour());
-    m_worker->setRipple(effectiveRipple());
+    m_worker->setGlowLayers(glowLayers());
     if (m_keysFx && !m_matrix)
         m_worker->setEffect(m_keysFx);
     m_worker->moveToThread(&m_thread);
