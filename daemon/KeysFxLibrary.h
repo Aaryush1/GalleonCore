@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2026 Paul Woisard
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include <galleon/keyboard/KeysFx.h>
+
+#include <QList>
+#include <QString>
+
+#include <optional>
+#include <vector>
+
+namespace galleond {
+
+// The effects the person has, as files of one folder (keys-fx/ in the configuration folder, KeysFxApplier.h): every `<name>.keys-fx` is an effect they can use, and
+// `active.keys-fx` is the copy that galleond plays. Bosun and galleond meet only through this folder: Bosun never opens the keyboard.
+//
+// All of it is file work on data that is UNTRUSTED (a file the person was given may be dropped in the folder): a file is listed by the name that readKeysFx finds in it
+// and used only if readKeysFx accepts it, a file that is refused is listed as unusable and never played, the number of files and the size read are bounded, and a file
+// NAME that comes from a caller (the window) must be one this code would have made itself (isSafeKeysFxFileName), so that no path can be built from it. Nothing here
+// reads, keeps or writes anything about key presses.
+
+inline constexpr int MaxKeysFxLibraryFiles = 64; // files looked at in the folder: more are not listed
+inline constexpr const char *ActiveKeysFxFileName = "active.keys-fx";
+
+struct KeysFxEntry
+{
+    QString file;       // the file name in the folder, always a safe one
+    QString name;       // the name written in the file ("" when the file is not usable)
+    bool usable = false; // readKeysFx accepts the file
+    bool active = false; // it is the effect that galleond plays (the same bytes as active.keys-fx)
+    QString why;        // when not usable: the reason, for a person to read
+};
+
+// `<letters, digits and hyphens>.keys-fx`, 1 to 48 characters before the extension, starting with a letter or a digit, and never the name of the active copy.
+[[nodiscard]] bool isSafeKeysFxFileName(const QString &file);
+// The file name an effect is saved under: its name in lower case with every other character made a hyphen ("Ocean 2" -> "ocean-2.keys-fx"); "effect.keys-fx" when
+// nothing is left. Always a safe name.
+[[nodiscard]] QString keysFxFileNameFor(const std::string &name);
+
+// The effects of the folder, by name; a folder that does not exist is an empty list.
+[[nodiscard]] QList<KeysFxEntry> listKeysFxLibrary(const QString &folder);
+// Makes `file` the effect that is played: checked in full, then copied to active.keys-fx atomically. "" when done, else why not (nothing changes then).
+[[nodiscard]] QString useKeysFx(const QString &folder, const QString &file);
+// No effect is played: active.keys-fx is removed. "" when done (also when there was none), else why not.
+[[nodiscard]] QString stopKeysFx(const QString &folder);
+// Saves the effect under keysFxFileNameFor(name), or under that name with a number when it is taken (never over another effect), and gives the file name. "" when
+// done, else why not (an effect that does not pass check() is refused; the folder is full).
+[[nodiscard]] QString saveKeysFx(const QString &folder, const galleon::keyboard::KeysFx &effect, QString *file = nullptr);
+// Removes the file of an effect (never active.keys-fx: stopKeysFx does that). "" when done, else why not.
+[[nodiscard]] QString removeKeysFx(const QString &folder, const QString &file);
+
+// The effects that come with the program, to start from: a few names, each a valid effect (a test checks it).
+[[nodiscard]] std::vector<galleon::keyboard::KeysFx> keysFxPresets();
+
+} // namespace galleond

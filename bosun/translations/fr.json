@@ -897,5 +897,17 @@
   "Choose a game…": "Choisissez un jeu…",
   "Game": "Jeu",
   "No game yet: write its executable and title above and click Apply, or start the game.": "Aucun jeu pour l’instant : écrivez son exécutable et son titre plus haut puis cliquez sur Appliquer, ou lancez le jeu.",
-  "Choose a game in the menu to save these keys.": "Choisissez un jeu dans le menu pour enregistrer ces touches."
+  "Choose a game in the menu to save these keys.": "Choisissez un jeu dans le menu pour enregistrer ces touches.",
+  "Keyboard effects": "Effets du clavier",
+  "An effect is a base colour that changes with time, and, if it has any, a glow or a ripple under the keys you press. The one you use replaces the base of the colours above, and its glow or ripple replaces the colour and the style chosen above. It only shows while the live lighting is on, and the keys only react when \"Keys glow under your fingers\" is on: an effect never switches that on, and it never learns which keys you press.": "Un effet est une couleur de fond qui change avec le temps et, s’il en a, une lueur ou une onde sous les touches que vous pressez. Celui que vous utilisez remplace le fond des couleurs ci-dessus, et sa lueur ou son onde remplace la couleur et le style choisis ci-dessus. Il ne s’affiche que lorsque l’éclairage direct est allumé, et les touches ne réagissent que si « Les touches s’éclairent sous vos doigts » est activé : un effet ne l’active jamais et ne sait jamais quelles touches vous pressez.",
+  "No effect is in use: the colours above are shown.": "Aucun effet n’est utilisé : les couleurs ci-dessus sont affichées.",
+  "In use: %1": "Utilisé : %1",
+  "Use": "Utiliser",
+  "The keyboard effect %1 is in use.": "L’effet de clavier %1 est utilisé.",
+  "No keyboard effect is in use any more.": "Plus aucun effet de clavier n’est utilisé.",
+  "The keyboard effect %1 was removed from the list.": "L’effet de clavier %1 a été retiré de la liste.",
+  "not usable: %1": "inutilisable : %1",
+  "You have no effect yet. Add one of the effects below to start from.": "Vous n’avez pas encore d’effet. Ajoutez l’un des effets ci-dessous pour commencer.",
+  "Add an effect to start from": "Ajouter un effet pour commencer",
+  "The keyboard effect %1 was added to your list. Choose Use to play it.": "L’effet de clavier %1 a été ajouté à votre liste. Choisissez Utiliser pour le jouer."
 }

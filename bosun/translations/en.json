@@ -897,5 +897,17 @@
   "Choose a game…": "Choose a game…",
   "Game": "Game",
   "No game yet: write its executable and title above and click Apply, or start the game.": "No game yet: write its executable and title above and click Apply, or start the game.",
-  "Choose a game in the menu to save these keys.": "Choose a game in the menu to save these keys."
+  "Choose a game in the menu to save these keys.": "Choose a game in the menu to save these keys.",
+  "Keyboard effects": "Keyboard effects",
+  "An effect is a base colour that changes with time, and, if it has any, a glow or a ripple under the keys you press. The one you use replaces the base of the colours above, and its glow or ripple replaces the colour and the style chosen above. It only shows while the live lighting is on, and the keys only react when \"Keys glow under your fingers\" is on: an effect never switches that on, and it never learns which keys you press.": "An effect is a base colour that changes with time, and, if it has any, a glow or a ripple under the keys you press. The one you use replaces the base of the colours above, and its glow or ripple replaces the colour and the style chosen above. It only shows while the live lighting is on, and the keys only react when \"Keys glow under your fingers\" is on: an effect never switches that on, and it never learns which keys you press.",
+  "No effect is in use: the colours above are shown.": "No effect is in use: the colours above are shown.",
+  "In use: %1": "In use: %1",
+  "Use": "Use",
+  "The keyboard effect %1 is in use.": "The keyboard effect %1 is in use.",
+  "No keyboard effect is in use any more.": "No keyboard effect is in use any more.",
+  "The keyboard effect %1 was removed from the list.": "The keyboard effect %1 was removed from the list.",
+  "not usable: %1": "not usable: %1",
+  "You have no effect yet. Add one of the effects below to start from.": "You have no effect yet. Add one of the effects below to start from.",
+  "Add an effect to start from": "Add an effect to start from",
+  "The keyboard effect %1 was added to your list. Choose Use to play it.": "The keyboard effect %1 was added to your list. Choose Use to play it."
 }
