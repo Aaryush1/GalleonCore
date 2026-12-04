@@ -938,5 +938,8 @@
   "Live lighting, colours, glow and ripple": "Direktbeleuchtung, Farben, Leuchten und Welle",
   "Custom effects": "Eigene Effekte",
   "Effects from .keys-fx files": "Effekte aus .keys-fx-Dateien",
-  "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.": "Ein Effekt wird nur angezeigt, solange die Direktbeleuchtung an ist. Schalten Sie sie im GalleonCore-Modus ein."
+  "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.": "Ein Effekt wird nur angezeigt, solange die Direktbeleuchtung an ist. Schalten Sie sie im GalleonCore-Modus ein.",
+  "Colour %1 of %2": "Farbe %1 von %2",
+  "Colour %1 at %2 s": "Farbe %1 bei %2 s",
+  "0 s": "0 s"
 }
