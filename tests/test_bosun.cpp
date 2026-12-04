@@ -2494,7 +2494,13 @@ QtObject {
         QVERIFY(endpoint.ledLists.isEmpty()); // the drawing no longer goes through the tool calls: the file is the way
     }
 
-    void theWebHubButtonComesAfterTheToolsOfGalleonCoreOnTheKeyboardTab()
+    static bool findWide(QObject *root)
+    {
+        const auto pages = root->findChildren<QObject *>(QStringLiteral("modePages"));
+        return !pages.isEmpty() && pages.constFirst()->property("wide").toBool();
+    }
+
+    void theWebHubButtonIsOnlyInTheLegacyModeAndTheSectionsKeepTheirOrderOfReadingInOneOrTwoColumns()
     {
         const QTemporaryDir dir;
         const QString file = dir.filePath("pages.json");
@@ -2531,33 +2537,52 @@ QtObject {
             return found.size() == 1 && found.constFirst()->isVisible();
         };
 
-        // One half at a time: the brightness first, the live lighting after the choice. Corsair's Web Hub is under both.
+        // One mode at a time: the Corsair (Legacy) one first, the live lighting after the choice. Corsair's Web Hub belongs to the Legacy mode only.
         QCOMPARE(root->property("keyboardView").toString(), QStringLiteral("brightness"));
         QTRY_VERIFY_WITH_TIMEOUT(shown("keyboardBrightness"), 3000);
         QVERIFY(!shown("lightingToggle"));
         QVERIFY(!shown("keyboardMap"));
         QVERIFY(!shown("calibrationBegin"));
         QVERIFY(sceneY("keyboardBrightness") >= 0);
+        QVERIFY(shown("openWebHub"));
         QVERIFY(sceneY("openWebHub") > sceneY("keyboardBrightness"));
 
-        // The live lighting: the switch, the appearance, the level, the drawing, then the calibration.
+        // The other modes do not carry it.
         root->setProperty("keyboardView", QStringLiteral("lighting"));
         QTRY_VERIFY_WITH_TIMEOUT(shown("lightingToggle"), 3000);
+        QVERIFY(!shown("openWebHub"));
         QVERIFY(!shown("keyboardBrightness"));
-        // The layout settles after the switch of view: wait for the last comparison, then check them all.
-        QTRY_VERIFY_WITH_TIMEOUT(sceneY("calibrationBegin") >= 0 && sceneY("calibrationBegin") < sceneY("openWebHub"), 3000);
+        root->setProperty("keyboardView", QStringLiteral("effects"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("lightingToggle"), 3000);
+        QVERIFY(!shown("openWebHub"));
+        root->setProperty("keyboardView", QStringLiteral("lighting"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("lightingToggle"), 3000);
+
+        // A narrow window: one column, the sections one under the other in the order of reading.
+        window->resize(900, 900);
+        QTRY_VERIFY_WITH_TIMEOUT(!namedItems(root, "keyboardModes").isEmpty() && !findWide(root), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(sceneY("calibrationBegin") >= 0, 3000);
         const double lighting = sceneY("lightingToggle");
         const double appearanceRow = sceneY("appearanceUniform");
         const double level = sceneY("appearanceLevel");
         const double drawing = sceneY("keyboardMap");
         const double calibrationY = sceneY("calibrationBegin");
-        const double webHub = sceneY("openWebHub");
-        QVERIFY(lighting >= 0 && appearanceRow >= 0 && level >= 0 && drawing >= 0 && calibrationY >= 0 && webHub >= 0);
+        QVERIFY(lighting >= 0 && appearanceRow >= 0 && level >= 0 && drawing >= 0 && calibrationY >= 0);
         QVERIFY(lighting < appearanceRow);
         QVERIFY(appearanceRow < drawing);
         QVERIFY(drawing < level); // the level is under the drawing: the settings and the result are seen together
         QVERIFY(level < calibrationY);
-        QVERIFY(calibrationY < webHub);
+
+        // A wide window: two columns. The live lighting section stays on the left, the appearance comes to its right, the calibration under the first.
+        window->resize(1700, 1000);
+        QTRY_VERIFY_WITH_TIMEOUT(findWide(root), 3000);
+        const auto sceneX = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 ? found.constFirst()->mapToScene(QPointF(0, 0)).x() : -1.0;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(sceneX("appearanceUniform") > sceneX("lightingToggle") + 200, 3000);
+        QVERIFY(sceneY("calibrationBegin") > sceneY("lightingToggle"));
+        QVERIFY(sceneX("calibrationBegin") < sceneX("appearanceUniform"));
     }
 
     // Which page the module is asked to follow: the one of the open theme tab, only while the window is shown. Leaving it asks for nothing.

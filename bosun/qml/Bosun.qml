@@ -535,7 +535,7 @@ Window {
             Column {
                 id: keyboardColumn
                 y: 6
-                width: Math.min(keyboardScroll.width, 982)
+                width: Math.min(keyboardScroll.width, 1500)
                 spacing: 12
 
                 Text {
@@ -614,13 +614,23 @@ Window {
                     }
                 Column {
                     id: modePages
-                    width: Math.min(760, keyboardColumn.width - modeBar.width - 12)
+                    objectName: "modePages"
+                    // Two columns of sections on a wide window, one on a narrow one; the order of reading is the same (a section, then the next).
+                    readonly property bool wide: keyboardColumn.width - modeBar.width - 12 >= 1040
+                    readonly property real sectionWidth: wide ? (width - 24) / 2 : width
+                    width: wide ? keyboardColumn.width - modeBar.width - 12 : Math.min(760, keyboardColumn.width - modeBar.width - 12)
                     spacing: 12
                 Column {
                     objectName: "brightnessView"
                     width: parent.width
                     spacing: 12
                     visible: win.keyboardView === "brightness"
+                Flow {
+                    width: parent.width
+                    spacing: 24
+                Column {
+                    width: modePages.sectionWidth
+                    spacing: 12
                 Text {
                     color: "white"
                     font.pixelSize: 16
@@ -696,6 +706,10 @@ Window {
                     font.pixelSize: 13
                     text: win.backend.brightnessCurve.problem
                 }
+                }
+                Column {
+                    width: modePages.sectionWidth
+                    spacing: 12
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
@@ -712,10 +726,55 @@ Window {
                 }
                 }
                 Column {
+                    width: modePages.sectionWidth
+                    spacing: 12
+                Text {
+                    color: "white"
+                    font.pixelSize: 16
+                    font.bold: true
+                    text: qsTr("Corsair keyboard · lighting and keys · manufacturer's solution")
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    color: "#c9ced6"
+                    font.pixelSize: 14
+                    text: qsTr("Corsair's own page, the Web Hub, sets the keyboard's lighting and keys in your browser. It needs a Chromium-based browser (Chrome, Chromium, Edge, Opera).")
+                }
+                Pill {
+                    objectName: "openWebHub"
+                    selected: true
+                    text: qsTr("Open the Corsair Web Hub in your browser")
+                    onClicked: Qt.openUrlExternally("https://www.corsair.com/web-hub")
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    color: "#9aa0a6"
+                    font.pixelSize: 13
+                    text: qsTr("It opens in your browser, not in this window. Careful: what the Web Hub saves into the keyboard's own memory is the keyboard's business, and this application never writes there. The screen, the 12 keys and the dials of the module are set from the other tabs.")
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    color: "#7d8591"
+                    font.pixelSize: 13
+                    text: qsTr("The dials' rings are driven by this application's own daemon (galleond). The OpenRGB plugin of the project is kept for documentation only: do not run OpenRGB on the same rings at the same time.")
+                }
+                }
+                }
+                }
+                Column {
                     objectName: "lightingView"
                     width: parent.width
                     spacing: 12
                     visible: win.keyboardView === "lighting"
+                Flow {
+                    width: parent.width
+                    spacing: 24
+                Column {
+                    width: modePages.sectionWidth
+                    spacing: 12
                 Text {
                     color: "white"
                     font.pixelSize: 16
@@ -879,6 +938,10 @@ Window {
                     font.pixelSize: 13
                     text: win.liveBrightnessText(win.daemon.keyboardBrightness)
                 }
+                }
+                Column {
+                    width: modePages.sectionWidth
+                    spacing: 12
                 Rectangle { width: parent.width; height: 1; color: "#33ffffff" }
                 Text {
                     color: "white"
@@ -1161,6 +1224,11 @@ Window {
                     onCommitted: (hour, value) => win.answered(win.backend.levelCurve.setHour(hour, value),
                                                                qsTr("Level at %1 h: %2 %").arg(hour).arg(value / 10))
                 }
+                }
+                Column {
+                    width: modePages.sectionWidth
+                    spacing: 12
+                    visible: win.keyCalibration !== null
                 Rectangle { width: parent.width; height: 1; color: "#33ffffff"; visible: win.keyCalibration !== null }
                 Text {
                     visible: win.keyCalibration !== null
@@ -1321,9 +1389,11 @@ Window {
                     }
                 }
                 }
+                }
+                }
                 Column {
                     objectName: "effectsView"
-                    width: parent.width
+                    width: modePages.sectionWidth
                     spacing: 12
                     visible: win.keyboardView === "effects"
                     Text {
@@ -1344,40 +1414,6 @@ Window {
                 }
                 }
                 }
-                }
-                Rectangle { width: parent.width; height: 1; color: "#33ffffff" }
-                Text {
-                    color: "white"
-                    font.pixelSize: 16
-                    font.bold: true
-                    text: qsTr("Corsair keyboard · lighting and keys · manufacturer's solution")
-                }
-                Text {
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    color: "#c9ced6"
-                    font.pixelSize: 14
-                    text: qsTr("Corsair's own page, the Web Hub, sets the keyboard's lighting and keys in your browser. It needs a Chromium-based browser (Chrome, Chromium, Edge, Opera).")
-                }
-                Pill {
-                    objectName: "openWebHub"
-                    selected: true
-                    text: qsTr("Open the Corsair Web Hub in your browser")
-                    onClicked: Qt.openUrlExternally("https://www.corsair.com/web-hub")
-                }
-                Text {
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    color: "#9aa0a6"
-                    font.pixelSize: 13
-                    text: qsTr("It opens in your browser, not in this window. Careful: what the Web Hub saves into the keyboard's own memory is the keyboard's business, and this application never writes there. The screen, the 12 keys and the dials of the module are set from the other tabs.")
-                }
-                Text {
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    color: "#7d8591"
-                    font.pixelSize: 13
-                    text: qsTr("The dials' rings are driven by this application's own daemon (galleond). The OpenRGB plugin of the project is kept for documentation only: do not run OpenRGB on the same rings at the same time.")
                 }
     
             }
