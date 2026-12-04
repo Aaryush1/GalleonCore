@@ -60,6 +60,7 @@ add_library(galleond_core STATIC
     LightingAppearanceApplier.h LightingAppearanceApplier.cpp
     KeysFxApplier.h KeysFxApplier.cpp
     KeysFxLibrary.h KeysFxLibrary.cpp
+    KeysFxEdit.h KeysFxEdit.cpp
     RingSettings.h RingSettings.cpp
     LightingRestore.h LightingRestore.cpp
     NightMode.h NightMode.cpp

@@ -179,6 +179,37 @@ QString removeKeysFx(const QString &folder, const QString &file)
     return QFile::remove(path) ? QString() : QStringLiteral("the effect could not be removed");
 }
 
+QString loadKeysFx(const QString &folder, const QString &file, KeysFx *effect)
+{
+    if (!isSafeKeysFxFileName(file))
+        return QStringLiteral("this is not the file of an effect");
+    const QByteArray bytes = readLimited(QDir(folder).filePath(file));
+    if (bytes.isEmpty())
+        return QStringLiteral("the file of the effect cannot be read");
+    const auto read = readKeysFx(bytes);
+    if (!read.effect)
+        return QStringLiteral("this effect cannot be used: %1").arg(read.why);
+    if (effect != nullptr)
+        *effect = *read.effect;
+    return {};
+}
+
+QString replaceKeysFx(const QString &folder, const QString &file, const KeysFx &effect)
+{
+    if (!isSafeKeysFxFileName(file))
+        return QStringLiteral("this is not the file of an effect");
+    const QDir directory(folder);
+    if (!directory.exists(file))
+        return QStringLiteral("this effect is not in the list any more");
+    const QByteArray bytes = encodeKeysFx(effect); // empty for an effect that does not pass check()
+    if (bytes.isEmpty())
+        return QStringLiteral("this effect is not valid");
+    QString error;
+    if (!writeFileAtomically(directory.filePath(file), bytes, std::nullopt, &error))
+        return QStringLiteral("the effect could not be written: %1").arg(error);
+    return {};
+}
+
 std::vector<KeysFx> keysFxPresets()
 {
     using Step = KeysFxBlend;

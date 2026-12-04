@@ -193,6 +193,32 @@ private Q_SLOTS:
         QCOMPARE(removeKeysFx(dir.path(), file), QString());
     }
 
+    void anEditedEffectReplacesItsOwnFileOnlyAndNeverCreatesOneOrWritesAnInvalidOne()
+    {
+        const QTemporaryDir dir;
+        QString file;
+        QCOMPARE(saveKeysFx(dir.path(), named("Ocean"), &file), QString());
+        KeysFx loaded;
+        QCOMPARE(loadKeysFx(dir.path(), file, &loaded), QString());
+        QCOMPARE(loaded.name, std::string("Ocean"));
+        loaded.name = "Ocean edited";
+        QCOMPARE(replaceKeysFx(dir.path(), file, loaded), QString());
+        KeysFx again;
+        QCOMPARE(loadKeysFx(dir.path(), file, &again), QString());
+        QCOMPARE(again.name, std::string("Ocean edited"));
+        const QByteArray before = read(dir.filePath(file));
+        KeysFx bad = loaded;
+        bad.keyframes.clear();
+        QVERIFY(!replaceKeysFx(dir.path(), file, bad).isEmpty());
+        QCOMPARE(read(dir.filePath(file)), before); // the file did not change
+        QVERIFY(!replaceKeysFx(dir.path(), "other.keys-fx", loaded).isEmpty()); // an effect that is not there is not created
+        QVERIFY(!QFile::exists(dir.filePath("other.keys-fx")));
+        QVERIFY(!replaceKeysFx(dir.path(), "active.keys-fx", loaded).isEmpty());
+        QVERIFY(!loadKeysFx(dir.path(), "../x.keys-fx", &again).isEmpty());
+        write(dir.filePath("broken.keys-fx"), "{ nope");
+        QVERIFY(!loadKeysFx(dir.path(), "broken.keys-fx", &again).isEmpty());
+    }
+
     void theListAndTheNumberOfEffectsAreBounded()
     {
         const QTemporaryDir dir;

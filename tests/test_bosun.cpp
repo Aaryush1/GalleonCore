@@ -9,6 +9,7 @@
 #include "RingStore.h"
 #include "KeyCalibration.h"
 #include "KeyGlowStore.h"
+#include "KeysFxEditor.h"
 #include "KeysFxStore.h"
 #include "KeySignalsStore.h"
 #include "LightingRestoreStore.h"
@@ -2883,10 +2884,81 @@ QtObject {
         QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxStop"), 3000);
         QVERIFY(click("keysFxStop"));
         QTRY_VERIFY_WITH_TIMEOUT(!QFile::exists(QDir(folder).filePath("active.keys-fx")), 3000);
-        QVERIFY(click("keysFxRemove"));
+        QVERIFY(click("keysFxUninstall"));
+        QTest::qWait(100);
+        QCOMPARE(namedItems(root, QStringLiteral("keysFxRow")).size(), 1); // one click only asks
+        QVERIFY(QFile::exists(QDir(folder).filePath("ocean.keys-fx")));
+        QVERIFY(click("keysFxUninstall")); // the second click does it
         QTRY_VERIFY_WITH_TIMEOUT(namedItems(root, QStringLiteral("keysFxRow")).isEmpty(), 3000);
         QVERIFY(!QFile::exists(QDir(folder).filePath("ocean.keys-fx")));
         // an effect never makes the choice of the glow: nothing about it was written
+        QVERIFY(!QFile::exists(dir.filePath("key-glow.json")));
+    }
+
+    void theKeyboardEffectEditorChangesTheFieldsRefusesWhatBreaksTheFormatAndSavesOverTheFile()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        const bosun::AppearanceStore appearance{QString()};
+        const QString folder = dir.filePath("keys-fx");
+        bosun::KeysFxStore effects(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        bosun::KeysFxEditor editor(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}, {QStringLiteral("padFollowsTabs"), false},
+                                     {QStringLiteral("keysFx"), QVariant::fromValue(&effects)}, {QStringLiteral("keysFxEditor"), QVariant::fromValue(&editor)},
+                                     {QStringLiteral("appearance"), QVariant::fromValue(&appearance)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        QVERIFY(root->setProperty("currentTab", 3));
+        auto *window = qobject_cast<QQuickWindow *>(root);
+        QVERIFY(window);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        root->setProperty("keyboardView", QStringLiteral("lighting"));
+        const auto shown = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && found.constFirst()->isVisible();
+        };
+        const auto click = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && QMetaObject::invokeMethod(found.constFirst(), "clicked");
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxPanel"), 3000);
+        QVERIFY(!shown("keysFxEditorForm"));
+        QVERIFY(click("keysFxPreset0")); // Ocean
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxEdit"), 3000);
+        QVERIFY(click("keysFxEdit"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxEditorForm"), 3000);
+        QVERIFY(editor.editing());
+        QVERIFY(!shown("keysFxEditSave") || !editor.dirty()); // nothing changed yet
+        // a change goes through the checks: a name that is not plain ASCII is refused and the draft stays as it was
+        const QString before = editor.name();
+        QVERIFY(!editor.setName(QStringLiteral("\u00e9t\u00e9")).isEmpty());
+        QCOMPARE(editor.name(), before);
+        QVERIFY(!editor.dirty());
+        QVERIFY(editor.setName(QStringLiteral("Deep sea")).isEmpty());
+        QVERIFY(editor.dirty());
+        const qsizetype frames = editor.keyframes().size();
+        QVERIFY(click("keysFxAddKeyframe"));
+        QTRY_COMPARE(editor.keyframes().size(), frames + 1);
+        QVERIFY(click("keysFxEditSave"));
+        QTRY_VERIFY_WITH_TIMEOUT(!editor.dirty(), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(namedItems(root, QStringLiteral("keysFxName")).constFirst()->property("text").toString().contains("Deep sea"), 3000);
+        QVERIFY(click("keysFxEditClose"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("keysFxEditorForm"), 3000);
+        QVERIFY(!editor.editing());
+        // editing never plays anything and never touches the choice of the glow
+        QVERIFY(!QFile::exists(QDir(folder).filePath("active.keys-fx")));
         QVERIFY(!QFile::exists(dir.filePath("key-glow.json")));
     }
 

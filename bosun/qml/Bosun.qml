@@ -27,6 +27,7 @@ Window {
     property var rings: null // the settings of the rings of the dials (RingStore): written to dial-rings.json at every change
     property var nightState: null // whether the lights are off until morning, and until when (NightStateStore); null in a test without it
     property var keysFx: null // the keyboard effects (KeysFxStore); null in a test without it
+    property var keysFxEditor: null // the editor of one keyboard effect (KeysFxEditor); null in a test without it
     property var keyGlow: null // the choice "the keys glow under your fingers" (KeyGlowStore); null in a test without it
     property var keySignals: null // the choice "other programs may light single keys" (KeySignalsStore); null in a test without it
     property var lightingRestore: null // the choice "put the live lighting back when galleond starts" (LightingRestoreStore); null in a test without it
@@ -851,6 +852,7 @@ Window {
                     objectName: "keysFxPanel"
                     visible: win.daemon.lightingSupported && win.keysFx !== null
                     store: win.keysFx
+                    editor: win.keysFxEditor
                     onAnswered: (error, done) => win.answered(error, done)
                 }
                 Text {

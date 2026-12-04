@@ -9,6 +9,7 @@
 #include "RingStore.h"
 #include "KeyCalibration.h"
 #include "KeyGlowStore.h"
+#include "KeysFxEditor.h"
 #include "KeysFxStore.h"
 #include "KeySignalsStore.h"
 #include "LightingRestoreStore.h"
@@ -148,6 +149,8 @@ int main(int argc, char *argv[])
     bosun::KeyGlowStore keyGlow(preview ? QString() : galleond::keyGlowAccessPath()); // NOLINT(misc-const-correctness): the QML calls its non-const methods
     // The keyboard effects (`*.keys-fx`): the files of their folder and the one that is played; nothing in a preview run.
     bosun::KeysFxStore keysFx(preview ? QString() : QFileInfo(galleond::activeKeysFxPath()).absolutePath()); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+    // The editor of one of those effects (the same folder); nothing in a preview run.
+    bosun::KeysFxEditor keysFxEditor(preview ? QString() : QFileInfo(galleond::activeKeysFxPath()).absolutePath()); // NOLINT(misc-const-correctness): the QML calls its non-const methods
     // Whether the lights are off until morning, and until when: read from galleond's file (nothing in a preview run).
     const bosun::NightStateStore nightState(preview ? QString() : galleond::nightModePath());
     bosun::KeyCalibration keyCalibration(calibrationLights, galleond::keyMapPath()); // NOLINT(misc-const-correctness): the QML calls its non-const methods
@@ -207,6 +210,7 @@ int main(int argc, char *argv[])
                                  {QStringLiteral("keySignals"), QVariant::fromValue(&keySignals)}, // on Windows through the local endpoint, on Linux through D-Bus
                                  {QStringLiteral("keyGlow"), QVariant::fromValue(&keyGlow)}, // read by galleond on Linux only for now
                                  {QStringLiteral("keysFx"), QVariant::fromValue(&keysFx)}, // the effects of the keyboard (files of one folder)
+                                 {QStringLiteral("keysFxEditor"), QVariant::fromValue(&keysFxEditor)},
                                  {QStringLiteral("nightState"), QVariant::fromValue(&nightState)},
                                  // The calibration is for the maintainer: the tab shows nothing of it unless Bosun was started with --mapkeys.
                                  {QStringLiteral("keyCalibration"), parser.isSet(mapKeysOption) ? QVariant::fromValue(&keyCalibration) : QVariant::fromValue<QObject *>(nullptr)},

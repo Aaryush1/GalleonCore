@@ -182,3 +182,19 @@ Example (a slow blue breathing with a ripple; save it as `active.keys-fx`):
   "keyframes": [ {"at": 0, "colour": "#000040", "blend": "fade"}, {"at": 5, "colour": "#0030a0", "blend": "fade"} ],
   "instructions": [ {"on": "keypress", "do": "ripple", "colour": "#80c0ff", "speed": 300, "width": 40, "duration": 1.2} ] }
 ```
+
+## Editing an effect in Bosun (slice 3b, 4 December 2026)
+
+In the list of the keyboard effects, "Edit" opens the effect as a draft, and "Uninstall" (asked twice: the second click does it) removes it from the list.
+The draft is changed one value at a time, and **every change goes through the checks of the format when it is made** (`daemon/KeysFxEdit`): a change that
+would break a rule is refused with the reason and leaves the draft as it was, so the editor never writes a file that galleond would refuse.
+
+- Name (plain ASCII, 1 to 64), length and loop; the length can not be shorter than the last colour.
+- Colours over time: a time in steps of a tenth of a second (never the first one, always strictly between its neighbours), a colour, "fades in" or "jumps to it".
+  A new colour is added one second after the last (or at the end), as a copy of it.
+- Under the keys you press: the glow and the ripple (colour, speed, width, duration). Only the first glow and the first ripple of the file are edited, and
+  any other instruction of the file is kept as it was.
+- "Save" writes over the file (if it is the one that is played, the played copy is renewed and galleond shows the change); "Save as a copy" adds a new file.
+  Both write the file atomically, under a safe name only, and never `active.keys-fx` directly.
+
+Nothing here reads a key press, and editing never switches the detection on: the glow still depends only on "Keys glow under your fingers".
