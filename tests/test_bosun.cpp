@@ -9,6 +9,7 @@
 #include "RingStore.h"
 #include "KeyCalibration.h"
 #include "KeyGlowStore.h"
+#include "KeysFxStore.h"
 #include "KeySignalsStore.h"
 #include "LightingRestoreStore.h"
 #include "NightStateStore.h"
@@ -2829,6 +2830,64 @@ QtObject {
         QVERIFY(!QFile::exists(dir.filePath("lighting-restore.json"))); // and it is not the choice of putting the lighting back
         QVERIFY(QMetaObject::invokeMethod(toggle, "clicked"));
         QVERIFY(!allowing.allow());
+    }
+
+    void theKeyboardEffectsPanelAddsUsesStopsAndRemovesEffectsAndNeverTouchesTheChoiceOfTheGlow()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        const bosun::AppearanceStore appearance{QString()};
+        const QString folder = dir.filePath("keys-fx");
+        bosun::KeysFxStore effects(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}, {QStringLiteral("padFollowsTabs"), false},
+                                     {QStringLiteral("keysFx"), QVariant::fromValue(&effects)},
+                                     {QStringLiteral("appearance"), QVariant::fromValue(&appearance)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        QVERIFY(root->setProperty("currentTab", 3)); // the keyboard
+        auto *window = qobject_cast<QQuickWindow *>(root);
+        QVERIFY(window);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        root->setProperty("keyboardView", QStringLiteral("lighting"));
+        const auto shown = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && found.constFirst()->isVisible();
+        };
+        const auto click = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && QMetaObject::invokeMethod(found.constFirst(), "clicked");
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxPanel"), 3000);
+        QVERIFY(shown("keysFxEmpty")); // nothing yet: it says what to do
+        QVERIFY(!QDir(folder).exists()); // looking at the panel writes nothing
+        QVERIFY(click("keysFxPreset0")); // Ocean
+        QTRY_VERIFY_WITH_TIMEOUT(namedItems(root, QStringLiteral("keysFxRow")).size() == 1, 3000);
+        QVERIFY(QFile::exists(QDir(folder).filePath("ocean.keys-fx")));
+        QVERIFY(!QFile::exists(QDir(folder).filePath("active.keys-fx"))); // adding does not play it
+        QVERIFY(!shown("keysFxEmpty"));
+        QVERIFY(click("keysFxUse"));
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(QDir(folder).filePath("active.keys-fx")), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(namedItems(root, QStringLiteral("keysFxActive")).constFirst()->property("text").toString().contains("Ocean"), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxStop"), 3000);
+        QVERIFY(click("keysFxStop"));
+        QTRY_VERIFY_WITH_TIMEOUT(!QFile::exists(QDir(folder).filePath("active.keys-fx")), 3000);
+        QVERIFY(click("keysFxRemove"));
+        QTRY_VERIFY_WITH_TIMEOUT(namedItems(root, QStringLiteral("keysFxRow")).isEmpty(), 3000);
+        QVERIFY(!QFile::exists(QDir(folder).filePath("ocean.keys-fx")));
+        // an effect never makes the choice of the glow: nothing about it was written
+        QVERIFY(!QFile::exists(dir.filePath("key-glow.json")));
     }
 
     void theKeysGlowUnderTheFingersOnlyOnceChosenAndTheChoiceIsWrittenForGalleondAndNothingIsOfferedWhereItCannotBeDone()

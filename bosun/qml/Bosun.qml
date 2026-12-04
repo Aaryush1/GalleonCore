@@ -26,6 +26,7 @@ Window {
     property var appearance: null // the appearance of the live lighting (AppearanceStore): written to lighting-appearance.json at every change
     property var rings: null // the settings of the rings of the dials (RingStore): written to dial-rings.json at every change
     property var nightState: null // whether the lights are off until morning, and until when (NightStateStore); null in a test without it
+    property var keysFx: null // the keyboard effects (KeysFxStore); null in a test without it
     property var keyGlow: null // the choice "the keys glow under your fingers" (KeyGlowStore); null in a test without it
     property var keySignals: null // the choice "other programs may light single keys" (KeySignalsStore); null in a test without it
     property var lightingRestore: null // the choice "put the live lighting back when galleond starts" (LightingRestoreStore); null in a test without it
@@ -845,6 +846,12 @@ Window {
                     visible: win.daemon.lightingSupported && win.keyGlow !== null && win.keyGlow.supported && win.keyGlow.allow
                     color: win.keyGlow !== null ? win.keyGlow.colour : "#00c8ff"
                     onPicked: picked => win.answered(win.keyGlow.setColour(picked), qsTr("The keys you press will glow in %1.").arg(picked))
+                }
+                KeysFxPanel {
+                    objectName: "keysFxPanel"
+                    visible: win.daemon.lightingSupported && win.keysFx !== null
+                    store: win.keysFx
+                    onAnswered: (error, done) => win.answered(error, done)
                 }
                 Text {
                     objectName: "liveBrightnessNote"

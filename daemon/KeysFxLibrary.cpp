@@ -1,0 +1,193 @@
+// SPDX-FileCopyrightText: 2026 Paul Woisard
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "KeysFxLibrary.h"
+
+#include "AtomicFile.h"
+#include "KeysFxFile.h"
+
+#include <QDir>
+#include <QFile>
+#include <QRegularExpression>
+
+#include <algorithm>
+
+namespace galleond {
+
+namespace {
+
+using galleon::keyboard::KeysFx;
+using galleon::keyboard::KeysFxBlend;
+using galleon::keyboard::KeysFxInstruction;
+using galleon::keyboard::KeysFxKeyframe;
+using galleon::keyboard::KeysFxReaction;
+using galleon::keyboard::Rgb;
+
+constexpr int MaxNameChars = 48;
+
+// The bytes of a file of the folder, at most one more than the limit of a file (so that a longer one is refused by the reader and never read in full).
+QByteArray readLimited(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return file.read(static_cast<qint64>(galleon::keyboard::MaxKeysFxFileBytes) + 1);
+}
+
+QString activePath(const QString &folder)
+{
+    return QDir(folder).filePath(QString::fromLatin1(ActiveKeysFxFileName));
+}
+
+KeysFx preset(const char *name, double duration, std::vector<KeysFxKeyframe> keyframes, std::vector<KeysFxInstruction> instructions)
+{
+    KeysFx effect;
+    effect.name = name;
+    effect.duration = duration;
+    effect.keyframes = std::move(keyframes);
+    effect.instructions = std::move(instructions);
+    return effect;
+}
+
+KeysFxInstruction glowOf(Rgb colour)
+{
+    KeysFxInstruction instruction;
+    instruction.reaction = KeysFxReaction::Glow;
+    instruction.colour = colour;
+    return instruction;
+}
+
+KeysFxInstruction rippleOf(Rgb colour)
+{
+    KeysFxInstruction instruction;
+    instruction.reaction = KeysFxReaction::Ripple;
+    instruction.colour = colour;
+    return instruction;
+}
+
+} // namespace
+
+bool isSafeKeysFxFileName(const QString &file)
+{
+    static const QRegularExpression pattern(QStringLiteral("\\A[a-z0-9][a-z0-9-]{0,%1}\\.keys-fx\\z").arg(MaxNameChars - 1));
+    return pattern.match(file).hasMatch() && file != QString::fromLatin1(ActiveKeysFxFileName);
+}
+
+QString keysFxFileNameFor(const std::string &name)
+{
+    QString stem;
+    for (const char c : name) {
+        const auto byte = static_cast<unsigned char>(c);
+        const QChar character = QChar(byte).toLower();
+        stem += (byte < 128 && character.isLetterOrNumber()) ? character : QLatin1Char('-');
+    }
+    while (stem.startsWith(QLatin1Char('-')))
+        stem.remove(0, 1);
+    stem = stem.left(MaxNameChars - 8); // room for a number
+    while (stem.endsWith(QLatin1Char('-')))
+        stem.chop(1);
+    if (stem.isEmpty())
+        stem = QStringLiteral("effect");
+    return stem + QStringLiteral(".keys-fx");
+}
+
+QList<KeysFxEntry> listKeysFxLibrary(const QString &folder)
+{
+    QList<KeysFxEntry> entries;
+    const QDir directory(folder);
+    const QByteArray active = readLimited(activePath(folder));
+    const auto names = directory.entryList({QStringLiteral("*.keys-fx")}, QDir::Files | QDir::NoSymLinks, QDir::Name);
+    int looked = 0;
+    for (const QString &file : names) {
+        if (!isSafeKeysFxFileName(file))
+            continue; // the active copy, and anything this code would not have written itself: not listed
+        if (++looked > MaxKeysFxLibraryFiles)
+            break;
+        KeysFxEntry entry;
+        entry.file = file;
+        const QByteArray bytes = readLimited(directory.filePath(file));
+        const auto read = readKeysFx(bytes);
+        entry.usable = read.effect.has_value();
+        entry.why = read.why;
+        if (read.effect) {
+            entry.name = QString::fromStdString(read.effect->name);
+            entry.active = !active.isEmpty() && bytes == active;
+        }
+        entries.push_back(entry);
+    }
+    std::ranges::sort(entries, [](const KeysFxEntry &a, const KeysFxEntry &b) {
+        const int order = QString::compare(a.name, b.name, Qt::CaseInsensitive);
+        return order != 0 ? order < 0 : a.file < b.file;
+    });
+    return entries;
+}
+
+QString useKeysFx(const QString &folder, const QString &file)
+{
+    if (!isSafeKeysFxFileName(file))
+        return QStringLiteral("this is not the file of an effect");
+    const QByteArray bytes = readLimited(QDir(folder).filePath(file));
+    if (bytes.isEmpty())
+        return QStringLiteral("the file of the effect cannot be read");
+    const auto read = readKeysFx(bytes);
+    if (!read.effect)
+        return QStringLiteral("this effect cannot be used: %1").arg(read.why);
+    QString error;
+    if (!writeFileAtomically(activePath(folder), bytes, std::nullopt, &error))
+        return QStringLiteral("the effect could not be written: %1").arg(error);
+    return {};
+}
+
+QString stopKeysFx(const QString &folder)
+{
+    const QString path = activePath(folder);
+    if (!QFile::exists(path))
+        return {};
+    return QFile::remove(path) ? QString() : QStringLiteral("the effect could not be stopped (its file cannot be removed)");
+}
+
+QString saveKeysFx(const QString &folder, const KeysFx &effect, QString *file)
+{
+    const QByteArray bytes = encodeKeysFx(effect); // empty for an effect that does not pass check()
+    if (bytes.isEmpty())
+        return QStringLiteral("this effect is not valid");
+    if (listKeysFxLibrary(folder).size() >= MaxKeysFxLibraryFiles)
+        return QStringLiteral("there are already %1 effects: remove one first").arg(MaxKeysFxLibraryFiles);
+    const QString wanted = keysFxFileNameFor(effect.name);
+    const QString stem = wanted.chopped(QStringLiteral(".keys-fx").size());
+    const QDir directory(folder);
+    QString chosen = wanted;
+    for (int number = 2; directory.exists(chosen) && number < 1000; ++number)
+        chosen = QStringLiteral("%1-%2.keys-fx").arg(stem).arg(number);
+    if (directory.exists(chosen))
+        return QStringLiteral("no free name for this effect");
+    QString error;
+    if (!writeFileAtomically(directory.filePath(chosen), bytes, std::nullopt, &error))
+        return QStringLiteral("the effect could not be written: %1").arg(error);
+    if (file != nullptr)
+        *file = chosen;
+    return {};
+}
+
+QString removeKeysFx(const QString &folder, const QString &file)
+{
+    if (!isSafeKeysFxFileName(file))
+        return QStringLiteral("this is not the file of an effect");
+    const QString path = QDir(folder).filePath(file);
+    if (!QFile::exists(path))
+        return {};
+    return QFile::remove(path) ? QString() : QStringLiteral("the effect could not be removed");
+}
+
+std::vector<KeysFx> keysFxPresets()
+{
+    using Step = KeysFxBlend;
+    return {
+        preset("Ocean", 10.0, {{0.0, {0, 0, 64}, Step::Fade}, {5.0, {0, 48, 160}, Step::Fade}}, {glowOf({64, 128, 255}), rippleOf({128, 192, 255})}),
+        preset("Embers", 8.0, {{0.0, {64, 8, 0}, Step::Fade}, {3.0, {160, 40, 0}, Step::Fade}, {5.0, {96, 16, 0}, Step::Fade}}, {glowOf({255, 160, 40})}),
+        preset("Aurora", 12.0, {{0.0, {0, 64, 32}, Step::Fade}, {4.0, {32, 16, 96}, Step::Fade}, {8.0, {0, 96, 64}, Step::Fade}}, {rippleOf({160, 255, 200})}),
+        preset("Calm", 1.0, {{0.0, {16, 16, 32}, Step::Step}}, {}),
+    };
+}
+
+} // namespace galleond

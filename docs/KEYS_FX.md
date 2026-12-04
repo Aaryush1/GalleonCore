@@ -164,7 +164,7 @@ stone in a pond.
 ## Playing an effect (slice 2, 4 December 2026)
 
 galleond plays the file `~/.config/galleoncore/keys-fx/active.keys-fx` (on Windows, the same name under the configuration folder) while the live lighting is on.
-Until the editor of Bosun exists, an effect is chosen by copying its file under that name; deleting the file stops the effect.
+An effect is chosen in Bosun (Keyboard tab, live lighting: "Keyboard effects"), which copies the chosen file to that name; deleting the file, or "Stop", stops the effect. The effects of the person are the `*.keys-fx` files of the same folder (`daemon/KeysFxLibrary`); Bosun lists them by the name found in each file, refuses to play one that the strict reader refuses, and starts the list with the models that come with the program (Ocean, Embers, Aurora, Calm).
 
 - **The base.** The colour of the effect, at the time since it started playing, replaces the base of the appearance (`withKeysFxColour`). The retouches and
   the level of the appearance stay. Over it come, as before: the glow or the ripple, the signals of the programs (and the game mode), and the night.
