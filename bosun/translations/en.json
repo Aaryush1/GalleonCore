@@ -931,5 +931,12 @@
   "Save": "Save",
   "Save as a copy": "Save as a copy",
   "The keyboard effect was saved.": "The keyboard effect was saved.",
-  "The keyboard effect was saved as a copy.": "The keyboard effect was saved as a copy."
+  "The keyboard effect was saved as a copy.": "The keyboard effect was saved as a copy.",
+  "Corsair mode (Legacy)": "Corsair mode (Legacy)",
+  "Web Hub and the brightness kept by the keyboard": "Web Hub and the brightness kept by the keyboard",
+  "GalleonCore mode": "GalleonCore mode",
+  "Live lighting, colours, glow and ripple": "Live lighting, colours, glow and ripple",
+  "Custom effects": "Custom effects",
+  "Effects from .keys-fx files": "Effects from .keys-fx files",
+  "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.": "An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode."
 }

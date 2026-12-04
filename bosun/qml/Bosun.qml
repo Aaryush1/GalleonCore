@@ -151,7 +151,7 @@ Window {
     readonly property bool previewMoves: win.appearance !== null
         && ((win.appearance.baseType === "rainbow" && win.appearance.rainbowSpeed > 0) || (win.appearance.baseType === "sky" && win.appearance.skyAnimated))
     readonly property bool previewRuns: win.appearance !== null && (win.previewMoves || win.appearance.baseType === "sky") && win.visible && win.visibility !== Window.Minimized
-        && win.tab.kind === "keyboard" && win.keyboardView === "lighting" && win.keysShowTheDrawing
+        && win.tab.kind === "keyboard" && (win.keyboardView === "lighting" || win.keyboardView === "effects") && win.keysShowTheDrawing
 
     // What the live lighting half says about the keyboard's own brightness: it is not touched while the lighting is on (galleond does not write it
     // then), so what is shown is the value read or set before. `value` is the keyboard's unit, 0 to 1000; -1 when it is not known.
@@ -535,7 +535,7 @@ Window {
             Column {
                 id: keyboardColumn
                 y: 6
-                width: Math.min(keyboardScroll.width, 760)
+                width: Math.min(keyboardScroll.width, 982)
                 spacing: 12
 
                 Text {
@@ -579,21 +579,43 @@ Window {
                     text: qsTr("7.6.0 is the Elgato application version, not the Stream Deck firmware version. Firmware updates are performed inside the Elgato app after fully stopping Bosun and galleond.")
                 }
                 Rectangle { width: parent.width; height: 1; color: "#33ffffff" }
+                // The modes, on the left: who drives the keys. Choosing one shows its page and switches nothing; the one in force carries a dot.
                 Row {
-                    spacing: 8
-                    Pill {
-                        objectName: "viewBrightness"
-                        selected: win.keyboardView === "brightness"
-                        text: qsTr("Corsair keyboard · brightness")
-                        onClicked: win.keyboardView = "brightness"
+                    spacing: 12
+                    Column {
+                        id: modeBar
+                        objectName: "keyboardModes"
+                        spacing: 8
+                        KeyboardModeEntry {
+                            objectName: "viewBrightness"
+                            title: qsTr("Corsair mode (Legacy)")
+                            subtitle: qsTr("Web Hub and the brightness kept by the keyboard")
+                            selected: win.keyboardView === "brightness"
+                            inForce: !win.daemon.lightingActive
+                            onClicked: win.keyboardView = "brightness"
+                        }
+                        KeyboardModeEntry {
+                            objectName: "viewLighting"
+                            title: qsTr("GalleonCore mode")
+                            subtitle: qsTr("Live lighting, colours, glow and ripple")
+                            selected: win.keyboardView === "lighting"
+                            inForce: win.daemon.lightingActive && (win.keysFx === null || win.keysFx.activeName === "")
+                            onClicked: win.keyboardView = "lighting"
+                        }
+                        KeyboardModeEntry {
+                            objectName: "viewEffects"
+                            visible: win.daemon.lightingSupported && win.keysFx !== null
+                            title: qsTr("Custom effects")
+                            subtitle: qsTr("Effects from .keys-fx files")
+                            selected: win.keyboardView === "effects"
+                            inForce: win.daemon.lightingActive && win.keysFx !== null && win.keysFx.activeName !== ""
+                            onClicked: win.keyboardView = "effects"
+                        }
                     }
-                    Pill {
-                        objectName: "viewLighting"
-                        selected: win.keyboardView === "lighting"
-                        text: qsTr("Corsair keyboard · live lighting (experimental)")
-                        onClicked: win.keyboardView = "lighting"
-                    }
-                }
+                Column {
+                    id: modePages
+                    width: Math.min(760, keyboardColumn.width - modeBar.width - 12)
+                    spacing: 12
                 Column {
                     objectName: "brightnessView"
                     width: parent.width
@@ -847,13 +869,6 @@ Window {
                     visible: win.daemon.lightingSupported && win.keyGlow !== null && win.keyGlow.supported && win.keyGlow.allow
                     color: win.keyGlow !== null ? win.keyGlow.colour : "#00c8ff"
                     onPicked: picked => win.answered(win.keyGlow.setColour(picked), qsTr("The keys you press will glow in %1.").arg(picked))
-                }
-                KeysFxPanel {
-                    objectName: "keysFxPanel"
-                    visible: win.daemon.lightingSupported && win.keysFx !== null
-                    store: win.keysFx
-                    editor: win.keysFxEditor
-                    onAnswered: (error, done) => win.answered(error, done)
                 }
                 Text {
                     objectName: "liveBrightnessNote"
@@ -1304,6 +1319,30 @@ Window {
                             }
                         }
                     }
+                }
+                }
+                Column {
+                    objectName: "effectsView"
+                    width: parent.width
+                    spacing: 12
+                    visible: win.keyboardView === "effects"
+                    Text {
+                        objectName: "effectsLightingNote"
+                        visible: !win.daemon.lightingActive
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        color: "#ffb74d"
+                        font.pixelSize: 13
+                        text: qsTr("An effect only shows while the live lighting is on. Switch it on in the GalleonCore mode.")
+                    }
+                KeysFxPanel {
+                    objectName: "keysFxPanel"
+                    visible: win.keysFx !== null
+                    store: win.keysFx
+                    editor: win.keysFxEditor
+                    onAnswered: (error, done) => win.answered(error, done)
+                }
+                }
                 }
                 }
                 Rectangle { width: parent.width; height: 1; color: "#33ffffff" }

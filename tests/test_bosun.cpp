@@ -2861,7 +2861,7 @@ QtObject {
         QVERIFY(window);
         window->show();
         QVERIFY(QTest::qWaitForWindowExposed(window));
-        root->setProperty("keyboardView", QStringLiteral("lighting"));
+        root->setProperty("keyboardView", QStringLiteral("effects"));
         const auto shown = [root](const char *name) {
             const auto found = namedItems(root, QString::fromLatin1(name));
             return found.size() == 1 && found.constFirst()->isVisible();
@@ -2895,6 +2895,54 @@ QtObject {
         QVERIFY(!QFile::exists(dir.filePath("key-glow.json")));
     }
 
+    void theKeyboardTabHasThreeModesOnTheLeftAndEachShowsItsOwnPageAndChoosingOneSwitchesNothingOn()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        const bosun::AppearanceStore appearance{QString()};
+        bosun::KeysFxStore effects(dir.filePath("keys-fx")); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}, {QStringLiteral("padFollowsTabs"), false},
+                                     {QStringLiteral("keysFx"), QVariant::fromValue(&effects)}, {QStringLiteral("appearance"), QVariant::fromValue(&appearance)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        QVERIFY(root->setProperty("currentTab", 3));
+        auto *window = qobject_cast<QQuickWindow *>(root);
+        QVERIFY(window);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const auto shown = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && found.constFirst()->isVisible();
+        };
+        const auto click = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && QMetaObject::invokeMethod(found.constFirst(), "clicked");
+        };
+        QVERIFY(shown("keyboardModes"));
+        QVERIFY(shown("viewBrightness"));
+        QVERIFY(shown("viewLighting"));
+        QVERIFY(shown("viewEffects"));
+        QVERIFY(click("viewBrightness"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("brightnessView") && !shown("lightingView") && !shown("effectsView"), 3000);
+        QVERIFY(click("viewLighting"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("brightnessView") && shown("lightingView") && !shown("effectsView"), 3000);
+        QVERIFY(!shown("keysFxPanel")); // the effects are no longer in the GalleonCore page
+        QVERIFY(click("viewEffects"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("brightnessView") && !shown("lightingView") && shown("effectsView") && shown("keysFxPanel"), 3000);
+        QVERIFY(!QDir(dir.filePath("keys-fx")).exists()); // looking at the modes writes nothing
+    }
+
     void theKeyboardEffectEditorChangesTheFieldsRefusesWhatBreaksTheFormatAndSavesOverTheFile()
     {
         const QTemporaryDir dir;
@@ -2924,7 +2972,7 @@ QtObject {
         QVERIFY(window);
         window->show();
         QVERIFY(QTest::qWaitForWindowExposed(window));
-        root->setProperty("keyboardView", QStringLiteral("lighting"));
+        root->setProperty("keyboardView", QStringLiteral("effects"));
         const auto shown = [root](const char *name) {
             const auto found = namedItems(root, QString::fromLatin1(name));
             return found.size() == 1 && found.constFirst()->isVisible();
