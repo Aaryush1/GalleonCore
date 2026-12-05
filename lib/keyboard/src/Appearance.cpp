@@ -66,6 +66,8 @@ constexpr double Lightness = 0.55;
         const SkyPlace where = skyPlaceOf(position.y);
         return where.strip ? skyStripColour(sky.front()) : sky.at(static_cast<std::size_t>(where.row));
     }
+    case BaseType::Texture:
+        return appearance.perLed.at(position.led);
     case BaseType::Uniform:
     case BaseType::Matrix: // the rain is drawn as a whole, below
         break;

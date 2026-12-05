@@ -6,6 +6,7 @@
 #include "galleon/keyboard/LiveScene.h"
 #include "galleon/keyboard/SunTimes.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -29,7 +30,7 @@ struct Rgb
     friend bool operator==(const Rgb &, const Rgb &) = default;
 };
 
-enum class BaseType : std::uint8_t { Uniform, Rainbow, Sky, Matrix }; // Sky: the colours of the hour of the day (SkyPalette.h), six rows; Matrix: the hidden green rain (MatrixRain.h), given by the daemon while the easter egg runs and never written to a file
+enum class BaseType : std::uint8_t { Uniform, Rainbow, Sky, Matrix, Texture }; // Sky: the colours of the hour of the day (SkyPalette.h), six rows; Matrix: the hidden green rain (MatrixRain.h), given by the daemon while the easter egg runs and never written to a file; Texture: one colour for every LED, handed over by the daemon while a keys effect with textures plays (KeysFx.h), never written to a file either
 
 struct Retouch
 {
@@ -47,6 +48,7 @@ struct Appearance
     BaseType base = BaseType::Uniform;
     Rgb colour;               // Uniform: the colour of every LED that lights something
     int rainbowSpeed = 0;     // Rainbow: 0 = fixed, up to MaxRainbowSpeed
+    std::array<Rgb, LiveLedCount> perLed{}; // Texture: the colour of every LED, in the order of the frame
     std::vector<Retouch> retouches; // at most LiveLedCount, one per LED
     int level = LevelFull;    // 0 to LevelFull
     // Sky only: follow the real sunrise and sunset instead of the fixed hours of the mockup (off by default), and the place typed in the settings of the

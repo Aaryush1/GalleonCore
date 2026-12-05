@@ -30,6 +30,7 @@ add_library(galleon_keyboard STATIC
     include/galleon/keyboard/ReactiveGlow.h
     include/galleon/keyboard/SkyEffects.h
     include/galleon/keyboard/SkyPalette.h
+    include/galleon/keyboard/SvgImage.h
     include/galleon/keyboard/SvgTexture.h
     include/galleon/keyboard/SunTimes.h
     include/galleon/keyboard/VendorInterface.h
@@ -42,6 +43,8 @@ add_library(galleon_keyboard STATIC
     src/GameKeys.cpp
     src/KeysFx.cpp
     src/SvgTexture.cpp
+    src/SvgImage.cpp
+    src/SvgNumber.h
     src/KeyboardLink.cpp
     src/KeyIdentity.cpp
     src/KeyMap.cpp

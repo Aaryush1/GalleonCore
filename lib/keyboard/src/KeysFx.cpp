@@ -3,10 +3,12 @@
 
 #include "galleon/keyboard/KeysFx.h"
 
+#include "galleon/keyboard/SvgImage.h"
 #include "galleon/keyboard/SvgTexture.h"
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace galleon::keyboard {
 namespace {
@@ -95,7 +97,7 @@ KeysFxCheck check(const KeysFx &effect)
     return checkTextures(effect);
 }
 
-Rgb keysFxColourAt(const KeysFx &effect, double seconds)
+KeysFxSegment keysFxSegmentAt(const KeysFx &effect, double seconds)
 {
     if (check(effect).error != KeysFxError::Ok)
         return {};
@@ -107,16 +109,25 @@ Rgb keysFxColourAt(const KeysFx &effect, double seconds)
         ++current;
     const KeysFxKeyframe &from = effect.keyframes[current];
     if (from.blend == KeysFxBlend::Step)
-        return from.colour;
+        return {current, current, 0.0};
     const bool last = current + 1 == effect.keyframes.size();
     if (last && !effect.loop)
-        return from.colour; // nothing to fade to: the colour is held
-    const KeysFxKeyframe &to = last ? effect.keyframes.front() : effect.keyframes[current + 1];
-    const double end = last ? effect.duration : to.at;
+        return {current, current, 0.0}; // nothing to fade to: the colour is held
+    const std::size_t next = last ? 0 : current + 1;
+    const double end = last ? effect.duration : effect.keyframes[next].at;
     const double length = end - from.at;
     if (!(length > 0.0))
-        return from.colour; // the last keyframe is at the very end: nothing is left to fade through
-    return mix(from.colour, to.colour, std::clamp((time - from.at) / length, 0.0, 1.0));
+        return {current, current, 0.0}; // the last keyframe is at the very end: nothing is left to fade through
+    return {current, next, std::clamp((time - from.at) / length, 0.0, 1.0)};
+}
+
+Rgb keysFxColourAt(const KeysFx &effect, double seconds)
+{
+    if (check(effect).error != KeysFxError::Ok)
+        return {};
+    const KeysFxSegment segment = keysFxSegmentAt(effect, seconds);
+    const Rgb from = effect.keyframes[segment.from].colour;
+    return segment.from == segment.to ? from : mix(from, effect.keyframes[segment.to].colour, segment.share);
 }
 
 Appearance withKeysFxColour(const Appearance &shown, Rgb colour)
@@ -124,6 +135,129 @@ Appearance withKeysFxColour(const Appearance &shown, Rgb colour)
     Appearance result = shown;
     result.base = BaseType::Uniform;
     result.colour = colour;
+    result.rainbowSpeed = 0;
+    return result;
+}
+
+namespace {
+
+// The place of a LED over the picture of a texture: the box of every LED stretched to the picture (0 to 1 each way); a keyboard with one row or one column
+// of LEDs puts them in the middle.
+struct Box
+{
+    double lowX = 0.0;
+    double lowY = 0.0;
+    double spanX = 0.0;
+    double spanY = 0.0;
+};
+
+Box boxOf(std::span<const LedPosition> positions)
+{
+    Box box;
+    if (positions.empty())
+        return box;
+    double highX = positions.front().x;
+    double highY = positions.front().y;
+    box.lowX = highX;
+    box.lowY = highY;
+    for (const LedPosition &position : positions) {
+        box.lowX = std::min(box.lowX, position.x);
+        box.lowY = std::min(box.lowY, position.y);
+        highX = std::max(highX, position.x);
+        highY = std::max(highY, position.y);
+    }
+    box.spanX = highX - box.lowX;
+    box.spanY = highY - box.lowY;
+    return box;
+}
+
+std::uint8_t channelOver(double source, double below, double alpha)
+{
+    return static_cast<std::uint8_t>(std::clamp(std::lround(source * alpha + below * (1.0 - alpha)), 0L, 255L));
+}
+
+// A keyframe's colours: its colour on every LED, and its texture (if it names one) over it where the texture draws something.
+KeysFxLedColours lookOf(const KeysFxKeyframe &frame, const std::vector<SvgPixel> &pixels, std::span<const LedPosition> positions)
+{
+    KeysFxLedColours colours;
+    colours.fill(frame.colour);
+    for (std::size_t k = 0; k < pixels.size() && k < positions.size(); ++k) {
+        const std::uint16_t led = positions[k].led;
+        if (led >= LiveLedCount)
+            continue;
+        const SvgPixel &pixel = pixels[k];
+        colours.at(led) = {channelOver(pixel.red, frame.colour.red, pixel.alpha), channelOver(pixel.green, frame.colour.green, pixel.alpha),
+                           channelOver(pixel.blue, frame.colour.blue, pixel.alpha)};
+    }
+    return colours;
+}
+
+// What a texture draws at each LED, in the order of `positions`. This is the costly part, so it is done once per texture and not once per keyframe.
+std::vector<SvgPixel> pixelsOf(const std::optional<SvgImage> &image, std::span<const LedPosition> positions, const Box &box)
+{
+    std::vector<SvgPixel> pixels;
+    if (!image)
+        return pixels;
+    pixels.reserve(positions.size());
+    for (const LedPosition &position : positions) {
+        const double u = box.spanX > 0.0 ? (position.x - box.lowX) / box.spanX : 0.5;
+        const double v = box.spanY > 0.0 ? (position.y - box.lowY) / box.spanY : 0.5;
+        pixels.push_back(image->sample(u, v));
+    }
+    return pixels;
+}
+
+} // namespace
+
+std::optional<std::vector<KeysFxLedColours>> keysFxLooks(const KeysFx &effect, std::span<const LedPosition> positions)
+{
+    if (check(effect).error != KeysFxError::Ok || positions.empty())
+        return std::nullopt;
+    if (std::ranges::none_of(effect.keyframes, [](const KeysFxKeyframe &frame) { return !frame.texture.empty(); }))
+        return std::nullopt;
+    const Box box = boxOf(positions);
+    // one set of pixels per texture, worked out only if a keyframe names it
+    std::vector<std::vector<SvgPixel>> drawn(effect.textures.size());
+    std::vector<bool> done(effect.textures.size(), false);
+    const std::vector<SvgPixel> nothing;
+    std::vector<KeysFxLedColours> looks;
+    looks.reserve(effect.keyframes.size());
+    for (const KeysFxKeyframe &frame : effect.keyframes) {
+        const std::vector<SvgPixel> *pixels = &nothing;
+        for (std::size_t i = 0; i < effect.textures.size() && !frame.texture.empty(); ++i) {
+            if (effect.textures[i].id != frame.texture)
+                continue;
+            if (!done[i]) {
+                drawn[i] = pixelsOf(SvgImage::parse(effect.textures[i].svg), positions, box);
+                done[i] = true;
+            }
+            pixels = &drawn[i];
+        }
+        looks.push_back(lookOf(frame, *pixels, positions));
+    }
+    return looks;
+}
+
+KeysFxLedColours keysFxLedColoursAt(const KeysFx &effect, std::span<const KeysFxLedColours> looks, double seconds)
+{
+    KeysFxLedColours colours{};
+    if (looks.size() != effect.keyframes.size() || looks.empty())
+        return colours;
+    const KeysFxSegment segment = keysFxSegmentAt(effect, seconds);
+    colours = looks[segment.from];
+    if (segment.from == segment.to)
+        return colours;
+    const KeysFxLedColours &to = looks[segment.to];
+    for (std::size_t led = 0; led < LiveLedCount; ++led)
+        colours.at(led) = mix(colours.at(led), to.at(led), segment.share);
+    return colours;
+}
+
+Appearance withKeysFxLedColours(const Appearance &shown, const KeysFxLedColours &colours)
+{
+    Appearance result = shown;
+    result.base = BaseType::Texture;
+    result.perLed = colours;
     result.rainbowSpeed = 0;
     return result;
 }

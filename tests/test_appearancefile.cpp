@@ -39,6 +39,16 @@ private Q_SLOTS:
         QVERIFY(!parseAppearance(withBase(R"({"type":"matrix"})")).has_value()); // and no file can ask for it
     }
 
+    void thePictureOfATexturedEffectIsNeverWrittenToAFileEither()
+    {
+        const QTemporaryDir dir;
+        Appearance picture;
+        picture.base = BaseType::Texture;
+        QVERIFY(!writeAppearance(dir.filePath("lighting-appearance.json"), picture));
+        QVERIFY(!QFile::exists(dir.filePath("lighting-appearance.json")));
+        QVERIFY(!parseAppearance(withBase(R"({"type":"texture"})")).has_value());
+    }
+
     void aUniformAppearanceSurvivesBeingEncodedAndParsed()
     {
         Appearance appearance;

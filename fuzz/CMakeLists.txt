@@ -28,6 +28,7 @@ target_link_options(fuzz_live_guard PRIVATE -fsanitize=fuzzer,address,undefined)
 add_executable(fuzz_svg_texture
     fuzz_svg_texture.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/SvgTexture.cpp
+    ${PROJECT_SOURCE_DIR}/lib/keyboard/src/SvgImage.cpp
 )
 target_include_directories(fuzz_svg_texture PRIVATE ${PROJECT_SOURCE_DIR}/lib/keyboard/include)
 target_compile_options(fuzz_svg_texture PRIVATE -fsanitize=fuzzer,address,undefined)
@@ -120,6 +121,7 @@ add_executable(fuzz_keys_fx_file
     ${PROJECT_SOURCE_DIR}/daemon/GameKeysConfig.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/KeysFx.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/SvgTexture.cpp
+    ${PROJECT_SOURCE_DIR}/lib/keyboard/src/SvgImage.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/Ripple.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/GameKeys.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/KeyIdentity.cpp
