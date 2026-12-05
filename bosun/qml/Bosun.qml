@@ -519,10 +519,40 @@ Window {
         width: win.width - 60
         height: win.height - 104 - statusBar.height
 
+        // The title and the firmware line stay under the tabs while the settings of a mode are scrolled; the warnings about an old firmware scroll with the page.
+        Column {
+            id: keyboardHeader
+            objectName: "keyboardHeader"
+            y: 6
+            width: parent.width - 18
+            spacing: 12
+            Text {
+                color: "white"
+                font.pixelSize: 18
+                font.bold: true
+                text: qsTr("Keyboard and Stream Deck module")
+            }
+            Text {
+                objectName: "firmwareVersion"
+                width: parent.width
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                color: win.backend.homeWidgets.firmwareWarning ? "#ffb74d" : "#c9ced6"
+                text: win.backend.homeWidgets.firmwareVersion
+                      ? (win.backend.homeWidgets.firmwareSimulation ? qsTr("Simulation — ") : "") + qsTr("Stream Deck firmware: %1").arg(win.backend.homeWidgets.firmwareVersion)
+                      : qsTr("Stream Deck firmware: unknown — connect the module and start the updated daemon.")
+            }
+            Rectangle { width: parent.width; height: 1; color: "#33ffffff" }
+        }
+
         Flickable {
             id: keyboardScroll
             objectName: "keyboardScroll"
-            anchors.fill: parent
+            anchors.top: keyboardHeader.bottom
+            anchors.topMargin: 6
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
             anchors.rightMargin: 18  // room for the bars, always: a bar that comes and goes would move the content
             anchors.bottomMargin: 18
             // What does not fit in width is reached by the bar at the bottom: a keyboard drawn for per-key settings
@@ -538,22 +568,6 @@ Window {
                 width: Math.min(keyboardScroll.width, 2600)
                 spacing: 12
 
-                Text {
-                    color: "white"
-                    font.pixelSize: 18
-                    font.bold: true
-                    text: qsTr("Keyboard and Stream Deck module")
-                }
-                Text {
-                    objectName: "firmwareVersion"
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
-                    color: win.backend.homeWidgets.firmwareWarning ? "#ffb74d" : "#c9ced6"
-                    text: win.backend.homeWidgets.firmwareVersion
-                          ? (win.backend.homeWidgets.firmwareSimulation ? qsTr("Simulation — ") : "") + qsTr("Stream Deck firmware: %1").arg(win.backend.homeWidgets.firmwareVersion)
-                          : qsTr("Stream Deck firmware: unknown — connect the module and start the updated daemon.")
-                }
                 Text {
                     objectName: "firmwareWarning"
                     visible: win.backend.homeWidgets.firmwareWarning
@@ -578,7 +592,6 @@ Window {
                     font.pixelSize: 13
                     text: qsTr("7.6.0 is the Elgato application version, not the Stream Deck firmware version. Firmware updates are performed inside the Elgato app after fully stopping Bosun and galleond.")
                 }
-                Rectangle { width: parent.width; height: 1; color: "#33ffffff" }
                 // The modes, on the left: who drives the keys. Choosing one shows its page and switches nothing; the one in force carries a dot.
                 Row {
                     id: modeRow
@@ -594,7 +607,8 @@ Window {
                         id: modeBar
                         objectName: "keyboardModes"
                         spacing: 8
-                        y: Math.max(0, Math.min(keyboardScroll.contentY - (keyboardColumn.y + modeRow.y), modeRail.height - modeBar.height))
+                        // Nothing moves when the page starts to scroll: the bar is already where it will stay (the top gap of the column), and only a warning above it makes it scroll up to there.
+                        y: Math.max(0, Math.min(keyboardScroll.contentY - modeRow.y, modeRail.height - modeBar.height))
                         KeyboardModeEntry {
                             objectName: "viewBrightness"
                             title: qsTr("Corsair mode (Legacy)")
@@ -1447,7 +1461,7 @@ Window {
             objectName: "keyboardScrollRail"
             flickable: keyboardScroll
             anchors.right: parent.right
-            anchors.top: parent.top
+            anchors.top: keyboardScroll.top
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 18
         }

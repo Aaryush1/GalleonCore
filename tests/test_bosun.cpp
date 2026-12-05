@@ -2058,13 +2058,22 @@ QtObject {
         QVERIFY(root->setProperty("height", 600));
         QTRY_VERIFY(scroll->property("contentHeight").toDouble() > scroll->height() + 400);
 
-        // At the top the bar is where the page puts it, below the header.
+        // The title and the firmware line are pinned under the tabs: they are not in what scrolls, and they stay where they are.
+        auto *header = root->findChild<QQuickItem *>("keyboardHeader");
+        QVERIFY(header);
+        const double headerY = header->mapToScene(QPointF(0, 0)).y();
+        QVERIFY(header->height() > 20);
+        QVERIFY(header->mapToScene(QPointF(0, header->height())).y() <= scroll->mapToScene(QPointF(0, 0)).y()); // the page scrolls below it
+        // At the top the bar is where the page puts it.
         const double home = bar->mapToItem(scroll, QPointF(0, 0)).y();
-        QVERIFY(home > 20);
-        // Scrolled well down, it is still in sight: at the top of the window, whole.
-        QVERIFY(scroll->setProperty("contentY", 400.0));
-        QTRY_VERIFY(bar->mapToItem(scroll, QPointF(0, 0)).y() < 2.0);
-        QVERIFY(bar->mapToItem(scroll, QPointF(0, 0)).y() >= -1.0);
+        QVERIFY(home >= 0);
+        // Scrolled well down, it is still in sight: at the top of the window, whole, and the header has not moved.
+        // and truly fixed: it does not shift by a pixel from where it was at the top, however far the page is scrolled.
+        for (const double y : {1.0, 3.0, 6.0, 40.0, 400.0}) {
+            QVERIFY(scroll->setProperty("contentY", y));
+            QTRY_COMPARE_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y(), home, 1000);
+        }
+        QCOMPARE(header->mapToScene(QPointF(0, 0)).y(), headerY);
         // It never goes below the end of its place (the pages beside it).
         const double travel = scroll->property("contentHeight").toDouble() - scroll->height();
         QVERIFY(scroll->setProperty("contentY", travel));
