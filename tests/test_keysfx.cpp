@@ -363,29 +363,27 @@ private Q_SLOTS:
         QCOMPARE(keysFxLedColoursAt(stepping, held, 5.0).at(10), (Rgb{0, 90, 0}));
     }
 
-    void aFadeThatInvolvesAPictureEasesInAndOutWhileAColourFadeStaysStraight()
+    void aFadeBetweenPicturesGoesStraightThroughTheWholeSliceWithoutStopOrJump()
     {
-        const KeysFx pictures = halves(KeysFxBlend::Fade);
-        const KeysFxSegment quarter = keysFxSegmentAt(pictures, 1.25); // a quarter of the way: smoothstep gives 0.15625, not 0.25
-        QCOMPARE(quarter.share, 0.15625);
-        QCOMPARE(keysFxSegmentAt(pictures, 2.5).share, 0.5);
-        QCOMPARE(keysFxSegmentAt(pictures, 3.75).share, 0.84375);
-        QCOMPARE(keysFxSegmentAt(pictures, 0.0).share, 0.0);
-        KeysFx plain = halves(KeysFxBlend::Fade);
-        plain.keyframes[0].texture.clear();
-        QCOMPARE(keysFxSegmentAt(plain, 1.25).share, 0.25);
-    }
-
-    void theLastPictureFadesIntoTheFirstOneWithTheSameEasing()
-    {
-        KeysFx pictures = halves(KeysFxBlend::Fade);
-        pictures.loop = true;
-        pictures.keyframes[1].blend = KeysFxBlend::Fade;
-        pictures.keyframes[1].texture = "red"; // the fade back to the first keyframe involves a picture
-        const KeysFxSegment back = keysFxSegmentAt(pictures, 6.25); // a quarter of the way back
-        QCOMPARE(back.from, std::size_t{1});
-        QCOMPARE(back.to, std::size_t{0});
-        QCOMPARE(back.share, 0.15625);
+        // four pictures, 1.5 s each, looping: 0 -> 1 -> 2 -> 3 -> 0
+        KeysFx effect;
+        effect.name = "Four";
+        effect.duration = 6.0;
+        effect.loop = true;
+        effect.textures = {{"a", svgsamples::LeftRedRightBlue}, {"b", svgsamples::RedSquareInTheMiddle}};
+        for (std::size_t i = 0; i < 4; ++i)
+            effect.keyframes.emplace_back(1.5 * static_cast<double>(i), Rgb{0, 0, 0}, KeysFxBlend::Fade, i % 2 == 0 ? "a" : "b");
+        for (std::size_t slice = 0; slice < 4; ++slice) {
+            for (const double share : {0.0, 0.25, 0.5, 0.75}) {
+                const KeysFxSegment segment = keysFxSegmentAt(effect, 1.5 * (static_cast<double>(slice) + share));
+                QCOMPARE(segment.from, slice);
+                QCOMPARE(segment.to, (slice + 1) % 4); // the last one fades into the first
+                QVERIFY(qAbs(segment.share - share) < 1e-9);
+            }
+        }
+        // just before a keyframe the share is almost 1; at it, the next slice starts at 0: continuous, no jump
+        QVERIFY(keysFxSegmentAt(effect, 1.4999).share > 0.999);
+        QCOMPARE(keysFxSegmentAt(effect, 1.5).share, 0.0);
     }
 
     void theLooksAndTheOneColourChangeAtTheSameMoments()

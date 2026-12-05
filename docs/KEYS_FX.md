@@ -313,11 +313,11 @@ Security review of this slice (AGENTS.md, rule 7): the only new external input i
 `readSvgTextureFile` (regular file, bounded read) and `checkSvgTexture` (closed list) before it is kept in the draft, and the draft is written only through the
 strict writer. Bosun still never opens the keyboard.
 
-## Soft fades between pictures (slice 5d, 5 December 2026)
+## Continuous fades between pictures (slice 5d, 5 December 2026)
 
-A fade that involves a picture (either keyframe shows one) now eases in and out: the share of the mix follows a smoothstep (`3t² − 2t³`) instead of a
-straight line, so a picture neither starts nor stops moving abruptly at a keyframe. With four pictures the three fades follow each other softly, and when
-the effect loops the last picture fades into the first one the same way. A fade of plain colours stays a straight line, so existing effects of colours only
-play exactly as before. The easing is in `keysFxSegmentAt`, so the colour of the base, the pictures on the keyboard and the preview of Bosun all agree. No new
-input, nothing written: nothing to add to the security review.
-
+A fade, pictures included, goes in a straight line in time over the **whole** slice between two keyframes, from the first picture of a slice to the next one:
+no stop at a keyframe, no jump, the same speed throughout. With four pictures of 1.5 s each, looping, the effect is
+picture 1 → 1.5 s fade → picture 2 → 1.5 s fade → picture 3 → 1.5 s fade → picture 4 → 1.5 s fade → picture 1. The fade is worked out colour by colour over
+the colours of the pictures (LED by LED), not only between the colours of the strip. It is the same function (`keysFxSegmentAt`) for the keyboard, the base
+colour and the preview of Bosun, and the preview now steps every 50 ms like the keyboard (it was 125 ms). (An easing curve was tried and dropped: it slowed
+each fade to nothing at the keyframes, which looks like a pause.) No new input, nothing written: nothing to add to the security review.
