@@ -4,6 +4,8 @@
 // The changes the effect editor makes, one at a time: each one keeps the effect valid or is refused with a reason and changes nothing.
 #include "KeysFxEdit.h"
 
+#include "SvgSamples.h"
+
 #include <QTest>
 
 using namespace galleond;
@@ -75,11 +77,11 @@ private Q_SLOTS:
         KeysFx effect = start();
         effect.duration = MaxKeysFxSeconds;
         while (effect.keyframes.size() < MaxKeysFxKeyframes && effect.keyframes.back().at + 0.1 < effect.duration) {
-            effect.keyframes.push_back({effect.keyframes.back().at + 0.5, {1, 2, 3}, KeysFxBlend::Step});
+            effect.keyframes.emplace_back(effect.keyframes.back().at + 0.5, Rgb{1, 2, 3}, KeysFxBlend::Step);
         }
         effect.keyframes.resize(std::min(effect.keyframes.size(), MaxKeysFxKeyframes));
         while (effect.keyframes.size() < MaxKeysFxKeyframes)
-            effect.keyframes.push_back({effect.keyframes.back().at + 0.1, {1, 2, 3}, KeysFxBlend::Step});
+            effect.keyframes.emplace_back(effect.keyframes.back().at + 0.1, Rgb{1, 2, 3}, KeysFxBlend::Step);
         QVERIFY(!addKeysFxKeyframe(effect).isEmpty());
         QCOMPARE(effect.keyframes.size(), MaxKeysFxKeyframes);
     }
@@ -202,6 +204,28 @@ private Q_SLOTS:
             }
             mustPass(effect);
         }
+    }
+
+    void editingNeverDropsTheTexturesOrWhatAKeyframeNames()
+    {
+        KeysFx effect = start();
+        effect.textures = {{"sky", svgsamples::Simple}};
+        effect.keyframes[1].texture = "sky";
+        mustPass(effect);
+        const std::vector<KeysFxTexture> textures = effect.textures;
+        QCOMPARE(setKeysFxName(effect, "Renamed"), QString());
+        QCOMPARE(setKeysFxDuration(effect, 8.0), QString());
+        QCOMPARE(setKeysFxKeyframeColour(effect, 1, "#102030"), QString());
+        QCOMPARE(setKeysFxKeyframeFade(effect, 1, true), QString());
+        QCOMPARE(setKeysFxKeyframeTime(effect, 1, 6.0), QString());
+        QCOMPARE(addKeysFxKeyframe(effect), QString());
+        QVERIFY(effect.textures == textures);
+        QCOMPARE(effect.keyframes[1].texture, std::string("sky"));
+        mustPass(effect);
+        // the last keyframe that names it is removed: the texture stays in the file, an unused texture is not an error
+        QCOMPARE(removeKeysFxKeyframe(effect, 1), QString());
+        QVERIFY(effect.textures == textures);
+        mustPass(effect);
     }
 };
 

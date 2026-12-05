@@ -132,8 +132,8 @@ The file is JSON with exactly these keys (an extra or missing key, or a value of
 - Colours are `#rrggbb`, exactly. The name is 1 to 64 plain ASCII characters (never a path or an author).
 - Limits (any excess refuses the whole file): 256 KiB, 64 keyframes, 32 instructions, 60 seconds. The checks are the same in the reader and in the
   model, and a file that passes is written back as the same effect.
-- **No pictures in version 1.** The SVG textures and their active-content rules (listed above) come in a later slice, with their own validator; until then a
-  file has no way to carry one, so a file that tries is refused as having an unknown key.
+- **No pictures in version 1.** A version 1 file has no way to carry a texture: a `textures` part or a `texture` in a keyframe is refused as an unknown key.
+  Textures are version 2, below.
 - A duplicated key inside one JSON object is not detected (the parser keeps the last one); the file is still checked in full afterwards.
 
 ## First reactive effect: the ripple (idea of the owner, 3 December 2026)
@@ -220,3 +220,51 @@ is not version 1 is refused), and what is saved in the folder is **the effect th
 effect** (numbered if it is taken, never over another effect): never the bytes of the file as they came, never a name or a path taken from the file. Importing never
 plays the effect and never touches the choice of the glow. Exporting reads the effect in full again, writes it atomically, only to a name ending in `.keys-fx`, never
 to a folder and never over the played copy. The number of effects in the list stays bounded (64).
+
+## SVG textures: the format, version 2 (slice 5a, 5 December 2026)
+
+Version 2 adds the textures and nothing else. The file is the same JSON object plus one more part, and a keyframe may name a texture:
+
+```json
+{ "format": "galleon-keys-fx", "version": 2, "name": "Sky", "duration": 20, "loop": true,
+  "keyframes": [ {"at": 0, "colour": "#000040", "texture": "dawn"}, {"at": 10, "colour": "#0030a0", "blend": "fade"} ],
+  "instructions": [],
+  "textures": [ {"id": "dawn", "svg": "<svg viewBox=\"0 0 100 40\"><rect width=\"100\" height=\"40\" fill=\"#102\"/></svg>"} ] }
+```
+
+- Exactly the parts of version 1 plus `textures` (a list, possibly empty). At most **4** textures, at most **128 KiB** of SVG text all together, inside the
+  256 KiB of the file. A texture is `{"id", "svg"}` and nothing else; the id is 1 to 16 of `a-z`, `0-9` and `-`, unique in the file.
+- A keyframe may have `"texture"`: the id of a texture of the file. Its `colour` stays required: it is what is shown where a texture cannot be (and in every
+  version of the program that does not play textures). A texture that no keyframe names is allowed.
+- The writer writes version 1 as long as there is no texture and no keyframe names one, so a file without pictures stays readable by earlier versions. A file that
+  would be larger than 256 KiB once written (the JSON escapes make a line break two bytes) is not written, never cut.
+- **In this slice the textures are only stored, checked and carried** (create, import, export, edit keep them). Drawing a texture into the 146 LED colours, the fade
+  between two textures and their preview come in the next slice; the colour of the base is still the colour of the keyframes.
+
+### What an SVG texture may contain (`lib/keyboard/SvgTexture.h`, `checkSvgTexture`)
+
+An SVG file is an image that can also be a program. A texture comes from somebody else, so it is accepted **only if everything in it is on a short list of what is
+known to be harmless**; one thing off the list refuses the whole texture (and so the whole file). The list is of what is allowed, not of what is forbidden: an
+element or attribute nobody thought of is refused. Nothing is cleaned or rewritten, the bytes that were checked are the bytes that are kept.
+
+| Part | Allowed | Everything else |
+|---|---|---|
+| Document | one root `svg`; printable ASCII, space, tab, line breaks; no text between elements | any other byte (UTF-8, control characters, a NUL), an XML declaration, `DOCTYPE`, comment, CDATA, processing instruction, **any `&`** (so no entity, no billion-laughs), a second root |
+| Elements | `svg` (root), `g`, `defs` (only in `svg`), `linearGradient` and `radialGradient` (only in `defs`), `stop` (only in a gradient), `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path` (in `svg` or `g`; shapes have no child) | `script`, `foreignObject`, `image`, `use`, `style`, `text`, `a`, `animate`, `animateTransform`, `set`, `filter`, `mask`, `pattern`, `symbol`, `switch`, `metadata`, any namespace prefix |
+| Attributes | a short list per element (below) | `style`, `class`, `href`, `xlink:href`, every `on...` event, `data-...`, editor metadata (`inkscape:`, `sodipodi:`), a repeated attribute, more than 16 per element |
+| Colours | `none`, `#rgb`, `#rrggbb`, and `url(#id)` of a gradient **of the same texture** (the id must exist and be a gradient) | names (`red`), `rgb()`, `currentColor`, any other `url(...)` |
+| Numbers | plain decimal numbers (`12`, `-.5`, `1e2`), at most 24 characters, at most 1,000,000 in size, no unit (a few gradient values take `%`) | `inf`, `nan`, hexadecimal, units (`px`), a number out of range |
+| Transforms | `matrix(6)`, `translate(1-2)`, `scale(1-2)`, `rotate(1 or 3)`, `skewX(1)`, `skewY(1)`; at most 8 of them, 256 characters | anything else |
+| Path data | `M L H V C S Q T Z` (and their lower-case forms), starting with a move, the right number of numbers for each command | arcs (`A`, `a`), an unknown letter, a missing number |
+| Size | 128 KiB, 8 levels, 500 elements, 30,000 numbers, 32 KiB in one attribute | refused as too big |
+
+The attributes: `svg`: `viewBox` (required, positive size), `width`, `height`, `xmlns` (only `http://www.w3.org/2000/svg`), `version` (`1.0` or `1.1`),
+`preserveAspectRatio` (a few fixed words). `g` and the shapes: `id`, `fill`, `stroke`, `stroke-width`, `opacity`, `fill-opacity`, `stroke-opacity`, `fill-rule`,
+`stroke-linecap`, `stroke-linejoin`, `transform`, plus their own geometry (`x y width height rx ry`, `cx cy r rx ry`, `x1 y1 x2 y2`, `points` with pairs of
+numbers, `d`). `defs`: `id`. Gradients: `id`, their coordinates, `gradientUnits`, `gradientTransform`, `spreadMethod`. `stop`: `offset`, `stop-color`, `stop-opacity`.
+
+Security review of this slice (AGENTS.md, rule 7), for the pull request: the texture is external data and is validated in full before anything uses it (length,
+characters, structure, values, references); a texture is read with no parser of the system (no XML library, so no external entity, DTD or network access is possible),
+by a single scanner with an explicit stack, bounded in time and memory; the check is pure (nothing is opened, logged or kept) and its error messages carry
+no part of the texture; it is fuzzed (`fuzz/fuzz_svg_texture.cpp`, 60 s in the CI, and the keys-effect file fuzzer reaches it) and tested with an attack corpus
+(`tests/test_svgtexture.cpp`, `tests/test_keysfxfile.cpp`). Nothing here observes a key press, and a texture cannot carry or receive one.

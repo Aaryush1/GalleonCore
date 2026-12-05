@@ -24,10 +24,13 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
         return 0;
     }
     const KeysFx &effect = *read.effect;
-    if (check(effect).error != KeysFxError::Ok || effect.keyframes.size() > MaxKeysFxKeyframes || effect.instructions.size() > MaxKeysFxInstructions
+    if (check(effect).error != KeysFxError::Ok || effect.keyframes.size() > MaxKeysFxKeyframes || effect.instructions.size() > MaxKeysFxInstructions || effect.textures.size() > MaxKeysFxTextures
         || size > MaxKeysFxFileBytes || !(effect.duration > 0.0) || effect.duration > MaxKeysFxSeconds)
         __builtin_trap(); // accepted, and not within the limits
     const QByteArray written = encodeKeysFx(effect);
+    // A file with textures that is near the limit can be larger once written indented and escaped again: it is then not written (and not imported), never cut.
+    if (written.isEmpty() && !effect.textures.empty() && size > MaxKeysFxFileBytes / 2)
+        return 0;
     const KeysFxRead again = readKeysFx(written);
     if (written.isEmpty() || !again.effect || !(*again.effect == effect))
         __builtin_trap(); // does not survive being written and read again

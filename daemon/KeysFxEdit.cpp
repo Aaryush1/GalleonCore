@@ -206,6 +206,11 @@ QString keysFxProblem(const KeysFx &effect)
     case KeysFxError::KeyframeAfterTheEnd: return QStringLiteral("a keyframe is after the end of the effect");
     case KeysFxError::TooManyInstructions: return QStringLiteral("there are too many instructions");
     case KeysFxError::BadRipple: return QStringLiteral("the settings of a ripple are not valid");
+    case KeysFxError::TooManyTextures: return QStringLiteral("there are too many textures");
+    case KeysFxError::TexturesTooBig: return QStringLiteral("the textures are too big together");
+    case KeysFxError::BadTextureId: return QStringLiteral("the name of a texture is not valid");
+    case KeysFxError::BadTexture: return QStringLiteral("a texture is not accepted");
+    case KeysFxError::UnknownTexture: return QStringLiteral("a keyframe names a texture that does not exist");
     }
     return QStringLiteral("the effect is not valid");
 }

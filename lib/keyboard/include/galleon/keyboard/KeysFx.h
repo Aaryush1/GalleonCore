@@ -10,15 +10,17 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
-// The model of a `*.keys-fx` effect file (docs/KEYS_FX.md, "Rules of the format"), version 1: a base colour that changes with time, and a few reactions.
+// The model of a `*.keys-fx` effect file (docs/KEYS_FX.md, "Rules of the format"): a base colour that changes with time, a few reactions and, from version 2,
+// up to MaxKeysFxTextures SVG textures (checkSvgTexture, SvgTexture.h) that keyframes may name.
 // This file is the PURE MODEL: what an effect is, its limits, its checks, and what colour the base has at a given time. Reading a file and playing it are
 // elsewhere (daemon/KeysFxFile.h, and the lighting later). Nothing here reads, sends, saves or logs anything.
 //
 // What the privacy rules of AGENTS.md ("Security and privacy by design") make of this:
 //   - An effect is DECLARATIVE DATA. It holds colours, times and the settings of a few built-in reactions; no script, no expression, no executable of any
-//     kind, and (version 1) no picture. galleond interprets it.
+//     kind. A texture is an SVG on a closed list of harmless elements and attributes, checked as a whole (SvgTexture.h); galleond interprets it.
 //   - A reaction says "when a key goes down, do this" (rule 2: a behaviour is requested). The effect NEVER receives which key was pressed, in what order
 //     or how often, and nothing in the model can hold such a thing.
 //   - The limits are PER FILE and any excess refuses the file as a whole: it is never cleaned or corrected (rule: external data is untrusted). They keep a
@@ -30,15 +32,26 @@ inline constexpr std::size_t MaxKeysFxKeyframes = 64;           // in total for 
 inline constexpr std::size_t MaxKeysFxInstructions = 32;        // in total for the file
 inline constexpr double MaxKeysFxSeconds = 60.0;                // the longest timeline
 inline constexpr std::size_t MaxKeysFxNameBytes = 64;
+inline constexpr std::size_t MaxKeysFxTextures = 4;
+inline constexpr std::size_t MaxKeysFxTextureBytes = 128U * 1024U; // all the textures of the file together, inside the 256 KiB of the file
+inline constexpr std::size_t MaxKeysFxTextureIdBytes = 16;
 
 // How the colour goes from a keyframe to the next one. A fade is a mode of the passage: it creates no keyframe.
 enum class KeysFxBlend : std::uint8_t { Step, Fade };
 
 struct KeysFxKeyframe
 {
+    // A constructor and not an aggregate, so that the many `{at, colour, blend}` of the code and the tests need no fourth value.
+    explicit KeysFxKeyframe() = default;
+    KeysFxKeyframe(double atSeconds, Rgb withColour, KeysFxBlend withBlend = KeysFxBlend::Step, std::string withTexture = {})
+        : at(atSeconds), colour(withColour), blend(withBlend), texture(std::move(withTexture))
+    {
+    }
+
     double at = 0.0; // seconds from the start of the effect
     Rgb colour;
     KeysFxBlend blend = KeysFxBlend::Step; // how the colour leaves this keyframe
+    std::string texture;                   // the id of one of the textures of the effect, or empty for none; `colour` stays the fallback
 
     friend bool operator==(const KeysFxKeyframe &, const KeysFxKeyframe &) = default;
 };
@@ -56,6 +69,15 @@ struct KeysFxInstruction
     friend bool operator==(const KeysFxInstruction &, const KeysFxInstruction &) = default;
 };
 
+// An SVG texture: an id of the file (1 to MaxKeysFxTextureIdBytes of a-z, 0-9 and "-", unique) and the SVG text, which passes checkSvgTexture.
+struct KeysFxTexture
+{
+    std::string id;
+    std::string svg;
+
+    friend bool operator==(const KeysFxTexture &, const KeysFxTexture &) = default;
+};
+
 struct KeysFx
 {
     std::string name;     // 1 to MaxKeysFxNameBytes printable ASCII characters; never a path or an author's name
@@ -63,6 +85,7 @@ struct KeysFx
     bool loop = true;      // after `duration` it starts again; else it holds its last colour
     std::vector<KeysFxKeyframe> keyframes;
     std::vector<KeysFxInstruction> instructions;
+    std::vector<KeysFxTexture> textures;
 
     friend bool operator==(const KeysFx &, const KeysFx &) = default;
 };
@@ -77,7 +100,12 @@ enum class KeysFxError : std::uint8_t {
     KeyframesNotInOrder,    // not strictly increasing (also a time that is not a number)
     KeyframeAfterTheEnd,    // a keyframe later than `duration`
     TooManyInstructions,
-    BadRipple               // the settings of a ripple are not valid (Ripple.h)
+    BadRipple,              // the settings of a ripple are not valid (Ripple.h)
+    TooManyTextures,
+    TexturesTooBig,         // the textures together are more than MaxKeysFxTextureBytes
+    BadTextureId,           // the id of a texture is not valid, or is used twice (index: the texture)
+    BadTexture,             // a texture does not pass checkSvgTexture (index: the texture)
+    UnknownTexture          // a keyframe names a texture the effect does not have (index: the keyframe)
 };
 
 struct KeysFxCheck
@@ -87,6 +115,7 @@ struct KeysFxCheck
 };
 
 [[nodiscard]] bool isValidKeysFxName(const std::string &name);
+[[nodiscard]] bool isValidKeysFxTextureId(const std::string &id);
 
 // Whether the effect can be used. The first problem found is the one given. Pure.
 [[nodiscard]] KeysFxCheck check(const KeysFx &effect);

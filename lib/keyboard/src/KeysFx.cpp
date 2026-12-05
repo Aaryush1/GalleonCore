@@ -3,6 +3,8 @@
 
 #include "galleon/keyboard/KeysFx.h"
 
+#include "galleon/keyboard/SvgTexture.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -27,6 +29,43 @@ bool isValidKeysFxName(const std::string &name)
     return !name.empty() && name.size() <= MaxKeysFxNameBytes
            && std::ranges::all_of(name, [](char c) { return c >= 0x20 && c <= 0x7E; });
 }
+
+bool isValidKeysFxTextureId(const std::string &id)
+{
+    return !id.empty() && id.size() <= MaxKeysFxTextureIdBytes
+           && std::ranges::all_of(id, [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'; });
+}
+
+namespace {
+
+// The textures: how many, how big together, a valid unique id each, each one passing the strict SVG check, and every keyframe naming one that exists.
+KeysFxCheck checkTextures(const KeysFx &effect)
+{
+    if (effect.textures.size() > MaxKeysFxTextures)
+        return {KeysFxError::TooManyTextures, MaxKeysFxTextures};
+    std::size_t bytes = 0;
+    for (const KeysFxTexture &texture : effect.textures)
+        bytes += texture.svg.size();
+    if (bytes > MaxKeysFxTextureBytes)
+        return {KeysFxError::TexturesTooBig, 0};
+    for (std::size_t i = 0; i < effect.textures.size(); ++i) {
+        const KeysFxTexture &texture = effect.textures[i];
+        const bool repeated = std::ranges::any_of(effect.textures.begin(), effect.textures.begin() + static_cast<std::ptrdiff_t>(i),
+                                                  [&](const KeysFxTexture &earlier) { return earlier.id == texture.id; });
+        if (!isValidKeysFxTextureId(texture.id) || repeated)
+            return {KeysFxError::BadTextureId, i};
+        if (!checkSvgTexture(texture.svg).ok())
+            return {KeysFxError::BadTexture, i};
+    }
+    for (std::size_t i = 0; i < effect.keyframes.size(); ++i) {
+        const std::string &wanted = effect.keyframes[i].texture;
+        if (!wanted.empty() && std::ranges::none_of(effect.textures, [&](const KeysFxTexture &texture) { return texture.id == wanted; }))
+            return {KeysFxError::UnknownTexture, i};
+    }
+    return {};
+}
+
+} // namespace
 
 KeysFxCheck check(const KeysFx &effect)
 {
@@ -53,7 +92,7 @@ KeysFxCheck check(const KeysFx &effect)
         if (effect.instructions[i].reaction == KeysFxReaction::Ripple && !isValidRippleSettings(effect.instructions[i].ripple))
             return {KeysFxError::BadRipple, i};
     }
-    return {};
+    return checkTextures(effect);
 }
 
 Rgb keysFxColourAt(const KeysFx &effect, double seconds)

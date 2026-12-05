@@ -4,6 +4,8 @@
 // The model of a keys effect: its limits, its checks, and the colour of its base through time. Pure, no file.
 #include <galleon/keyboard/KeysFx.h>
 
+#include "SvgSamples.h"
+
 #include <QTest>
 
 #include <limits>
@@ -35,7 +37,7 @@ private Q_SLOTS:
         KeysFx full = twoColours();
         full.keyframes.clear();
         for (std::size_t i = 0; i < MaxKeysFxKeyframes; ++i)
-            full.keyframes.push_back({static_cast<double>(i) * 0.5, Rgb{1, 2, 3}, KeysFxBlend::Step});
+            full.keyframes.emplace_back(static_cast<double>(i) * 0.5, Rgb{1, 2, 3}, KeysFxBlend::Step);
         full.duration = MaxKeysFxSeconds;
         for (std::size_t i = 0; i < MaxKeysFxInstructions; ++i)
             full.instructions.push_back({KeysFxReaction::Glow, Rgb{9, 9, 9}, {}});
@@ -47,7 +49,7 @@ private Q_SLOTS:
         KeysFx effect = twoColours();
         effect.keyframes.clear();
         for (std::size_t i = 0; i <= MaxKeysFxKeyframes; ++i)
-            effect.keyframes.push_back({static_cast<double>(i) * 0.5, Rgb{}, KeysFxBlend::Step});
+            effect.keyframes.emplace_back(static_cast<double>(i) * 0.5, Rgb{}, KeysFxBlend::Step);
         QCOMPARE(check(effect).error, KeysFxError::TooManyKeyframes);
     }
 
@@ -73,17 +75,17 @@ private Q_SLOTS:
         effect.keyframes.front().at = 0.5;
         QCOMPARE(check(effect).error, KeysFxError::FirstKeyframeNotAtZero);
         effect = twoColours();
-        effect.keyframes.push_back({4.0, Rgb{}, KeysFxBlend::Step}); // the same instant twice
+        effect.keyframes.emplace_back(4.0, Rgb{}, KeysFxBlend::Step); // the same instant twice
         QCOMPARE(check(effect).error, KeysFxError::KeyframesNotInOrder);
         QCOMPARE(check(effect).index, std::size_t{2});
         effect = twoColours();
-        effect.keyframes.push_back({3.0, Rgb{}, KeysFxBlend::Step}); // back in time
+        effect.keyframes.emplace_back(3.0, Rgb{}, KeysFxBlend::Step); // back in time
         QCOMPARE(check(effect).error, KeysFxError::KeyframesNotInOrder);
         effect = twoColours();
-        effect.keyframes.push_back({std::numeric_limits<double>::quiet_NaN(), Rgb{}, KeysFxBlend::Step});
+        effect.keyframes.emplace_back(std::numeric_limits<double>::quiet_NaN(), Rgb{}, KeysFxBlend::Step);
         QCOMPARE(check(effect).error, KeysFxError::KeyframesNotInOrder);
         effect = twoColours();
-        effect.keyframes.push_back({10.5, Rgb{}, KeysFxBlend::Step}); // after the end
+        effect.keyframes.emplace_back(10.5, Rgb{}, KeysFxBlend::Step); // after the end
         QCOMPARE(check(effect).error, KeysFxError::KeyframeAfterTheEnd);
         effect = twoColours();
         effect.keyframes.clear();
@@ -242,6 +244,67 @@ private Q_SLOTS:
         const auto layers = keysFxLayers(effect);
         QCOMPARE(layers.size(), std::size_t{1});
         QCOMPARE(layers.front().colour, (Rgb{1, 1, 1}));
+    }
+
+    void texturesAreCheckedAsAWholeAndNoneIsValid()
+    {
+        const std::string svg = svgsamples::Simple;
+        KeysFx effect = twoColours();
+        QCOMPARE(check(effect).error, KeysFxError::Ok); // no texture: version 1 effects stay valid
+        effect.textures = {{"sky", svg}, {"sea", svg}};
+        effect.keyframes[0].texture = "sky";
+        QCOMPARE(check(effect).error, KeysFxError::Ok);
+
+        KeysFx bad = effect;
+        bad.textures = {{"a", svg}, {"b", svg}, {"c", svg}, {"d", svg}, {"e", svg}};
+        QCOMPARE(check(bad).error, KeysFxError::TooManyTextures);
+
+        bad = effect;
+        bad.keyframes[0].texture = "none-such";
+        const KeysFxCheck unknown = check(bad);
+        QCOMPARE(unknown.error, KeysFxError::UnknownTexture);
+        QCOMPARE(unknown.index, std::size_t{0});
+
+        for (const char *id : {"", "Sky", "a b", "a_b", "this-id-is-too-long"}) {
+            bad = effect;
+            bad.keyframes[0].texture.clear();
+            bad.textures = {{id, svg}};
+            QVERIFY2(check(bad).error == KeysFxError::BadTextureId, id);
+        }
+        bad = effect;
+        bad.textures = {{"same", svg}, {"same", svg}};
+        bad.keyframes[0].texture.clear();
+        const KeysFxCheck twice = check(bad);
+        QCOMPARE(twice.error, KeysFxError::BadTextureId);
+        QCOMPARE(twice.index, std::size_t{1});
+
+        bad = effect;
+        bad.textures = {{"sky", svg}, {"evil", "<svg viewBox=\"0 0 1 1\"><script/></svg>"}};
+        const KeysFxCheck active = check(bad);
+        QCOMPARE(active.error, KeysFxError::BadTexture);
+        QCOMPARE(active.index, std::size_t{1});
+    }
+
+    void theTexturesTogetherAreLimitedNotJustEachOne()
+    {
+        const std::string pad(MaxKeysFxTextureBytes / 3, ' ');
+        const std::string svg = "<svg viewBox=\"0 0 1 1\">" + pad + "</svg>";
+        KeysFx effect = twoColours();
+        effect.textures = {{"a", svg}, {"b", svg}, {"c", svg}};
+        QCOMPARE(check(effect).error, KeysFxError::TexturesTooBig);
+        effect.textures.pop_back();
+        QCOMPARE(check(effect).error, KeysFxError::Ok);
+    }
+
+    void aTextureNeverChangesTheColourOfTheBase()
+    {
+        // Textures are not played yet: the colour of the base is the one of the keyframes, with or without them.
+        const KeysFx plain = twoColours();
+        KeysFx textured = plain;
+        textured.textures = {{"sky", svgsamples::Simple}};
+        textured.keyframes[0].texture = "sky";
+        for (const double seconds : {0.0, 1.0, 4.0, 7.5, 12.0})
+            QCOMPARE(keysFxColourAt(textured, seconds), keysFxColourAt(plain, seconds));
     }
 };
 

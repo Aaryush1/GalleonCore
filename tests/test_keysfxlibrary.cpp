@@ -9,6 +9,8 @@
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
+#include "SvgSamples.h"
+
 #include <QTest>
 
 using namespace galleond;
@@ -245,6 +247,29 @@ private Q_SLOTS:
         QCOMPARE(read(library.filePath(file)), encodeKeysFx(named("Friend ocean"))); // what the reader understood, written again: not the bytes as they came
         QVERIFY(!QFile::exists(library.filePath("active.keys-fx"))); // importing never plays it
         QFile::remove(source);
+    }
+
+    void aFileWithTexturesIsImportedAsTheReaderUnderstoodItAndAnActiveOneIsNot()
+    {
+        const QTemporaryDir library;
+        const QTemporaryDir elsewhere;
+        galleon::keyboard::KeysFx effect = named("Pictured");
+        effect.textures = {{"sky", svgsamples::Simple}};
+        effect.keyframes[0].texture = "sky";
+        const QByteArray given = encodeKeysFx(effect);
+        QVERIFY(given.contains("\"version\": 2"));
+        write(elsewhere.filePath("pictured.keys-fx"), given);
+        QString file;
+        QVERIFY2(importKeysFx(library.path(), elsewhere.filePath("pictured.keys-fx"), &file).isEmpty(), "a texture on the list is imported");
+        QCOMPARE(read(library.filePath(file)), given);
+
+        // the same file with an active texture: refused whole, nothing is written
+        QByteArray active = given;
+        active.replace("<rect", "<script/><rect");
+        write(elsewhere.filePath("active.keys-fx"), active);
+        const QStringList before = QDir(library.path()).entryList(QDir::Files);
+        QVERIFY(!importKeysFx(library.path(), elsewhere.filePath("active.keys-fx")).isEmpty());
+        QCOMPARE(QDir(library.path()).entryList(QDir::Files), before);
     }
 
     void aFileThatIsNotAnEffectOrIsTooBigOrIsNotAFileIsRefusedAndNothingIsWritten()
