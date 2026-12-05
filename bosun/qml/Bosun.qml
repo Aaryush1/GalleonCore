@@ -607,7 +607,8 @@ Window {
                         id: modeBar
                         objectName: "keyboardModes"
                         spacing: 8
-                        y: Math.max(0, Math.min(keyboardScroll.contentY - (keyboardColumn.y + modeRow.y), modeRail.height - modeBar.height))
+                        // Nothing moves when the page starts to scroll: the bar is already where it will stay (the top gap of the column), and only a warning above it makes it scroll up to there.
+                        y: Math.max(0, Math.min(keyboardScroll.contentY - modeRow.y, modeRail.height - modeBar.height))
                         KeyboardModeEntry {
                             objectName: "viewBrightness"
                             title: qsTr("Corsair mode (Legacy)")
