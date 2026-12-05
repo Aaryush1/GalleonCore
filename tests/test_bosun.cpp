@@ -3449,6 +3449,7 @@ QtObject {
         };
         QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxCreate"), 3000);
         QVERIFY(!shown("keysFxImport")); // no file chooser here: import and export are not offered
+        QVERIFY(shown("keysFxFindOnWebsite")); // the way to the published effects needs no file chooser
         QVERIFY(click("keysFxCreate"));
         QTRY_VERIFY_WITH_TIMEOUT(editor.editing() && shown("keysFxEditorForm"), 3000); // the new effect is open to be set
         QCOMPARE(editor.name(), QStringLiteral("My effect"));
