@@ -43,6 +43,7 @@
 #include <QQmlProperty>
 #include <QQmlPropertyMap>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QPointer>
 #include <QScopedPointer>
 #include <QQuickItem>
@@ -3327,6 +3328,7 @@ QtObject {
         QTRY_VERIFY_WITH_TIMEOUT(shown("themeIncoming"), 3000);
         QCOMPARE(text("themeIncomingName"), QStringLiteral("Mine"));
         QVERIFY(text("themeIncomingDetails").contains(QStringLiteral("A. Person")));
+        QVERIFY(!text("themeIncomingDetails").contains(QRegularExpression(QStringLiteral("(^|\\D)1 (keys|pictures|wallpapers)")))); // a count of one is never plural
         QVERIFY(shown("themeIncomingDials")); // the theme says what the dials do: the box is offered, unticked
         QCOMPARE(backend.themes().size(), 2); // nothing installed by being shown
 
