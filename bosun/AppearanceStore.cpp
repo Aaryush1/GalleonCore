@@ -54,7 +54,8 @@ QString AppearanceStore::baseType() const
     case BaseType::Sky:
         return QStringLiteral("sky");
     case BaseType::Uniform:
-    case BaseType::Matrix: // the hidden rain is the daemon's: Bosun never holds it
+    case BaseType::Matrix:  // the hidden rain is the daemon's: Bosun never holds it
+    case BaseType::Texture: // nor the picture of a textured effect
         break;
     }
     return QStringLiteral("uniform");

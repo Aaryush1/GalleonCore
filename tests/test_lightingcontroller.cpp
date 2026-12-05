@@ -10,6 +10,7 @@
 #include "BrightnessCurve.h"
 #include "LightingAppearanceApplier.h"
 #include "KeysFxApplier.h"
+#include "SvgSamples.h"
 #include "KeysFxFile.h"
 #include "KeySignalsAccess.h"
 #include "KeyGlowDriver.h"
@@ -538,6 +539,27 @@ private Q_SLOTS:
         QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{0, 0, 200}), 3000);
         QVERIFY(rig.controller->setKeysFx(std::nullopt));
         QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == pictureColour()), 3000);
+    }
+
+    void aTextureGivesEachKeyItsOwnColourAndTheTextureFadesIntoTheNextOne()
+    {
+        galleon::keyboard::KeysFx effect;
+        effect.name = "pictures";
+        effect.duration = 10.0;
+        effect.textures = {{"halves", svgsamples::LeftRedRightBlue}};
+        effect.keyframes.emplace_back(0.0, galleon::keyboard::Rgb{0, 0, 0}, galleon::keyboard::KeysFxBlend::Step, "halves");
+        effect.keyframes.emplace_back(5.0, galleon::keyboard::Rgb{0, 200, 0}, galleon::keyboard::KeysFxBlend::Step);
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.controller->setPositions({{59, 0, 0}, {60, 400, 0}}); // one at each end of the keyboard: the left key is in the red half, the right key in the blue one
+        QVERIFY(rig.controller->setKeysFx(effect));
+        rig.hold();
+        rig.advance(300);
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{255, 0, 0}), 3000);
+        QCOMPARE(ledColour(rig.frame(), 60), (std::vector<std::uint8_t>{0, 0, 255}));
+        rig.advance(5000); // the second keyframe has no texture: every key has its colour
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{0, 200, 0}), 3000);
+        QCOMPARE(ledColour(rig.frame(), 60), (std::vector<std::uint8_t>{0, 200, 0}));
     }
 
     void anEffectThatDoesNotPassTheChecksIsRefusedAndNothingChanges()

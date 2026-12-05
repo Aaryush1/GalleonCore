@@ -8,7 +8,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -124,6 +126,32 @@ struct KeysFxCheck
 // in each channel from a keyframe to the next one (the last one fades towards the first when the effect loops); a step holds the colour until the next
 // keyframe. A time that is negative or not a number counts as 0. An effect that does not pass check() gives black. Pure.
 [[nodiscard]] Rgb keysFxColourAt(const KeysFx &effect, double seconds);
+
+// Where `seconds` falls in the keyframes: the keyframe in force (`from`), the one it goes to (`to`) and how far it has gone (`share`, 0 to 1). A step, a held
+// last colour and an effect that does not pass check() give from == to and a share of 0. keysFxColourAt and the textured colours both follow it, so a colour
+// and a picture change at the same moments. Pure.
+struct KeysFxSegment
+{
+    std::size_t from = 0;
+    std::size_t to = 0;
+    double share = 0.0;
+};
+[[nodiscard]] KeysFxSegment keysFxSegmentAt(const KeysFx &effect, double seconds);
+
+// One colour for every LED of the live frame, in the order of the frame.
+using KeysFxLedColours = std::array<Rgb, LiveLedCount>;
+
+// The picture of each keyframe, LED by LED (one entry per keyframe, in order): the colour of the keyframe, and its texture (SvgImage.h) over it where the
+// texture draws something. The textures are stretched over the box of the LEDs (`positions`). Worked out ONCE for an effect, not for each frame: nullopt for
+// an effect that does not pass check(), for no position, or when no keyframe names a texture (the colour of keysFxColourAt is then all there is). Pure.
+[[nodiscard]] std::optional<std::vector<KeysFxLedColours>> keysFxLooks(const KeysFx &effect, std::span<const LedPosition> positions);
+
+// The colours of every LED `seconds` after the effect started, from the looks of keysFxLooks: the look of the keyframe in force, or a straight mix of two
+// looks LED by LED where the effect fades (the fade between two textures). All black for looks that are not one per keyframe. Pure.
+[[nodiscard]] KeysFxLedColours keysFxLedColoursAt(const KeysFx &effect, std::span<const KeysFxLedColours> looks, double seconds);
+
+// `shown` with its base replaced by those colours (BaseType::Texture): retouches and level stay, as with withKeysFxColour.
+[[nodiscard]] Appearance withKeysFxLedColours(const Appearance &shown, const KeysFxLedColours &colours);
 
 // What the effect makes of the shown appearance at `colour` (the one keysFxColourAt gave): the same appearance with its base replaced by that one colour.
 // The retouches and the level stay, so the effect is a moving BASE and nothing else. Pure.

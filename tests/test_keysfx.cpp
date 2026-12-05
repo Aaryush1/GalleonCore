@@ -296,6 +296,109 @@ private Q_SLOTS:
         QCOMPARE(check(effect).error, KeysFxError::Ok);
     }
 
+    static std::vector<LedPosition> twoKeys() { return {{10, 0.0, 0.0}, {11, 400.0, 0.0}}; }
+
+    static KeysFx halves(KeysFxBlend blend)
+    {
+        KeysFx effect;
+        effect.name = "Halves";
+        effect.duration = 10.0;
+        effect.loop = true;
+        effect.textures = {{"halves", svgsamples::LeftRedRightBlue}, {"red", svgsamples::RedSquareInTheMiddle}};
+        effect.keyframes.emplace_back(0.0, Rgb{0, 0, 0}, blend, "halves");
+        effect.keyframes.emplace_back(5.0, Rgb{0, 90, 0}, KeysFxBlend::Step);
+        return effect;
+    }
+
+    void anEffectWithNoTextureHasNoLooksAndKeepsItsOneColour()
+    {
+        QVERIFY(!keysFxLooks(twoColours(), twoKeys()));
+        KeysFx unused = twoColours();
+        unused.textures = {{"halves", svgsamples::LeftRedRightBlue}}; // a texture that no keyframe names is not drawn
+        QVERIFY(!keysFxLooks(unused, twoKeys()));
+        QVERIFY(!keysFxLooks(halves(KeysFxBlend::Step), {})); // no position: nothing to draw on
+        KeysFx bad = halves(KeysFxBlend::Step);
+        bad.keyframes[0].texture = "none-such";
+        QVERIFY(!keysFxLooks(bad, twoKeys()));
+    }
+
+    void aLookIsTheKeyframeColourWithItsTextureOverIt()
+    {
+        const auto looks = keysFxLooks(halves(KeysFxBlend::Step), twoKeys()).value_or(std::vector<KeysFxLedColours>{});
+        QVERIFY(!looks.empty());
+        QCOMPARE(looks.size(), std::size_t{2});
+        QCOMPARE(looks.at(0).at(10), (Rgb{255, 0, 0}));  // the left key is in the red half...
+        QCOMPARE(looks.at(0).at(11), (Rgb{0, 0, 255}));  // ...the right key in the blue one
+        QCOMPARE(looks.at(1).at(10), (Rgb{0, 90, 0}));   // no texture: the colour of the keyframe, on every LED
+        QCOMPARE(looks.at(1).at(11), (Rgb{0, 90, 0}));
+        QCOMPARE(looks.at(0).at(12), (Rgb{0, 0, 0}));    // a LED without a position keeps the colour of the keyframe
+    }
+
+    void whereATextureDrawsNothingTheKeyframeColourShows()
+    {
+        KeysFx effect = halves(KeysFxBlend::Step);
+        effect.keyframes[0].texture = "red"; // a red square in the middle of the picture only
+        effect.keyframes[0].colour = Rgb{7, 8, 9};
+        const std::vector<LedPosition> three{{10, 0.0, 0.0}, {11, 200.0, 0.0}, {12, 400.0, 0.0}};
+        const auto looks = keysFxLooks(effect, three).value_or(std::vector<KeysFxLedColours>{});
+        QVERIFY(!looks.empty());
+        QCOMPARE(looks.at(0).at(10), (Rgb{7, 8, 9}));
+        QCOMPARE(looks.at(0).at(11), (Rgb{255, 0, 0}));
+        QCOMPARE(looks.at(0).at(12), (Rgb{7, 8, 9}));
+    }
+
+    void aFadeMixesTwoLooksKeyByKeyAndAStepHoldsOne()
+    {
+        const KeysFx fading = halves(KeysFxBlend::Fade);
+        const auto looks = keysFxLooks(fading, twoKeys()).value_or(std::vector<KeysFxLedColours>{});
+        QVERIFY(!looks.empty());
+        const KeysFxLedColours half = keysFxLedColoursAt(fading, looks, 2.5); // half way from the first look to the second
+        QCOMPARE(half.at(10), (Rgb{128, 45, 0}));
+        QCOMPARE(half.at(11), (Rgb{0, 45, 128}));
+        QCOMPARE(keysFxLedColoursAt(fading, looks, 0.0).at(10), (Rgb{255, 0, 0}));
+        const KeysFx stepping = halves(KeysFxBlend::Step);
+        const auto held = keysFxLooks(stepping, twoKeys()).value_or(std::vector<KeysFxLedColours>{});
+        QVERIFY(!held.empty());
+        QCOMPARE(keysFxLedColoursAt(stepping, held, 2.5).at(10), (Rgb{255, 0, 0}));
+        QCOMPARE(keysFxLedColoursAt(stepping, held, 5.0).at(10), (Rgb{0, 90, 0}));
+    }
+
+    void theLooksAndTheOneColourChangeAtTheSameMoments()
+    {
+        // an effect with a texture whose keyframes have no picture over them plays the same as the plain colour
+        KeysFx effect = halves(KeysFxBlend::Fade);
+        effect.keyframes[0].texture = "red";
+        effect.keyframes[0].colour = Rgb{0, 0, 40};
+        const auto looks = keysFxLooks(effect, std::vector<LedPosition>{{10, 0.0, 0.0}, {11, 400.0, 0.0}}).value_or(std::vector<KeysFxLedColours>{});
+        QVERIFY(!looks.empty());
+        for (const double seconds : {0.0, 1.0, 2.5, 5.0, 7.5, 9.9, 12.0}) {
+            const KeysFxLedColours colours = keysFxLedColoursAt(effect, looks, seconds);
+            QCOMPARE(colours.at(10), keysFxColourAt(effect, seconds)); // the two ends are outside the little red square
+        }
+    }
+
+    void looksThatAreNotOnePerKeyframeGiveBlack()
+    {
+        const KeysFx effect = halves(KeysFxBlend::Step);
+        const std::vector<KeysFxLedColours> wrong(1);
+        QCOMPARE(keysFxLedColoursAt(effect, wrong, 1.0).at(10), (Rgb{}));
+        QCOMPARE(keysFxLedColoursAt(effect, {}, 1.0).at(10), (Rgb{}));
+    }
+
+    void anEffectAsAppearanceKeepsTheRetouchesAndTheLevel()
+    {
+        Appearance shown;
+        shown.level = 500;
+        shown.retouches = {{3, Rgb{1, 2, 3}}};
+        KeysFxLedColours colours;
+        colours.fill(Rgb{9, 9, 9});
+        const Appearance result = withKeysFxLedColours(shown, colours);
+        QCOMPARE(result.base, BaseType::Texture);
+        QCOMPARE(result.level, 500);
+        QCOMPARE(result.retouches.size(), std::size_t{1});
+        QCOMPARE(result.perLed.at(5), (Rgb{9, 9, 9}));
+    }
+
     void aTextureNeverChangesTheColourOfTheBase()
     {
         // Textures are not played yet: the colour of the base is the one of the keyframes, with or without them.

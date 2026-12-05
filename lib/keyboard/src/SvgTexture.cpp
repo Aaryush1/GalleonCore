@@ -3,12 +3,11 @@
 
 #include "galleon/keyboard/SvgTexture.h"
 
+#include "SvgNumber.h"
+
 #include <algorithm>
 #include <array>
-#include <charconv>
-#include <cmath>
 #include <string>
-#include <system_error>
 #include <vector>
 
 namespace galleon::keyboard {
@@ -16,8 +15,7 @@ namespace {
 
 using Error = SvgTextureError;
 
-constexpr double MaxMagnitude = 1.0e6;
-constexpr std::size_t MaxNumberChars = 24;
+constexpr double MaxMagnitude = svg::MaxMagnitude;
 constexpr std::size_t MaxAttributesPerElement = 16;
 constexpr std::size_t MaxTransformChars = 256;
 constexpr std::size_t MaxTransformFunctions = 8;
@@ -326,57 +324,15 @@ bool Checker::oneOf(std::string_view value, std::initializer_list<std::string_vi
     return std::ranges::any_of(words, [&](std::string_view word) { return value == word; });
 }
 
-// [+-]? (digits ('.' digits*)? | '.' digits+) ([eE] [+-]? digits+)? : read with this grammar BEFORE any conversion, because std::from_chars accepts "inf", "nan"
-// and hexadecimal forms that the SVG grammar does not.
+// The grammar and the conversion are SvgNumber.h's; this counts the numbers of the whole texture.
 bool Checker::readNumber(std::string_view s, std::size_t &i, double &out)
 {
-    const std::size_t start = i;
-    std::size_t j = i;
-    if (j < s.size() && (s[j] == '+' || s[j] == '-'))
-        ++j;
-    std::size_t digits = 0;
-    while (j < s.size() && isDigit(s[j])) {
-        ++j;
-        ++digits;
-    }
-    if (j < s.size() && s[j] == '.') {
-        ++j;
-        while (j < s.size() && isDigit(s[j])) {
-            ++j;
-            ++digits;
-        }
-    }
-    if (digits == 0)
-        return false;
-    if (j < s.size() && (s[j] == 'e' || s[j] == 'E')) {
-        std::size_t k = j + 1;
-        if (k < s.size() && (s[k] == '+' || s[k] == '-'))
-            ++k;
-        std::size_t exponent = 0;
-        while (k < s.size() && isDigit(s[k])) {
-            ++k;
-            ++exponent;
-        }
-        if (exponent > 0)
-            j = k;
-    }
-    if (j - start > MaxNumberChars)
+    if (!svg::scanNumber(s, i, out))
         return false;
     if (++numbers_ > MaxSvgNumbers) {
         numbersOverflow_ = true;
         return false;
     }
-    std::size_t from = start;
-    if (s[from] == '+')
-        ++from;
-    double value = 0.0;
-    const auto result = std::from_chars(s.data() + from, s.data() + j, value);
-    if (result.ec != std::errc{} || result.ptr != s.data() + j)
-        return false;
-    if (!std::isfinite(value) || std::fabs(value) > MaxMagnitude)
-        return false;
-    out = value;
-    i = j;
     return true;
 }
 

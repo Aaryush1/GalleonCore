@@ -223,8 +223,8 @@ QString appearancePath()
 
 bool writeAppearance(const QString &path, const Appearance &appearance)
 {
-    // The hidden rain is given by the daemon while the easter egg runs: it is never a saved appearance.
-    return appearance.base != galleon::keyboard::BaseType::Matrix && galleon::keyboard::isValid(appearance)
+    // The hidden rain and the pictures of a textured effect are given by the daemon while they play: they are never a saved appearance.
+    return appearance.base != galleon::keyboard::BaseType::Matrix && appearance.base != galleon::keyboard::BaseType::Texture && galleon::keyboard::isValid(appearance)
            && writeFileAtomically(path, encodeAppearance(appearance));
 }
 

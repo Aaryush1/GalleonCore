@@ -50,6 +50,22 @@ private slots:
         QCOMPARE(colourOf(scene, 9), (Bytes{0, 0, 0})); // no position: dark
     }
 
+    void aTextureBaseGivesEachLedItsOwnColourBeforeTheRetouchesAndTheLevel()
+    {
+        Appearance appearance;
+        appearance.base = BaseType::Texture;
+        appearance.perLed.at(0) = {200, 100, 50};
+        appearance.perLed.at(3) = {0, 255, 0};
+        appearance.perLed.at(9) = {9, 9, 9}; // no position for LED 9: it stays dark
+        appearance.retouches = {{3, {1, 2, 3}}};
+        appearance.level = 500;
+        const LiveScene scene = render(appearance);
+        QCOMPARE(colourOf(scene, 0), (Bytes{100, 50, 25}));
+        QCOMPARE(colourOf(scene, 1), (Bytes{0, 0, 0}));
+        QCOMPARE(colourOf(scene, 3), (Bytes{1, 1, 2})); // the retouch wins over the picture, then the level
+        QCOMPARE(colourOf(scene, 9), (Bytes{0, 0, 0}));
+    }
+
     void theSkyGivesEachRowOfKeysTheColourOfTheHourAndTheStripTheTopRowDimmed()
     {
         // A strip LED (y = 16.8), a LED of the top row (43), one of the third row (84) and one of the last row (146).

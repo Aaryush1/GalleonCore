@@ -101,6 +101,7 @@ public Q_SLOTS:
         m_level = appearance.level;
         m_shown = appearance;
         m_effectColour.reset(); // the effect, if there is one, is played over this appearance at the next tick
+        m_effectLedColours.reset();
         static_cast<void>(m_player.setAppearance(appearance, secondsSince(m_clock())));
     }
 
@@ -109,8 +110,11 @@ public Q_SLOTS:
     void setEffect(std::optional<galleon::keyboard::KeysFx> effect)
     {
         m_effect = std::move(effect);
+        // The pictures of the textures are worked out here, once, not at each tick (nothing when no keyframe names a texture).
+        m_effectLooks = m_effect ? galleon::keyboard::keysFxLooks(*m_effect, m_positions) : std::nullopt;
         m_effectOrigin.reset(); // the time of the first tick that plays it: the clock of the link only starts with start()
         m_effectColour.reset();
+        m_effectLedColours.reset();
         if (!m_effect && m_shown) // the appearance again, as it was asked for
             static_cast<void>(m_player.setAppearance(*m_shown, secondsSince(m_clock())));
     }
@@ -289,6 +293,14 @@ private:
             return;
         if (!m_effectOrigin)
             m_effectOrigin = secondsSince(now);
+        if (m_effectLooks) { // textures: one colour per LED, the looks of the keyframes mixed where the effect fades
+            const auto colours = galleon::keyboard::keysFxLedColoursAt(*m_effect, *m_effectLooks, secondsSince(now) - *m_effectOrigin);
+            if (m_effectLedColours && *m_effectLedColours == colours)
+                return;
+            m_effectLedColours = colours;
+            static_cast<void>(m_player.setAppearance(galleon::keyboard::withKeysFxLedColours(*m_shown, colours), secondsSince(now)));
+            return;
+        }
         const auto colour = galleon::keyboard::keysFxColourAt(*m_effect, secondsSince(now) - *m_effectOrigin);
         if (m_effectColour && *m_effectColour == colour)
             return;
@@ -336,6 +348,8 @@ private:
     std::optional<galleon::keyboard::KeysFx> m_effect;
     std::optional<double> m_effectOrigin;                 // seconds, on the worker's clock, when the effect started playing
     std::optional<galleon::keyboard::Rgb> m_effectColour; // the colour last given to the player
+    std::optional<std::vector<galleon::keyboard::KeysFxLedColours>> m_effectLooks; // the picture of each keyframe, when the effect has textures
+    std::optional<galleon::keyboard::KeysFxLedColours> m_effectLedColours;         // what was last given to the player, for such an effect
     galleon::keyboard::SignalBoard m_signals;
     galleon::keyboard::GlowBoard m_glow; // only here, only while m_glowOn: the LED and the time of each recent touch, bounded
     galleon::keyboard::RippleBoard m_ripple; // the same, for the ripple style: at most MaxRipples touches, forgotten with the glow

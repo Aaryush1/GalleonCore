@@ -238,8 +238,7 @@ Version 2 adds the textures and nothing else. The file is the same JSON object p
   version of the program that does not play textures). A texture that no keyframe names is allowed.
 - The writer writes version 1 as long as there is no texture and no keyframe names one, so a file without pictures stays readable by earlier versions. A file that
   would be larger than 256 KiB once written (the JSON escapes make a line break two bytes) is not written, never cut.
-- **In this slice the textures are only stored, checked and carried** (create, import, export, edit keep them). Drawing a texture into the 146 LED colours, the fade
-  between two textures and their preview come in the next slice; the colour of the base is still the colour of the keyframes.
+- Slice 5a only stored and checked the textures; slice 5b (below) draws them on the keyboard.
 
 ### What an SVG texture may contain (`lib/keyboard/SvgTexture.h`, `checkSvgTexture`)
 
@@ -268,3 +267,27 @@ characters, structure, values, references); a texture is read with no parser of 
 by a single scanner with an explicit stack, bounded in time and memory; the check is pure (nothing is opened, logged or kept) and its error messages carry
 no part of the texture; it is fuzzed (`fuzz/fuzz_svg_texture.cpp`, 60 s in the CI, and the keys-effect file fuzzer reaches it) and tested with an attack corpus
 (`tests/test_svgtexture.cpp`, `tests/test_keysfxfile.cpp`). Nothing here observes a key press, and a texture cannot carry or receive one.
+
+## Drawing the textures on the keyboard (slice 5b, 5 December 2026)
+
+A keyframe that names a texture shows **the texture over its own colour** (`colour` is the background: it shows wherever the texture draws nothing, and on
+every key that has no measured position). galleond plays it as follows, all in `lib/keyboard` (pure) and `daemon/LightingWorker.h`:
+
+- **The picture is not rasterised.** `SvgImage` (`SvgImage.h`) turns an already checked texture into polygons (curves cut into 12 straight pieces, circles into
+  48 sides) and works out the colour of ONE POINT by going through the shapes in order: fill (non-zero or even-odd rule), stroke, opacities, linear and radial
+  gradients, transforms. A LED is a point, so 146 points are asked, and the work and memory are bounded by what the check allows. `SvgImage::parse` runs
+  `checkSvgTexture` again itself: a texture that was not checked cannot be drawn. A heavy texture (the largest the check allows, about 24,000 segments) takes about
+  0.1 s once, when the effect is set.
+- **Where a LED is in the picture**: the box of the measured LED positions (`data/devices/galleon-100-sd-led-positions.json`) is stretched over the whole viewBox,
+  so the left edge of the keyboard is the left edge of the picture and the top row is the top.
+- **Simplifications, said plainly**: rounded corners (`rx`, `ry`) are ignored; the focus of a radial gradient (`fx`, `fy`) is ignored; strokes have round ends and
+  joins; `preserveAspectRatio` is not applied (the picture is stretched); a group's opacity multiplies the opacity of what it holds, one by one.
+- **The fade between two textures** (and between a texture and a plain colour) is a straight mix, key by key, of the two pictures
+  (`keysFxLedColoursAt`), in the same proportion as the colour of a fade (`keysFxSegmentAt`, which `keysFxColourAt` also uses: a colour and a picture change at
+  the same moments). A `step` holds the picture until the next keyframe. The pictures of the keyframes are worked out once when the effect is set, never at each
+  tick; a still picture sends one frame and then nothing.
+- The glow and the ripple (the reactions to a key press) are drawn over the picture as they are over a colour; nothing about a key press reaches a texture.
+- The picture is handed to the lighting as `BaseType::Texture` (one colour per LED). Like the hidden rain, it is **never written to a file**
+  (`writeAppearance` refuses it, `parseAppearance` does not know it).
+
+What comes next (5c): the preview of the textures in Bosun, and the editor part (choose a texture for a keyframe, add or remove a texture).
