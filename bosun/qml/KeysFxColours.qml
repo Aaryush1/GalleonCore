@@ -31,7 +31,7 @@ Column {
     onPreviewingChanged: if (colours.previewing) { colours.startedAt = Date.now(); colours.clock = 0 }
     Timer {
         objectName: "keysFxPreviewClock"
-        interval: 125 // the step of the effects
+        interval: 50 // the step of the effects, the same as the keyboard's
         repeat: true
         running: colours.previewing
         onTriggered: colours.clock = (Date.now() - colours.startedAt) / 1000
