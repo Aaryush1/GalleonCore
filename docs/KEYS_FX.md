@@ -312,3 +312,12 @@ In the editor of an effect, under the colours: **Pictures** lists the SVG textur
 Security review of this slice (AGENTS.md, rule 7): the only new external input is the picture file chosen by the person in Bosun. It goes through
 `readSvgTextureFile` (regular file, bounded read) and `checkSvgTexture` (closed list) before it is kept in the draft, and the draft is written only through the
 strict writer. Bosun still never opens the keyboard.
+
+## Soft fades between pictures (slice 5d, 5 December 2026)
+
+A fade that involves a picture (either keyframe shows one) now eases in and out: the share of the mix follows a smoothstep (`3t² − 2t³`) instead of a
+straight line, so a picture neither starts nor stops moving abruptly at a keyframe. With four pictures the three fades follow each other softly, and when
+the effect loops the last picture fades into the first one the same way. A fade of plain colours stays a straight line, so existing effects of colours only
+play exactly as before. The easing is in `keysFxSegmentAt`, so the colour of the base, the pictures on the keyboard and the preview of Bosun all agree. No new
+input, nothing written: nothing to add to the security review.
+
