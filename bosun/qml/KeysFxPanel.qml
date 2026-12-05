@@ -16,6 +16,8 @@ Flow {
     property var store: null
     // KeysFxEditor: the effect being edited (null in a test without it).
     property var editor: null
+    // The native file chooser (FilePicker); null in a test without it: importing and exporting are then not offered.
+    property var filePicker: null
     // The file whose "Uninstall" was clicked once: the second click removes it.
     property string confirming: ""
     // The number of columns of the page (1, 2 or 3) and the width of one of them.
@@ -107,6 +109,16 @@ Flow {
                         }
                     }
                     Pill {
+                        objectName: "keysFxExport"
+                        visible: row.modelData.usable && panel.filePicker !== null
+                        text: qsTr("Export…")
+                        onClicked: {
+                            const path = panel.filePicker.keysFxSave(row.modelData.name)
+                            if (path !== "")
+                                panel.answered(panel.store.exportTo(row.modelData.file, path), qsTr("The keyboard effect %1 was saved to %2.").arg(row.modelData.name).arg(path))
+                        }
+                    }
+                    Pill {
                         objectName: "keysFxUninstall"
                         danger: true
                         selected: panel.confirming === row.modelData.file
@@ -142,6 +154,35 @@ Flow {
             color: "#9aa0a6"
             font.pixelSize: 13
             text: qsTr("You have no effect yet. Add one of the effects below to start from.")
+        }
+        Flow {
+            width: parent.width
+            spacing: 8
+            Pill {
+                objectName: "keysFxCreate"
+                selected: true
+                text: qsTr("Create a new effect")
+                onClicked: {
+                    const why = panel.store.create()
+                    if (why !== "" || panel.editor === null) {
+                        panel.answered(why, qsTr("A new keyboard effect was added to your list."))
+                        return
+                    }
+                    const opened = panel.editor.open(panel.store.lastFile) // the new effect is open to be set
+                    colours.current = 0
+                    panel.answered(opened, qsTr("A new keyboard effect was added to your list: set it, then save it."))
+                }
+            }
+            Pill {
+                objectName: "keysFxImport"
+                visible: panel.filePicker !== null
+                text: qsTr("Import…")
+                onClicked: {
+                    const path = panel.filePicker.keysFxOpen()
+                    if (path !== "")
+                        panel.answered(panel.store.importFrom(path), qsTr("The keyboard effect was added to your list. Choose Use to play it."))
+                }
+            }
         }
         Text {
             color: "white"

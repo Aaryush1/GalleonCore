@@ -943,5 +943,16 @@
   "Fades to the next": "Fades to the next",
   "Jumps to the next": "Jumps to the next",
   "The drawing plays the colours of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.": "The drawing plays the colours of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.",
-  "The keyboard in the colour of the effect at this moment": "The keyboard in the colour of the effect at this moment"
+  "The keyboard in the colour of the effect at this moment": "The keyboard in the colour of the effect at this moment",
+  "Export…": "Export…",
+  "Import…": "Import…",
+  "The keyboard effect %1 was saved to %2.": "The keyboard effect %1 was saved to %2.",
+  "Create a new effect": "Create a new effect",
+  "A new keyboard effect was added to your list.": "A new keyboard effect was added to your list.",
+  "A new keyboard effect was added to your list: set it, then save it.": "A new keyboard effect was added to your list: set it, then save it.",
+  "The keyboard effect was added to your list. Choose Use to play it.": "The keyboard effect was added to your list. Choose Use to play it.",
+  "Choose a keyboard effect": "Choose a keyboard effect",
+  "GalleonCore keyboard effects (*.keys-fx);;All files (*)": "GalleonCore keyboard effects (*.keys-fx);;All files (*)",
+  "Save the keyboard effect": "Save the keyboard effect",
+  "GalleonCore keyboard effects (*.keys-fx)": "GalleonCore keyboard effects (*.keys-fx)"
 }

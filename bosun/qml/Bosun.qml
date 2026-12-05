@@ -1422,6 +1422,7 @@ Window {
                     visible: win.keysFx !== null
                     store: win.keysFx
                     editor: win.keysFxEditor
+                    filePicker: win.filePicker
                     columns: modePages.columns
                     columnWidth: modePages.sectionWidth
                     onAnswered: (error, done) => win.answered(error, done)

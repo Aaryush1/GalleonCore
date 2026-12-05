@@ -208,3 +208,15 @@ show on the keyboard under the keys pressed, and the preview never simulates key
 
 The "fade" of a colour is how it goes to the NEXT one (the last one goes towards the first when the effect repeats), as `keysFxColourAt` plays it; the
 editor says "Fades to the next" and "Jumps to the next", and the strip is drawn the same way.
+
+## Create, import and export (slice 4, 5 December 2026)
+
+In the list of the keyboard effects: "Create a new effect" adds a small starting effect and opens it in the editor; "Import…" adds an effect given as a file;
+"Export…" (one per effect) writes it out as a file named something.keys-fx. "Breathing" and "RGB cycle" come with the program next to Ocean, Embers, Aurora and Calm.
+
+An imported file is **untrusted data** (it may come from anybody): it must be a regular file of at most 256 KiB (a folder, a device or a pipe is refused, a pipe could
+block the window), it is read by the same strict reader as every other file (refused as a whole on any violation, so a file that carries pictures or anything that
+is not version 1 is refused), and what is saved in the folder is **the effect the reader understood, written again by Bosun, under a name made from the name of the
+effect** (numbered if it is taken, never over another effect): never the bytes of the file as they came, never a name or a path taken from the file. Importing never
+plays the effect and never touches the choice of the glow. Exporting reads the effect in full again, writes it atomically, only to a name ending in `.keys-fx`, never
+to a folder and never over the played copy. The number of effects in the list stays bounded (64).

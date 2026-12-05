@@ -3055,6 +3055,75 @@ QtObject {
         QVERIFY(!QFile::exists(dir.filePath("key-glow.json")));
     }
 
+    void creatingAnEffectFromThePanelAddsItAndOpensItAndTheStoreImportsAndExportsFilesStrictly()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        const bosun::AppearanceStore appearance{QString()};
+        const QString folder = dir.filePath("keys-fx");
+        bosun::KeysFxStore effects(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        bosun::KeysFxEditor editor(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}, {QStringLiteral("padFollowsTabs"), false},
+                                     {QStringLiteral("keysFx"), QVariant::fromValue(&effects)}, {QStringLiteral("keysFxEditor"), QVariant::fromValue(&editor)},
+                                     {QStringLiteral("appearance"), QVariant::fromValue(&appearance)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        QVERIFY(root->setProperty("currentTab", 3));
+        auto *window = qobject_cast<QQuickWindow *>(root);
+        QVERIFY(window);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        root->setProperty("keyboardView", QStringLiteral("effects"));
+        const auto shown = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && found.constFirst()->isVisible();
+        };
+        const auto click = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && QMetaObject::invokeMethod(found.constFirst(), "clicked");
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxCreate"), 3000);
+        QVERIFY(!shown("keysFxImport")); // no file chooser here: import and export are not offered
+        QVERIFY(click("keysFxCreate"));
+        QTRY_VERIFY_WITH_TIMEOUT(editor.editing() && shown("keysFxEditorForm"), 3000); // the new effect is open to be set
+        QCOMPARE(editor.name(), QStringLiteral("My effect"));
+        QVERIFY(QFile::exists(QDir(folder).filePath("my-effect.keys-fx")));
+        QVERIFY(!QFile::exists(QDir(folder).filePath("active.keys-fx"))); // creating does not play it
+        editor.close();
+
+        // the two effects that come with the program for a start are on offer
+        const QStringList presets = effects.presetNames();
+        QVERIFY(presets.contains(QStringLiteral("Breathing")) && presets.contains(QStringLiteral("RGB cycle")));
+
+        // an effect from another place: strict, saved again under our own name, never played
+        const QString source = dir.filePath("given.keys-fx");
+        QVERIFY(writeFile(source, R"({"format":"galleon-keys-fx","version":1,"name":"Given","duration":4,"loop":true,)"
+                                  R"("keyframes":[{"at":0,"colour":"#102030","blend":"fade"},{"at":2,"colour":"#304050","blend":"step"}],"instructions":[]})"));
+        QVERIFY(effects.importFrom(source).isEmpty());
+        QCOMPARE(effects.lastFile(), QStringLiteral("given.keys-fx"));
+        QVERIFY(!QFile::exists(QDir(folder).filePath("active.keys-fx")));
+        QVERIFY(writeFile(dir.filePath("bad.keys-fx"), "{ \"format\": \"something else\" }"));
+        QVERIFY(!effects.importFrom(dir.filePath("bad.keys-fx")).isEmpty());
+        QVERIFY(!effects.importFrom(dir.filePath("absent.keys-fx")).isEmpty());
+        // and one of ours written out
+        const QString out = dir.filePath("out.keys-fx");
+        QVERIFY(effects.exportTo(QStringLiteral("given.keys-fx"), out).isEmpty());
+        QVERIFY(QFile::exists(out));
+        QVERIFY(!effects.exportTo(QStringLiteral("given.keys-fx"), dir.filePath("out.txt")).isEmpty()); // not named .keys-fx
+        QVERIFY(!effects.exportTo(QStringLiteral("../pages.json"), out).isEmpty()); // never a path
+    }
+
     void theKeysGlowUnderTheFingersOnlyOnceChosenAndTheChoiceIsWrittenForGalleondAndNothingIsOfferedWhereItCannotBeDone()
     {
         for (const bool supported : {true, false}) {

@@ -75,9 +75,43 @@ QString KeysFxStore::addPreset(int index)
         return QStringLiteral("this is not one of the effects that come with the program");
     if (m_folder.isEmpty())
         return QStringLiteral("there is no folder for the effects here");
-    const QString why = galleond::saveKeysFx(m_folder, presets[static_cast<std::size_t>(index)]);
+    QString file;
+    QString why = galleond::saveKeysFx(m_folder, presets[static_cast<std::size_t>(index)], &file);
+    if (why.isEmpty())
+        m_lastFile = file;
     refresh();
     return why;
+}
+
+QString KeysFxStore::create()
+{
+    if (m_folder.isEmpty())
+        return QStringLiteral("there is no folder for the effects here");
+    QString file;
+    QString why = galleond::createKeysFx(m_folder, &file);
+    if (why.isEmpty())
+        m_lastFile = file;
+    refresh();
+    return why;
+}
+
+QString KeysFxStore::importFrom(const QString &path)
+{
+    if (m_folder.isEmpty())
+        return QStringLiteral("there is no folder for the effects here");
+    QString file;
+    QString why = galleond::importKeysFx(m_folder, path, &file);
+    if (why.isEmpty())
+        m_lastFile = file;
+    refresh();
+    return why;
+}
+
+QString KeysFxStore::exportTo(const QString &file, const QString &path)
+{
+    if (m_folder.isEmpty())
+        return QStringLiteral("there is no folder for the effects here");
+    return galleond::exportKeysFx(m_folder, file, path);
 }
 
 } // namespace bosun
