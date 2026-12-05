@@ -10,9 +10,9 @@ The icon of theme files is **shipped by the software**, never stored inside a `.
 | Platform | What is installed | By |
 |---|---|---|
 | Linux | `application/x-galleoncore-theme` (`bosun/mime/galleoncore-theme.xml`, glob `*.gctheme`, a kind of `application/zip`) and the icon `application-x-galleoncore-theme` in hicolor (`<n>x<n>/mimetypes`, 16 to 512 px) | `bosun/CMakeLists.txt`, so the Debian/PPA, AUR and AppImage packages get it from `cmake --install`; the RPM/COPR `%files` lists it. There is no Flatpak or Snap recipe. |
-| Windows | `HKCU\Software\Classes\.gctheme` → ProgID `GalleonCore.Theme` (label "GalleonCore theme" / "Thème GalleonCore"), `DefaultIcon` → `<install folder>\gctheme.ico`, then `SHChangeNotify` | `tools/packaging/windows/galleoncore.nsi` (current user only; no open verb; uninstall removes exactly these keys) |
+| Windows | `HKCU\Software\Classes\.gctheme` → ProgID `GalleonCore.Theme` (label "GalleonCore theme" / "Thème GalleonCore"), `DefaultIcon` → `<install folder>\gctheme.ico`, an **open verb** (`"<install folder>\bin\galleon-bosun.exe" "%1"`), then `SHChangeNotify` | `tools/packaging/windows/galleoncore.nsi` (current user only; with an open verb that starts Bosun with the quoted file; uninstall removes exactly these keys) |
 
-Bosun does not open a theme given on its command line, so `galleon-bosun.desktop` does not declare the theme type and the file type has no "open with" action: it is a name and an icon only. (The `.keys-fx` effect files, below, are different: Bosun opens them.)
+Since 5 December 2026 Bosun opens a theme given on its command line (or hands it to the Bosun that is already open) and asks before installing it: `galleon-bosun.desktop` declares the theme type, and because the exact type comes before its parent `application/zip`, the archive tool is no longer the default. On Windows the ProgID has the same open verb as the `.keys-fx` one. See "Opening a `.gctheme` file" in docs/THEME_FORMAT.md.
 
 # Icon and file type of `.keys-fx` files
 

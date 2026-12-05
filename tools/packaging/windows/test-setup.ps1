@@ -93,7 +93,7 @@ function Run-Installer([string]$Program, [string]$Arguments) {
     }
     if ($child.ExitCode -ne 0) { throw "Installer failed: $($child.ExitCode)" }
 }
-# The .gctheme file type is registered for the current user only (HKCU), with an icon shipped in the install folder.
+# The .gctheme file type is registered for the current user only (HKCU), with an icon shipped in the install folder and an open verb that starts Bosun with the quoted file.
 $classesKey = 'HKCU:\Software\Classes'
 function Assert-ThemeFileType {
     if ((Get-ItemPropertyValue "$classesKey\.gctheme" '(default)') -ne 'GalleonCore.Theme') { throw '.gctheme is not associated with GalleonCore.Theme.' }
@@ -101,7 +101,9 @@ function Assert-ThemeFileType {
     $icon = Get-ItemPropertyValue "$classesKey\GalleonCore.Theme\DefaultIcon" '(default)'
     if ($icon -ne (Join-Path $root 'gctheme.ico')) { throw "Unexpected .gctheme icon: $icon" }
     if (-not (Test-Path -LiteralPath $icon)) { throw 'The .gctheme icon file is not installed.' }
-    if (Test-Path "$classesKey\GalleonCore.Theme\shell") { throw 'The theme file type must not have an open verb.' }
+    $command = Get-ItemPropertyValue "$classesKey\GalleonCore.Theme\shell\open\command" '(default)'
+    $expected = '"' + (Join-Path $root 'bin\galleon-bosun.exe') + '" "%1"'
+    if ($command -ne $expected) { throw "Unexpected .gctheme open command: $command" }
 }
 # The .keys-fx file type: the same, and it has an open verb that starts Bosun with the quoted file.
 function Assert-KeysFxFileType {

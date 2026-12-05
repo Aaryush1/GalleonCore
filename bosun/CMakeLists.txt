@@ -18,6 +18,7 @@ add_library(bosun_core STATIC
     KeyGlowStore.h KeyGlowStore.cpp
     KeysFxStore.h KeysFxStore.cpp
     FileHandoff.h FileHandoff.cpp
+    ThemeOffer.h ThemeOffer.cpp
     KeysFxEditor.h KeysFxEditor.cpp
     KeySignalRequest.h KeySignalRequest.cpp
     DaemonStatusKeys.cpp
@@ -46,7 +47,7 @@ set_target_properties(bosun_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 qt_add_resources(bosun_core "bosun_ui"
     PREFIX "/bosun"
-    FILES qml/TabWidths.js qml/FpsSetupDialog.qml qml/UpdatePanel.qml qml/GamingPage.qml qml/GameModePage.qml qml/WidgetsPage.qml qml/Bosun.qml qml/Pill.qml qml/ProfileMenu.qml qml/BrightnessSlider.qml qml/BrightnessCurveEditor.qml qml/ScrollRail.qml qml/KeyboardMap.qml qml/KeyboardMapData.js qml/RadioOption.qml qml/Stepper.qml qml/Field.qml qml/Swatches.qml qml/KeySignalPanel.qml qml/KeysFxPanel.qml qml/KeysFxIncoming.qml qml/KeyboardModeEntry.qml qml/KeysFxGeneral.qml qml/KeysFxColours.qml qml/KeysFxActions.qml qml/KeysFxTimeline.qml qml/KeysFxPreview.qml qml/TenthsStepper.qml qml/KeyEditor.qml qml/TabEditor.qml qml/NewTab.qml qml/ScreensaversPage.qml qml/DialsPage.qml qml/CropEditor.qml qml/WallpapersPage.qml
+    FILES qml/TabWidths.js qml/FpsSetupDialog.qml qml/UpdatePanel.qml qml/GamingPage.qml qml/GameModePage.qml qml/WidgetsPage.qml qml/Bosun.qml qml/Pill.qml qml/ProfileMenu.qml qml/BrightnessSlider.qml qml/BrightnessCurveEditor.qml qml/ScrollRail.qml qml/KeyboardMap.qml qml/KeyboardMapData.js qml/RadioOption.qml qml/Stepper.qml qml/Field.qml qml/Swatches.qml qml/KeySignalPanel.qml qml/KeysFxPanel.qml qml/KeysFxIncoming.qml qml/ThemeIncoming.qml qml/KeyboardModeEntry.qml qml/KeysFxGeneral.qml qml/KeysFxColours.qml qml/KeysFxActions.qml qml/KeysFxTimeline.qml qml/KeysFxPreview.qml qml/TenthsStepper.qml qml/KeyEditor.qml qml/TabEditor.qml qml/NewTab.qml qml/ScreensaversPage.qml qml/DialsPage.qml qml/CropEditor.qml qml/WallpapersPage.qml
           icons/galleon-bosun.svg
 )
 
@@ -70,8 +71,9 @@ install(FILES icons/galleon-bosun.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons
 if(NOT WIN32)
 install(FILES galleon-bosun.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
-# File type of .gctheme theme files: MIME definition and its icon (hicolor, mimetypes). Bosun does not open a
-# theme given on its command line, so the desktop entry does not declare this type: an icon and a name only.
+# File type of .gctheme theme files: MIME definition and its icon (hicolor, mimetypes). Bosun opens a theme given
+# on its command line (or hands it to the Bosun that is open) and asks before installing it, so the desktop entry
+# declares this type.
 install(FILES mime/galleoncore-theme.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages)
 foreach(size 16 22 24 32 48 64 128 256 512)
     install(FILES icons/theme-file/gctheme-${size}.png

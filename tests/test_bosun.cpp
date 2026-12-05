@@ -11,6 +11,7 @@
 #include "KeyGlowStore.h"
 #include "KeysFxEditor.h"
 #include "KeysFxStore.h"
+#include "ThemeOffer.h"
 #include "KeySignalsStore.h"
 #include "LightingRestoreStore.h"
 #include "NightStateStore.h"
@@ -3270,6 +3271,83 @@ QtObject {
         QVERIFY(click("keysFxIncomingCancel"));
         QTRY_VERIFY_WITH_TIMEOUT(!shown("keysFxIncoming"), 3000);
         QCOMPARE(QDir(folder).entryList({"*.keys-fx"}, QDir::Files).size(), 2);
+    }
+
+    void aThemeGivenAsAFileIsShownInTheWindowAndInstalledOnlyWhenThePersonSaysYes()
+    {
+        const QTemporaryDir dir;
+        const QString source = dir.filePath("source/pages.json");
+        QVERIFY(QDir().mkpath(dir.filePath("source")));
+        QVERIFY(writeFile(source, QByteArrayLiteral(R"({"version": 1, "home": "mine", "themes": [{"name": "Mine", "page": "mine", "color": "#336699"}],
+            "pages": {"mine": {"keys": [{"key": 0, "label": "Next", "action": {"type": "media", "command": "next"}}]}},
+            "dials": {"0": {"turn": {"type": "media", "command": "volume", "step": 7}}}})")));
+        bosun::BosunBackend from(source, {.ffprobe = "/nonexistent", .ffmpeg = "/nonexistent", .thumbnailFolder = dir.filePath("thumbs")});
+        const QVariantMap exported = from.exportTheme(0, dir.filePath("mine"), {{"author", "A. Person"}, {"license", "CC-BY-SA-4.0"}, {"includeDials", true}});
+        QVERIFY(exported.value("ok").toBool());
+
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend::Tools tools{.ffprobe = "/nonexistent", .ffmpeg = "/nonexistent", .thumbnailFolder = dir.filePath("thumbs"),
+                                               .wallpaperRoot = dir.filePath("wallpapers")};
+        bosun::BosunBackend backend(file, tools);
+        bosun::ThemeOffer offer(backend); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        const bosun::AppearanceStore appearance{QString()};
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}, {QStringLiteral("padFollowsTabs"), false},
+                                     {QStringLiteral("themeOffer"), QVariant::fromValue(&offer)}, {QStringLiteral("appearance"), QVariant::fromValue(&appearance)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        auto *window = qobject_cast<QQuickWindow *>(root);
+        QVERIFY(window);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const auto shown = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && found.constFirst()->isVisible();
+        };
+        const auto text = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 ? found.constFirst()->property("text").toString() : QString();
+        };
+        const auto click = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && QMetaObject::invokeMethod(found.constFirst(), "clicked");
+        };
+        QVERIFY(!shown("themeIncoming"));
+
+        offer.offerFile(exported.value("file").toString());
+        QTRY_VERIFY_WITH_TIMEOUT(shown("themeIncoming"), 3000);
+        QCOMPARE(text("themeIncomingName"), QStringLiteral("Mine"));
+        QVERIFY(text("themeIncomingDetails").contains(QStringLiteral("A. Person")));
+        QVERIFY(shown("themeIncomingDials")); // the theme says what the dials do: the box is offered, unticked
+        QCOMPARE(backend.themes().size(), 2); // nothing installed by being shown
+
+        QVERIFY(click("themeIncomingCancel"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("themeIncoming"), 3000);
+        QCOMPARE(backend.themes().size(), 2);
+
+        offer.offerFile(exported.value("file").toString());
+        QTRY_VERIFY_WITH_TIMEOUT(shown("themeIncoming"), 3000);
+        QVERIFY(click("themeIncomingInstall"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("themeIncoming"), 3000);
+        QCOMPARE(backend.themes().size(), 3);
+        QVERIFY(root->property("message").toString().contains(QStringLiteral("Mine")));
+
+        QVERIFY(writeFile(dir.filePath("bad.gctheme"), QByteArrayLiteral("not a theme")));
+        offer.offerFile(dir.filePath("bad.gctheme"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("themeIncomingError"), 3000);
+        QVERIFY(!shown("themeIncomingInstall"));
+        QVERIFY(click("themeIncomingCancel"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("themeIncoming"), 3000);
+        QCOMPARE(backend.themes().size(), 3);
     }
 
     void aPictureIsAddedToAnEffectChosenUnderAColourDrawnKeyByKeyAndSavedWithTheEffect()

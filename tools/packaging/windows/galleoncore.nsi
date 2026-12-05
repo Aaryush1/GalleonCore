@@ -67,8 +67,8 @@ LangString ThemeLabel ${LANG_ENGLISH} "GalleonCore theme"
 LangString ThemeLabel ${LANG_FRENCH} "Thème GalleonCore"
 LangString KeysFxLabel ${LANG_ENGLISH} "GalleonCore keyboard effect"
 LangString KeysFxLabel ${LANG_FRENCH} "Effet de clavier GalleonCore"
-LangString KeysFxOpen ${LANG_ENGLISH} "Open with Galleon Bosun"
-LangString KeysFxOpen ${LANG_FRENCH} "Ouvrir avec Galleon Bosun"
+LangString OpenLabel ${LANG_ENGLISH} "Open with Galleon Bosun"
+LangString OpenLabel ${LANG_FRENCH} "Ouvrir avec Galleon Bosun"
 LangString StopError ${LANG_ENGLISH} "GalleonCore could not stop cleanly. Close Bosun and galleond, then retry."
 LangString StopError ${LANG_FRENCH} "GalleonCore n'a pas pu s'arrêter proprement. Fermez Bosun et galleond, puis réessayez."
 
@@ -132,13 +132,17 @@ Section "$(CoreLabel)" Core
     WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GalleonCore" "NoModify" 1
     WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\GalleonCore" "NoRepair" 1
     ; File type of .gctheme theme files, for the current user only (HKCU\Software\Classes). It gives the files
-    ; a name and an icon; there is deliberately no open verb. The icon is shipped with the software, not in
+    ; a name and an icon, and an open verb: a double click starts Bosun with the file (or hands it to the Bosun that
+    ; is already open), and Bosun asks before installing it. The icon is shipped with the software, not in
     ; the theme files. A repeated install or an upgrade rewrites the same values.
     File "/oname=$INSTDIR\gctheme.ico" "${__FILEDIR__}\..\..\..\bosun\icons\theme-file\gctheme.ico"
     WriteRegStr HKCU "Software\Classes\.gctheme" "" "GalleonCore.Theme"
     WriteRegStr HKCU "Software\Classes\.gctheme" "Content Type" "application/x-galleoncore-theme"
     WriteRegStr HKCU "Software\Classes\GalleonCore.Theme" "" "$(ThemeLabel)"
     WriteRegStr HKCU "Software\Classes\GalleonCore.Theme\DefaultIcon" "" "$INSTDIR\gctheme.ico"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.Theme\shell" "" "open"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.Theme\shell\open" "" "$(OpenLabel)"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.Theme\shell\open\command" "" '$\"$INSTDIR\bin\galleon-bosun.exe$\" $\"%1$\"'
     ; File type of .keys-fx keyboard effects, for the current user only. Unlike the theme files it has an open verb: a double click starts Bosun with the file
     ; (or hands it to the Bosun that is already open), and Bosun asks before importing it. The command line is the quoted path of Bosun and the quoted file.
     File "/oname=$INSTDIR\keys-fx.ico" "${__FILEDIR__}\..\..\..\bosun\icons\key-fx\keys-fx.ico"
@@ -147,7 +151,7 @@ Section "$(CoreLabel)" Core
     WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx" "" "$(KeysFxLabel)"
     WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\DefaultIcon" "" "$INSTDIR\keys-fx.ico"
     WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\shell" "" "open"
-    WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\shell\open" "" "$(KeysFxOpen)"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\shell\open" "" "$(OpenLabel)"
     WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\shell\open\command" "" '$\"$INSTDIR\bin\galleon-bosun.exe$\" $\"%1$\"'
     ; SHCNE_ASSOCCHANGED (0x08000000): Explorer reloads file types and icons.
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'

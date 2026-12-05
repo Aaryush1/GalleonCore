@@ -10,6 +10,6 @@ Exec=galleon-bosun %f
 Icon=galleon-bosun
 Terminal=false
 Categories=Settings;HardwareSettings;Qt;
-MimeType=application/x-galleoncore-keys-fx;
+MimeType=application/x-galleoncore-keys-fx;application/x-galleoncore-theme;
 Keywords=Galleon;Corsair;Stream Deck;keys;wallpaper;
 StartupWMClass=galleon-bosun

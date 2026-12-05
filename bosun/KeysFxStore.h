@@ -54,7 +54,7 @@ public:
     // one replaces it). Nothing is saved before confirmIncoming.
     Q_INVOKABLE void offerFile(const QString &path);
     // The person said yes: the effect that was SHOWN (not the file read again) is saved, under a free name if the name was taken (never over an effect that is there).
-    // "" when done (lastFile says the file), else why not. The offer is over either way.
+    // "" when done (lastFile says the file; the offer is over), else why not (the offer stays).
     Q_INVOKABLE [[nodiscard]] QString confirmIncoming();
     // The person said no (or the offer was only an error to read).
     Q_INVOKABLE void dismissIncoming();

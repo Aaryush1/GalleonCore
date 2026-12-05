@@ -139,16 +139,16 @@ QString KeysFxStore::confirmIncoming()
 {
     if (!m_incoming)
         return QStringLiteral("there is no effect waiting");
-    const galleon::keyboard::KeysFx effect = std::move(*m_incoming);
+    QString file;
+    QString why = m_folder.isEmpty() ? QStringLiteral("there is no folder for the effects here") : galleond::saveKeysFx(m_folder, *m_incoming, &file);
+    if (!why.isEmpty())
+        return why; // the offer stays, so that the reason is read next to it and the person can try again or cancel
+    m_lastFile = file;
     m_incoming.reset();
     m_incomingInfo.clear();
-    QString file;
-    const QString why = m_folder.isEmpty() ? QStringLiteral("there is no folder for the effects here") : galleond::saveKeysFx(m_folder, effect, &file);
-    if (why.isEmpty())
-        m_lastFile = file;
     refresh();
     Q_EMIT incomingChanged();
-    return why;
+    return {};
 }
 
 void KeysFxStore::dismissIncoming()

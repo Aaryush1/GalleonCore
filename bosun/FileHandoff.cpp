@@ -40,8 +40,10 @@ bool hasControlCharacter(const QString &text)
 
 bool isHandoffPath(const QString &path)
 {
-    static const QString extension = QStringLiteral(".keys-fx");
-    return QDir::isAbsolutePath(path) && QFileInfo(path).fileName().size() > extension.size() && path.endsWith(extension, Qt::CaseInsensitive) && !hasControlCharacter(path);
+    const auto named = [&path](const QString &extension) {
+        return QFileInfo(path).fileName().size() > extension.size() && path.endsWith(extension, Qt::CaseInsensitive);
+    };
+    return QDir::isAbsolutePath(path) && (named(QStringLiteral(".keys-fx")) || named(QStringLiteral(".gctheme"))) && !hasControlCharacter(path);
 }
 
 QByteArray handoffMessage(const QString &path)

@@ -71,6 +71,9 @@ private Q_SLOTS:
         QVERIFY(!isHandoffPath(anAbsolutePath(QStringLiteral(".keys-fx")))); // nothing before the extension
         QVERIFY(!isHandoffPath(QString()));
         QVERIFY(isHandoffPath(anAbsolutePath(QStringLiteral("EFFECT.KEYS-FX")))); // the case of the extension does not matter
+        QVERIFY(isHandoffPath(anAbsolutePath(QStringLiteral("son.gctheme")))); // a theme is handed over like an effect
+        QVERIFY(!isHandoffPath(anAbsolutePath(QStringLiteral("archive.zip"))));
+        QVERIFY(!isHandoffPath(anAbsolutePath(QStringLiteral(".gctheme"))));
     }
 
     void aPathWithAControlCharacterIsNotHandedOver()

@@ -14,6 +14,7 @@
 // them); wallpapers go in `<wallpaperRoot>/<style>/`, the user's wallpaper
 // folder. Both are written with the user's own permissions, never executable.
 
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 
@@ -38,5 +39,31 @@ struct ThemeInstallOptions
 };
 
 [[nodiscard]] ThemeInstallResult installTheme(const ThemeInstallOptions &options);
+
+// The bytes of a theme file, read whole but only up to MaxZipArchiveBytes, and only from a regular file (never a folder, a device or a pipe). "" when done, else why not.
+[[nodiscard]] QString readThemeArchive(const QString &path, QByteArray *bytes);
+
+// What installing a theme would do, worked out without writing anything: the archive is read and validated in full and the install is planned against the pages file.
+// `errors` says why not when it cannot be installed. The names are the ones the theme would get HERE (a taken page or tab name gets a number).
+struct ThemePreview
+{
+    bool ok = false;
+    QStringList errors;
+    QStringList warnings; // an application that is not installed, for instance
+    QString themeName;    // the tab it would become
+    QString page;         // the page it would become
+    QString author;
+    QString license;
+    QString description;
+    int keys = 0;       // the keys of its page
+    int pictures = 0;   // its key pictures
+    int wallpapers = 0; // its screen pictures
+    bool hasDials = false; // it says what the two dials do (installed only if asked)
+    bool hasCredits = false;
+};
+[[nodiscard]] ThemePreview previewThemeBytes(const QByteArray &archive, const ThemeInstallOptions &options);
+
+// installTheme for an archive that is already read (the bytes that were shown by previewThemeBytes are the ones installed). `options.themeFile` is not used.
+[[nodiscard]] ThemeInstallResult installThemeBytes(const QByteArray &archive, const ThemeInstallOptions &options);
 
 } // namespace galleond

@@ -3,8 +3,9 @@
 SPDX-FileCopyrightText: 2026 Paul Woisard
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
-<!-- A .gctheme file is a stored zip archive (docs/THEME_FORMAT.md). The icon is installed by the
-     software (bosun/CMakeLists.txt), never carried inside the theme file. -->
+<!-- A .gctheme file is a stored zip archive (docs/THEME_FORMAT.md). Bosun opens it (galleon-bosun.desktop declares this type, which wins over its parent type
+     application/zip, so the archive tool is not the default) and asks before installing it. The icon is installed by the software (bosun/CMakeLists.txt), never carried
+     inside the theme file. -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-galleoncore-theme">
     <comment>GalleonCore theme</comment>

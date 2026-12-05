@@ -972,5 +972,13 @@
   "An effect called “%1” is already there. This one is added as “%2”; yours is not touched.": "Ein Effekt namens „%1“ ist schon vorhanden. Dieser wird als „%2“ hinzugefügt; Ihrer bleibt unverändert.",
   "The effect is only added to your list. It does not play until you choose it.": "Der Effekt wird nur Ihrer Liste hinzugefügt. Er läuft erst, wenn Sie ihn auswählen.",
   "Add": "Hinzufügen",
-  "The effect “%1” was added to your keyboard effects.": "Der Effekt „%1“ wurde Ihren Tastatureffekten hinzugefügt."
+  "The effect “%1” was added to your keyboard effects.": "Der Effekt „%1“ wurde Ihren Tastatureffekten hinzugefügt.",
+  "Install this theme?": "Dieses Design installieren?",
+  "%1 keys · %2 pictures · %3 wallpapers": "%1 Tasten · %2 Bilder · %3 Hintergründe",
+  "By %1 · licence %2": "Von %1 · Lizenz %2",
+  "unknown": "unbekannt",
+  "It is added as a new tab. Nothing you have is replaced: a name that is taken gets a number.": "Es wird als neuer Reiter hinzugefügt. Nichts von dem, was Sie haben, wird ersetzt: Ein bereits vergebener Name erhält eine Nummer.",
+  "Install": "Installieren",
+  "The theme “%1” was installed as a new tab.": "Das Design „%1“ wurde als neuer Reiter installiert.",
+  "There is no theme waiting.": "Es wartet kein Design."
 }
