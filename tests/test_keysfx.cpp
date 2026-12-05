@@ -363,6 +363,31 @@ private Q_SLOTS:
         QCOMPARE(keysFxLedColoursAt(stepping, held, 5.0).at(10), (Rgb{0, 90, 0}));
     }
 
+    void aFadeThatInvolvesAPictureEasesInAndOutWhileAColourFadeStaysStraight()
+    {
+        const KeysFx pictures = halves(KeysFxBlend::Fade);
+        const KeysFxSegment quarter = keysFxSegmentAt(pictures, 1.25); // a quarter of the way: smoothstep gives 0.15625, not 0.25
+        QCOMPARE(quarter.share, 0.15625);
+        QCOMPARE(keysFxSegmentAt(pictures, 2.5).share, 0.5);
+        QCOMPARE(keysFxSegmentAt(pictures, 3.75).share, 0.84375);
+        QCOMPARE(keysFxSegmentAt(pictures, 0.0).share, 0.0);
+        KeysFx plain = halves(KeysFxBlend::Fade);
+        plain.keyframes[0].texture.clear();
+        QCOMPARE(keysFxSegmentAt(plain, 1.25).share, 0.25);
+    }
+
+    void theLastPictureFadesIntoTheFirstOneWithTheSameEasing()
+    {
+        KeysFx pictures = halves(KeysFxBlend::Fade);
+        pictures.loop = true;
+        pictures.keyframes[1].blend = KeysFxBlend::Fade;
+        pictures.keyframes[1].texture = "red"; // the fade back to the first keyframe involves a picture
+        const KeysFxSegment back = keysFxSegmentAt(pictures, 6.25); // a quarter of the way back
+        QCOMPARE(back.from, std::size_t{1});
+        QCOMPARE(back.to, std::size_t{0});
+        QCOMPARE(back.share, 0.15625);
+    }
+
     void theLooksAndTheOneColourChangeAtTheSameMoments()
     {
         // an effect with a texture whose keyframes have no picture over them plays the same as the plain colour

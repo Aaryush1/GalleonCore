@@ -118,7 +118,11 @@ KeysFxSegment keysFxSegmentAt(const KeysFx &effect, double seconds)
     const double length = end - from.at;
     if (!(length > 0.0))
         return {current, current, 0.0}; // the last keyframe is at the very end: nothing is left to fade through
-    return {current, next, std::clamp((time - from.at) / length, 0.0, 1.0)};
+    const double share = std::clamp((time - from.at) / length, 0.0, 1.0);
+    // A fade that involves a picture eases in and out (smoothstep), so the pictures do not start and stop moving abruptly at each keyframe; a fade of
+    // plain colours stays a straight line, as it always was.
+    const bool picture = !from.texture.empty() || !effect.keyframes[next].texture.empty();
+    return {current, next, picture ? share * share * (3.0 - 2.0 * share) : share};
 }
 
 Rgb keysFxColourAt(const KeysFx &effect, double seconds)

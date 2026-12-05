@@ -129,7 +129,8 @@ struct KeysFxCheck
 
 // Where `seconds` falls in the keyframes: the keyframe in force (`from`), the one it goes to (`to`) and how far it has gone (`share`, 0 to 1). A step, a held
 // last colour and an effect that does not pass check() give from == to and a share of 0. keysFxColourAt and the textured colours both follow it, so a colour
-// and a picture change at the same moments. Pure.
+// and a picture change at the same moments. `share` goes in a straight line for plain colours; when either keyframe shows a picture it eases in and
+// out (smoothstep), so a fade between pictures is soft at both ends and the last picture fades into the first one as smoothly as the others. Pure.
 struct KeysFxSegment
 {
     std::size_t from = 0;
