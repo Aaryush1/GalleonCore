@@ -8,6 +8,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -210,6 +211,48 @@ QString replaceKeysFx(const QString &folder, const QString &file, const KeysFx &
     return {};
 }
 
+QString importKeysFx(const QString &folder, const QString &source, QString *file)
+{
+    const QFileInfo info(source);
+    if (!info.isFile()) // not a folder, a device or a pipe (a pipe could block the window)
+        return QStringLiteral("this is not a file");
+    if (info.size() > static_cast<qint64>(galleon::keyboard::MaxKeysFxFileBytes))
+        return QStringLiteral("this file is too big for an effect");
+    const QByteArray bytes = readLimited(source);
+    if (bytes.isEmpty())
+        return QStringLiteral("the file cannot be read");
+    const auto read = readKeysFx(bytes);
+    if (!read.effect)
+        return QStringLiteral("this is not an effect that can be used: %1").arg(read.why);
+    return saveKeysFx(folder, *read.effect, file);
+}
+
+QString exportKeysFx(const QString &folder, const QString &file, const QString &destination)
+{
+    KeysFx effect;
+    QString why = loadKeysFx(folder, file, &effect);
+    if (!why.isEmpty())
+        return why;
+    const QFileInfo target(destination);
+    if (!destination.endsWith(QStringLiteral(".keys-fx"), Qt::CaseInsensitive) || target.fileName().size() <= 8)
+        return QStringLiteral("the file of an effect must be named something.keys-fx");
+    if (target.isDir() || target.absoluteFilePath() == QFileInfo(activePath(folder)).absoluteFilePath())
+        return QStringLiteral("an effect cannot be saved there");
+    const QByteArray bytes = encodeKeysFx(effect);
+    if (bytes.isEmpty())
+        return QStringLiteral("this effect is not valid");
+    QString error;
+    if (!writeFileAtomically(destination, bytes, std::nullopt, &error))
+        return QStringLiteral("the effect could not be written: %1").arg(error);
+    return {};
+}
+
+QString createKeysFx(const QString &folder, QString *file)
+{
+    using Step = KeysFxBlend;
+    return saveKeysFx(folder, preset("My effect", 10.0, {{0.0, {0, 32, 96}, Step::Fade}, {5.0, {0, 96, 160}, Step::Fade}}, {}), file);
+}
+
 std::vector<KeysFx> keysFxPresets()
 {
     using Step = KeysFxBlend;
@@ -218,6 +261,12 @@ std::vector<KeysFx> keysFxPresets()
         preset("Embers", 8.0, {{0.0, {64, 8, 0}, Step::Fade}, {3.0, {160, 40, 0}, Step::Fade}, {5.0, {96, 16, 0}, Step::Fade}}, {glowOf({255, 160, 40})}),
         preset("Aurora", 12.0, {{0.0, {0, 64, 32}, Step::Fade}, {4.0, {32, 16, 96}, Step::Fade}, {8.0, {0, 96, 64}, Step::Fade}}, {rippleOf({160, 255, 200})}),
         preset("Calm", 1.0, {{0.0, {16, 16, 32}, Step::Step}}, {}),
+        preset("Breathing", 6.0, {{0.0, {16, 16, 24}, Step::Fade}, {3.0, {200, 200, 255}, Step::Fade}}, {}),
+        // each colour fades to the next, and the last one back to the first when the effect repeats
+        preset("RGB cycle", 12.0,
+               {{0.0, {255, 0, 0}, Step::Fade}, {2.0, {255, 255, 0}, Step::Fade}, {4.0, {0, 255, 0}, Step::Fade},
+                {6.0, {0, 255, 255}, Step::Fade}, {8.0, {0, 0, 255}, Step::Fade}, {10.0, {255, 0, 255}, Step::Fade}},
+               {}),
     };
 }
 

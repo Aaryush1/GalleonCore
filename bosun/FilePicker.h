@@ -23,6 +23,10 @@ public:
     Q_INVOKABLE QString application();
     // A theme file to install; empty when cancelled.
     Q_INVOKABLE QString theme();
+    // A keyboard effect file to import; empty when cancelled.
+    Q_INVOKABLE QString keysFxOpen();
+    // Where to save a keyboard effect file; `name` is the suggested file name without its extension. Empty when cancelled.
+    Q_INVOKABLE QString keysFxSave(const QString &name);
     // Where to save a theme file; `name` is the suggested file name without its extension. Empty when cancelled.
     Q_INVOKABLE QString themeSave(const QString &name);
 };

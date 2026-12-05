@@ -229,6 +229,104 @@ private Q_SLOTS:
         QVERIFY(!saveKeysFx(dir.path(), named("One more")).isEmpty()); // the folder is full
     }
 
+    void aFileGivenByAnotherPersonIsReadByTheStrictReaderAndSavedAgainUnderANameOfOurOwn()
+    {
+        const QTemporaryDir library;
+        const QTemporaryDir elsewhere;
+        // an effect written by hand, with its own spacing, in a file whose name is not one this code would make
+        const QString source = elsewhere.filePath("../Ocean (from a friend) .keys-fx");
+        QByteArray given = encodeKeysFx(named("Friend ocean"));
+        given.replace("{", "{ \n\n ");
+        write(source, given);
+        QString file;
+        QVERIFY2(importKeysFx(library.path(), source, &file).isEmpty(), "a valid effect is imported");
+        QVERIFY(isSafeKeysFxFileName(file));
+        QCOMPARE(file, QStringLiteral("friend-ocean.keys-fx")); // the name comes from the effect, never from the file name
+        QCOMPARE(read(library.filePath(file)), encodeKeysFx(named("Friend ocean"))); // what the reader understood, written again: not the bytes as they came
+        QVERIFY(!QFile::exists(library.filePath("active.keys-fx"))); // importing never plays it
+        QFile::remove(source);
+    }
+
+    void aFileThatIsNotAnEffectOrIsTooBigOrIsNotAFileIsRefusedAndNothingIsWritten()
+    {
+        const QTemporaryDir library;
+        const QTemporaryDir elsewhere;
+        write(elsewhere.filePath("junk.keys-fx"), "{ nope");
+        write(elsewhere.filePath("empty.keys-fx"), "");
+        write(elsewhere.filePath("big.keys-fx"), QByteArray(static_cast<qsizetype>(galleon::keyboard::MaxKeysFxFileBytes) + 1, ' '));
+        QByteArray textured = encodeKeysFx(named("Pictures"));
+        textured.replace("\"instructions\"", R"("textures": [{"svg": "<svg onload='x()'/>"}], "instructions")");
+        write(elsewhere.filePath("textured.keys-fx"), textured);
+        for (const char *name : {"junk.keys-fx", "empty.keys-fx", "big.keys-fx", "textured.keys-fx", "missing.keys-fx"})
+            QVERIFY2(!importKeysFx(library.path(), elsewhere.filePath(name)).isEmpty(), name);
+        QVERIFY(!importKeysFx(library.path(), elsewhere.path()).isEmpty()); // a folder
+        QVERIFY(listKeysFxLibrary(library.path()).isEmpty());
+    }
+
+    void anImportedEffectWithTheNameOfAnotherOneDoesNotReplaceIt()
+    {
+        const QTemporaryDir library;
+        const QTemporaryDir elsewhere;
+        QVERIFY(saveKeysFx(library.path(), named("Ocean")).isEmpty());
+        const QByteArray mine = read(library.filePath("ocean.keys-fx"));
+        write(elsewhere.filePath("o.keys-fx"), encodeKeysFx(named("Ocean")));
+        QString file;
+        QVERIFY(importKeysFx(library.path(), elsewhere.filePath("o.keys-fx"), &file).isEmpty());
+        QCOMPARE(file, QStringLiteral("ocean-2.keys-fx"));
+        QCOMPARE(read(library.filePath("ocean.keys-fx")), mine);
+    }
+
+    void anEffectIsExportedAsAFileThatTheReaderAcceptsAndIsNeverWrittenOverThePlayedCopy()
+    {
+        const QTemporaryDir library;
+        const QTemporaryDir elsewhere;
+        QVERIFY(saveKeysFx(library.path(), named("Ocean")).isEmpty());
+        QVERIFY(useKeysFx(library.path(), "ocean.keys-fx").isEmpty());
+        const QString target = elsewhere.filePath("my-ocean.keys-fx");
+        QVERIFY(exportKeysFx(library.path(), "ocean.keys-fx", target).isEmpty());
+        QCOMPARE(read(target), encodeKeysFx(named("Ocean")));
+        QVERIFY(!exportKeysFx(library.path(), "ocean.keys-fx", elsewhere.filePath("no-extension")).isEmpty());
+        QVERIFY(!exportKeysFx(library.path(), "ocean.keys-fx", elsewhere.filePath(".keys-fx")).isEmpty());
+        QVERIFY(!exportKeysFx(library.path(), "ocean.keys-fx", elsewhere.path()).isEmpty());
+        const QByteArray played = read(library.filePath("active.keys-fx"));
+        QVERIFY(!exportKeysFx(library.path(), "ocean.keys-fx", library.filePath("active.keys-fx")).isEmpty());
+        QCOMPARE(read(library.filePath("active.keys-fx")), played);
+        QVERIFY(!exportKeysFx(library.path(), "../x.keys-fx", target).isEmpty()); // a name that is not a safe one
+        QVERIFY(!exportKeysFx(library.path(), "absent.keys-fx", target).isEmpty());
+    }
+
+    void aNewEffectIsAValidOneUnderAFreeNameEachTime()
+    {
+        const QTemporaryDir library;
+        QString first;
+        QString second;
+        QVERIFY(createKeysFx(library.path(), &first).isEmpty());
+        QVERIFY(createKeysFx(library.path(), &second).isEmpty());
+        QVERIFY(first != second);
+        const auto list = listKeysFxLibrary(library.path());
+        QCOMPARE(list.size(), 2);
+        for (const auto &entry : list)
+            QVERIFY(entry.usable);
+    }
+
+    void theBreathingAndTheColourCycleComeWithTheProgramAndTheCycleReturnsToItsFirstColour()
+    {
+        QStringList names;
+        for (const KeysFx &preset : keysFxPresets())
+            names << QString::fromStdString(preset.name);
+        QVERIFY(names.contains("Breathing"));
+        QVERIFY(names.contains("RGB cycle"));
+        for (const KeysFx &preset : keysFxPresets()) {
+            if (preset.name != "RGB cycle")
+                continue;
+            QVERIFY(preset.loop);
+            const auto first = galleon::keyboard::keysFxColourAt(preset, 0.0);
+            const auto nearEnd = galleon::keyboard::keysFxColourAt(preset, 11.0); // half way from the last colour (magenta) back to the first (red)
+            QVERIFY(nearEnd.red == 255 && nearEnd.green == 0 && nearEnd.blue > 100 && nearEnd.blue < 160);
+            QCOMPARE(first.red, uint8_t(255));
+        }
+    }
+
     void aFolderThatDoesNotExistIsAnEmptyList()
     {
         QVERIFY(listKeysFxLibrary(QStringLiteral("/nonexistent/keys-fx-folder")).isEmpty());

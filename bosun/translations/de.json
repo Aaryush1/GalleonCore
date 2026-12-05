@@ -943,5 +943,16 @@
   "Fades to the next": "Blendet zur nächsten über",
   "Jumps to the next": "Springt zur nächsten",
   "The drawing plays the colours of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.": "Die Zeichnung spielt die Farben des Effekts ab. Das Leuchten und die Welle erscheinen auf der Tastatur selbst, unter den gedrückten Tasten.",
-  "The keyboard in the colour of the effect at this moment": "Die Tastatur in der Farbe des Effekts in diesem Moment"
+  "The keyboard in the colour of the effect at this moment": "Die Tastatur in der Farbe des Effekts in diesem Moment",
+  "Export…": "Exportieren…",
+  "Import…": "Importieren…",
+  "The keyboard effect %1 was saved to %2.": "Der Tastatureffekt %1 wurde in %2 gespeichert.",
+  "Create a new effect": "Neuen Effekt erstellen",
+  "A new keyboard effect was added to your list.": "Ein neuer Tastatureffekt wurde Ihrer Liste hinzugefügt.",
+  "A new keyboard effect was added to your list: set it, then save it.": "Ein neuer Tastatureffekt wurde Ihrer Liste hinzugefügt: einstellen und dann speichern.",
+  "The keyboard effect was added to your list. Choose Use to play it.": "Der Tastatureffekt wurde Ihrer Liste hinzugefügt. Wählen Sie Verwenden, um ihn abzuspielen.",
+  "Choose a keyboard effect": "Tastatureffekt auswählen",
+  "GalleonCore keyboard effects (*.keys-fx);;All files (*)": "GalleonCore-Tastatureffekte (*.keys-fx);;Alle Dateien (*)",
+  "Save the keyboard effect": "Tastatureffekt speichern",
+  "GalleonCore keyboard effects (*.keys-fx)": "GalleonCore-Tastatureffekte (*.keys-fx)"
 }

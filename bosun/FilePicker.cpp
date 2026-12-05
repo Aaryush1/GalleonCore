@@ -47,6 +47,20 @@ QString FilePicker::theme() // NOLINT(readability-convert-member-functions-to-st
                                        tr("GalleonCore themes (*.gctheme);;All files (*)"));
 }
 
+QString FilePicker::keysFxOpen() // NOLINT(readability-convert-member-functions-to-static): QML invokes this QObject method.
+{
+    return QFileDialog::getOpenFileName(nullptr, tr("Choose a keyboard effect"),
+                                       QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                                       tr("GalleonCore keyboard effects (*.keys-fx);;All files (*)"));
+}
+
+QString FilePicker::keysFxSave(const QString &name) // NOLINT(readability-convert-member-functions-to-static): QML invokes this QObject method.
+{
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    return QFileDialog::getSaveFileName(nullptr, tr("Save the keyboard effect"), folder + QLatin1Char('/') + name + QStringLiteral(".keys-fx"),
+                                        tr("GalleonCore keyboard effects (*.keys-fx)"));
+}
+
 QString FilePicker::themeSave(const QString &name) // NOLINT(readability-convert-member-functions-to-static): QML invokes this QObject method.
 {
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);

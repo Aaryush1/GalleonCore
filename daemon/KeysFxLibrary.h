@@ -57,6 +57,16 @@ struct KeysFxEntry
 // "" when done, else why not (nothing is written then).
 [[nodiscard]] QString replaceKeysFx(const QString &folder, const QString &file, const galleon::keyboard::KeysFx &effect);
 
+// An effect that was given to the person, as a file anywhere on the disk: the file is UNTRUSTED. It must be a regular file of at most the size of an effect, is read
+// by the strict reader, and what is saved in the folder is the effect the reader understood, written again by this code under a safe name (never the bytes of the
+// file as they came, and never a name taken from the file). "" when done (`file` is then the file name in the folder), else why not (nothing is written then).
+[[nodiscard]] QString importKeysFx(const QString &folder, const QString &source, QString *file = nullptr);
+// Writes the effect of a file of the folder to `destination` (a name ending in .keys-fx, chosen by the person), after reading it in full and writing it again, atomically.
+// Never over the played copy. "" when done, else why not.
+[[nodiscard]] QString exportKeysFx(const QString &folder, const QString &file, const QString &destination);
+// A new effect to start from, saved in the folder under a free name (see saveKeysFx).
+[[nodiscard]] QString createKeysFx(const QString &folder, QString *file = nullptr);
+
 // The effects that come with the program, to start from: a few names, each a valid effect (a test checks it).
 [[nodiscard]] std::vector<galleon::keyboard::KeysFx> keysFxPresets();
 
