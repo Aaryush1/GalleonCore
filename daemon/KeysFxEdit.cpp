@@ -5,6 +5,8 @@
 
 #include "GameKeysConfig.h"
 
+#include <galleon/keyboard/SvgTexture.h>
+
 #include <algorithm>
 #include <cmath>
 
@@ -132,6 +134,77 @@ QString setKeysFxKeyframeFade(KeysFx &effect, std::size_t index, bool fade)
     if (index >= effect.keyframes.size())
         return QStringLiteral("there is no such keyframe");
     effect.keyframes[index].blend = fade ? KeysFxBlend::Fade : KeysFxBlend::Step;
+    return {};
+}
+
+std::string keysFxTextureIdFor(const std::string &fileName, const KeysFx &effect)
+{
+    std::string id;
+    for (const char c : fileName) {
+        const char lower = (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+        const bool plain = (lower >= 'a' && lower <= 'z') || (lower >= '0' && lower <= '9');
+        if (plain)
+            id.push_back(lower);
+        else if (!id.empty() && id.back() != '-')
+            id.push_back('-');
+    }
+    while (!id.empty() && id.back() == '-')
+        id.pop_back();
+    id = id.substr(0, galleon::keyboard::MaxKeysFxTextureIdBytes);
+    while (!id.empty() && id.back() == '-')
+        id.pop_back();
+    if (id.empty())
+        id = "texture";
+    const auto taken = [&effect](const std::string &candidate) {
+        return std::ranges::any_of(effect.textures, [&](const galleon::keyboard::KeysFxTexture &texture) { return texture.id == candidate; });
+    };
+    const std::string base = id;
+    for (int number = 2; taken(id); ++number) {
+        const std::string suffix = "-" + std::to_string(number);
+        id = base.substr(0, galleon::keyboard::MaxKeysFxTextureIdBytes - suffix.size()) + suffix;
+    }
+    return id;
+}
+
+QString addKeysFxTexture(KeysFx &effect, const std::string &fileName, const std::string &svg, std::string *id)
+{
+    if (effect.textures.size() >= galleon::keyboard::MaxKeysFxTextures)
+        return QStringLiteral("an effect has at most %1 textures").arg(galleon::keyboard::MaxKeysFxTextures);
+    std::size_t bytes = svg.size();
+    for (const auto &texture : effect.textures)
+        bytes += texture.svg.size();
+    if (bytes > galleon::keyboard::MaxKeysFxTextureBytes)
+        return QStringLiteral("the textures of an effect are at most %1 KiB together").arg(galleon::keyboard::MaxKeysFxTextureBytes / 1024);
+    const auto checked = galleon::keyboard::checkSvgTexture(svg);
+    if (!checked.ok())
+        return QStringLiteral("this picture cannot be used: %1").arg(QString::fromLatin1(galleon::keyboard::svgTextureErrorText(checked.error)));
+    std::string made = keysFxTextureIdFor(fileName, effect);
+    effect.textures.push_back({made, svg});
+    if (id != nullptr)
+        *id = std::move(made);
+    return {};
+}
+
+QString removeKeysFxTexture(KeysFx &effect, std::size_t index)
+{
+    if (index >= effect.textures.size())
+        return QStringLiteral("there is no such texture");
+    const std::string &id = effect.textures[index].id;
+    for (std::size_t k = 0; k < effect.keyframes.size(); ++k) {
+        if (effect.keyframes[k].texture == id)
+            return QStringLiteral("colour number %1 shows this picture: choose another picture for it first").arg(k + 1);
+    }
+    effect.textures.erase(effect.textures.begin() + static_cast<std::ptrdiff_t>(index));
+    return {};
+}
+
+QString setKeysFxKeyframeTexture(KeysFx &effect, std::size_t index, const std::string &id)
+{
+    if (index >= effect.keyframes.size())
+        return QStringLiteral("there is no such keyframe");
+    if (!id.empty() && std::ranges::none_of(effect.textures, [&](const galleon::keyboard::KeysFxTexture &texture) { return texture.id == id; }))
+        return QStringLiteral("the effect has no such texture");
+    effect.keyframes[index].texture = id;
     return {};
 }
 

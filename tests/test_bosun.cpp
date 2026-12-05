@@ -20,9 +20,12 @@
 #include <LightingRestore.h>
 #include "WallpaperLibrary.h"
 #include "Required.h"
+#include "SvgSamples.h"
 
 #include <AppearanceFile.h>
 #include <AppsBackend.h>
+#include <KeysFxLibrary.h>
+#include <LedPositions.h>
 #include <BrightnessCurve.h>
 
 #include <QDBusConnection>
@@ -46,6 +49,9 @@
 #include <QTemporaryDir>
 #include <Profiles.h>
 #include <QTest>
+#include <galleon/keyboard/SvgTexture.h>
+
+#include <algorithm>
 
 namespace {
 
@@ -3105,6 +3111,128 @@ QtObject {
         // editing never plays anything and never touches the choice of the glow
         QVERIFY(!QFile::exists(QDir(folder).filePath("active.keys-fx")));
         QVERIFY(!QFile::exists(dir.filePath("key-glow.json")));
+    }
+
+    void thePicturesOfAnEffectAreChosenUnderAColourInThePanelAndTheDrawingGoesKeyByKey()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        const bosun::AppearanceStore appearance{QString()};
+        const QString folder = dir.filePath("keys-fx");
+        bosun::KeysFxStore effects(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        bosun::KeysFxEditor editor(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}, {QStringLiteral("padFollowsTabs"), false},
+                                     {QStringLiteral("keysFx"), QVariant::fromValue(&effects)}, {QStringLiteral("keysFxEditor"), QVariant::fromValue(&editor)},
+                                     {QStringLiteral("appearance"), QVariant::fromValue(&appearance)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        QVERIFY(root->setProperty("currentTab", 3));
+        auto *window = qobject_cast<QQuickWindow *>(root);
+        QVERIFY(window);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        root->setProperty("keyboardView", QStringLiteral("effects"));
+        const auto shown = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && found.constFirst()->isVisible();
+        };
+        const auto click = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && QMetaObject::invokeMethod(found.constFirst(), "clicked");
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxPanel"), 3000);
+        QVERIFY(click("keysFxPreset0"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxEdit"), 3000);
+        QVERIFY(click("keysFxEdit"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxColours"), 3000);
+        QVERIFY(!shown("keysFxPictureChoice")); // no picture yet: nothing to choose from
+        QVERIFY(!shown("keysFxAddPicture"));    // and no file chooser in this test: adding is not offered
+        const auto leds = [root] { return namedItems(root, QStringLiteral("keysFxPreview")).constFirst()->property("leds").toMap(); };
+        QVERIFY(leds().isEmpty()); // an effect of colours only is drawn in one colour
+
+        const QString halves = dir.filePath("halves.svg");
+        QVERIFY(writeFile(halves, svgsamples::LeftRedRightBlue));
+        QVERIFY(editor.addTexture(halves).isEmpty());
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxPictureChoice"), 3000);
+        QVERIFY(click("keysFxKeyframePicture")); // the first colour shows it
+        QTRY_COMPARE(editor.keyframes().constFirst().toMap().value("texture").toString(), QStringLiteral("halves"));
+        QTRY_VERIFY_WITH_TIMEOUT(!leds().isEmpty(), 3000); // the drawing is now key by key
+        QVERIFY(click("keysFxKeyframePictureNone"));
+        QTRY_VERIFY_WITH_TIMEOUT(leds().isEmpty(), 3000);
+        QVERIFY(shown("keysFxPicture")); // the picture is listed, with its own Remove
+        QVERIFY(click("keysFxPictureRemove"));
+        QTRY_VERIFY_WITH_TIMEOUT(editor.textures().isEmpty(), 3000);
+        QVERIFY(!shown("keysFxPictureChoice"));
+    }
+
+    void aPictureIsAddedToAnEffectChosenUnderAColourDrawnKeyByKeyAndSavedWithTheEffect()
+    {
+        const QTemporaryDir dir;
+        const QString folder = dir.filePath("keys-fx");
+        bosun::KeysFxStore effects(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        bosun::KeysFxEditor editor(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        QString file;
+        QVERIFY(galleond::createKeysFx(folder, &file).isEmpty());
+        QVERIFY(editor.open(file).isEmpty());
+        QVERIFY(!editor.usesTextures());
+        QVERIFY(editor.ledColoursAt(0.0).isEmpty()); // no picture: the drawing is one colour, as before
+
+        const QString halves = dir.filePath("Left Right!.svg");
+        QVERIFY(writeFile(halves, svgsamples::LeftRedRightBlue));
+        QVERIFY2(editor.addTexture(halves).isEmpty(), "a picture on the list is added");
+        QCOMPARE(editor.textures().size(), qsizetype{1});
+        QCOMPARE(editor.textures().constFirst().toMap().value("id").toString(), QStringLiteral("left-right")); // the id comes from the name of the file
+        QVERIFY(editor.dirty());
+        QVERIFY(!editor.usesTextures()); // added, but no colour shows it yet
+        QVERIFY(editor.setKeyframeTexture(0, QStringLiteral("left-right")).isEmpty());
+        QVERIFY(editor.usesTextures());
+        QCOMPARE(editor.keyframes().constFirst().toMap().value("texture").toString(), QStringLiteral("left-right"));
+
+        // each LED has the colour of its place: the far left is in the red half, the far right in the blue one
+        const auto &places = galleond::builtInLedPositions();
+        const auto left = std::ranges::min_element(places, {}, &galleon::keyboard::LedPosition::x);
+        const auto right = std::ranges::max_element(places, {}, &galleon::keyboard::LedPosition::x);
+        const QVariantMap leds = editor.ledColoursAt(0.0);
+        QCOMPARE(static_cast<std::size_t>(leds.size()), places.size()); // one colour for every LED that has a place
+        QCOMPARE(leds.value(QString::number(left->led)).toString(), QStringLiteral("#ff0000"));
+        QCOMPARE(leds.value(QString::number(right->led)).toString(), QStringLiteral("#0000ff"));
+
+        // refused, with the reason, and the draft stays as it was
+        QVERIFY(!editor.removeTexture(0).isEmpty()); // a colour shows it
+        QVERIFY(!editor.setKeyframeTexture(0, QStringLiteral("none-such")).isEmpty());
+        const QString evil = dir.filePath("evil.svg");
+        QVERIFY(writeFile(evil, R"(<svg viewBox="0 0 1 1"><script>alert(1)</script></svg>)"));
+        QVERIFY(editor.addTexture(evil).contains(QStringLiteral("cannot be used")));
+        QVERIFY(!editor.addTexture(dir.path()).isEmpty());                 // a folder
+        QVERIFY(!editor.addTexture(dir.filePath("absent.svg")).isEmpty()); // nothing there
+        const QString big = dir.filePath("big.svg");
+        QVERIFY(writeFile(big, QByteArray(static_cast<qsizetype>(galleon::keyboard::MaxSvgTextureBytes) + 1, ' ')));
+        QVERIFY(editor.addTexture(big).contains(QStringLiteral("too big")));
+        QCOMPARE(editor.textures().size(), qsizetype{1});
+
+        // saved with the effect (as a version 2 file), and open again with the picture
+        QVERIFY(editor.save().isEmpty());
+        editor.close();
+        QVERIFY(editor.open(file).isEmpty());
+        QCOMPARE(editor.textures().size(), qsizetype{1});
+        QVERIFY(editor.usesTextures());
+        // taken away from under the colour first, then removed
+        QVERIFY(editor.setKeyframeTexture(0, QString()).isEmpty());
+        QVERIFY(!editor.usesTextures());
+        QVERIFY(editor.removeTexture(0).isEmpty());
+        QVERIFY(editor.textures().isEmpty());
+        QVERIFY(!QFile::exists(QDir(folder).filePath("active.keys-fx"))); // none of this plays anything
     }
 
     void creatingAnEffectFromThePanelAddsItAndOpensItAndTheStoreImportsAndExportsFilesStrictly()

@@ -11,6 +11,8 @@
 #include <QTemporaryDir>
 #include "SvgSamples.h"
 
+#include <galleon/keyboard/SvgTexture.h>
+
 #include <QTest>
 
 using namespace galleond;
@@ -247,6 +249,23 @@ private Q_SLOTS:
         QCOMPARE(read(library.filePath(file)), encodeKeysFx(named("Friend ocean"))); // what the reader understood, written again: not the bytes as they came
         QVERIFY(!QFile::exists(library.filePath("active.keys-fx"))); // importing never plays it
         QFile::remove(source);
+    }
+
+    void aPictureFileIsReadOnlyIfItIsASmallRegularFile()
+    {
+        const QTemporaryDir dir;
+        std::string svg;
+        QVERIFY(!readSvgTextureFile(dir.path(), &svg).isEmpty());               // a folder
+        QVERIFY(!readSvgTextureFile(dir.filePath("absent.svg"), &svg).isEmpty()); // nothing there
+        write(dir.filePath("empty.svg"), "");
+        QVERIFY(readSvgTextureFile(dir.filePath("empty.svg"), &svg).contains("empty"));
+        write(dir.filePath("big.svg"), QByteArray(static_cast<qsizetype>(galleon::keyboard::MaxSvgTextureBytes) + 1, ' '));
+        QVERIFY(readSvgTextureFile(dir.filePath("big.svg"), &svg).contains("too big"));
+        write(dir.filePath("ok.svg"), svgsamples::Simple);
+        QCOMPARE(readSvgTextureFile(dir.filePath("ok.svg"), &svg), QString());
+        QCOMPARE(svg, std::string(svgsamples::Simple)); // the bytes as they are: whether they are acceptable is the business of the check
+        write(dir.filePath("junk.svg"), "<script>alert(1)</script>");
+        QCOMPARE(readSvgTextureFile(dir.filePath("junk.svg"), &svg), QString());
     }
 
     void aFileWithTexturesIsImportedAsTheReaderUnderstoodItAndAnActiveOneIsNot()

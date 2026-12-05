@@ -6,6 +6,8 @@
 #include "AtomicFile.h"
 #include "KeysFxFile.h"
 
+#include <galleon/keyboard/SvgTexture.h>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -225,6 +227,24 @@ QString importKeysFx(const QString &folder, const QString &source, QString *file
     if (!read.effect)
         return QStringLiteral("this is not an effect that can be used: %1").arg(read.why);
     return saveKeysFx(folder, *read.effect, file);
+}
+
+QString readSvgTextureFile(const QString &path, std::string *svg)
+{
+    const QFileInfo info(path);
+    if (!info.isFile())
+        return QStringLiteral("this is not a file");
+    if (info.size() > static_cast<qint64>(galleon::keyboard::MaxSvgTextureBytes))
+        return QStringLiteral("this picture is too big for a texture (at most %1 KiB)").arg(galleon::keyboard::MaxSvgTextureBytes / 1024);
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return QStringLiteral("the file cannot be read");
+    const QByteArray bytes = file.read(static_cast<qint64>(galleon::keyboard::MaxSvgTextureBytes) + 1);
+    if (bytes.isEmpty())
+        return QStringLiteral("the file is empty");
+    if (svg != nullptr)
+        *svg = bytes.toStdString();
+    return {};
 }
 
 QString exportKeysFx(const QString &folder, const QString &file, const QString &destination)

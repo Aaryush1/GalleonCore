@@ -54,6 +54,13 @@ QString FilePicker::keysFxOpen() // NOLINT(readability-convert-member-functions-
                                        tr("GalleonCore keyboard effects (*.keys-fx);;All files (*)"));
 }
 
+QString FilePicker::svgOpen() // NOLINT(readability-convert-member-functions-to-static): QML invokes this QObject method.
+{
+    return QFileDialog::getOpenFileName(nullptr, tr("Choose a picture for the effect"),
+                                       QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
+                                       tr("SVG pictures (*.svg);;All files (*)"));
+}
+
 QString FilePicker::keysFxSave(const QString &name) // NOLINT(readability-convert-member-functions-to-static): QML invokes this QObject method.
 {
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
