@@ -77,7 +77,7 @@ A literal desktop file ID (`guitarix.desktop`) is what a theme exported on Linux
 
 ## The file icon
 
-The icon of `.gctheme` files is **not part of the format**: no entry of the archive carries it, and a theme file cannot change it. The software installs it with the file type: on Linux the MIME type `application/x-galleoncore-theme` (glob `*.gctheme`, a kind of `application/zip`) and the hicolor icon `application-x-galleoncore-theme`; on Windows the per-user (HKCU) ProgID `GalleonCore.Theme` with `gctheme.ico`. Bosun opens no file given on its command line, so the file type has a name and an icon but no "open with" action. See [`tools/theme-icon/README.md`](../tools/theme-icon/README.md).
+The icon of `.gctheme` files is **not part of the format**: no entry of the archive carries it, and a theme file cannot change it. The software installs it with the file type: on Linux the MIME type `application/x-galleoncore-theme` (glob `*.gctheme`, a kind of `application/zip`) and the hicolor icon `application-x-galleoncore-theme`; on Windows the per-user (HKCU) ProgID `GalleonCore.Theme` with `gctheme.ico`. Bosun opens a theme file given on its command line and asks before installing it (see "Opening a `.gctheme` file" below). See [`tools/theme-icon/README.md`](../tools/theme-icon/README.md).
 
 ## Installing
 
@@ -91,6 +91,25 @@ Installing a theme never replaces anything of the user's:
 - afterwards Bosun shows the new tab and asks `galleond` to show the theme on the module (D-Bus `ShowTheme` on Linux, a local command on Windows).
 
 Wallpapers are copied to the user's wallpaper folder, in a folder named after the page, where the wallpaper dial finds them. **The first wallpaper of the theme becomes the wallpaper of its tab**: while that tab is shown, the screen shows it, and the user's own saved wallpaper is not touched. A tab without a wallpaper shows the user's own choice. When a tab is exported, its own wallpaper goes first.
+
+## Opening a `.gctheme` file
+
+A double click on a `.gctheme` file starts Bosun on it, or hands it to the Bosun that is already open (the same per-user local socket as for `.keys-fx` files:
+`bosun/FileHandoff.h`, a file name and nothing else), instead of opening the archive in an archive tool.
+
+1. Bosun reads the file in full (a regular file of at most 24 MiB) and validates it with the same code as "Install a theme file" (`parseThemePackage`, then the install
+   plan against your pages file). Nothing is written.
+2. It **shows** what the theme holds: its name as it would be here (a taken name gets a number), author, licence, description, the number of keys, pictures and
+   wallpapers, and the warnings (an application that is not installed). A file that is refused shows the reasons and nothing else.
+3. **Nothing is installed before you say yes.** "Install" installs the archive that was *shown* (its bytes are kept, so a file replaced meanwhile changes nothing) as a
+   new tab. Nothing you have is replaced: pages, tabs, pictures and wallpaper folders that exist are never overwritten.
+4. The **dial settings** of a theme are shared by every tab, so they are applied only when you tick "Use its dial settings too" (unticked by default; offered only when
+   the theme says what the dials do).
+
+Security review (AGENTS.md rule 7): the only new external input is the theme file given to Bosun, which goes through exactly the validation and install of the existing
+button, with a confirmation added before anything is written; the hand-over message is the one reviewed in docs/KEYS_FX.md, now also accepting names ending in `.gctheme`.
+No key press is involved. Tests: `test_themeoffer`, `test_bosun` (the question in the real window), `test_filehandoff`, `tools/test_theme_icon.py` (the desktop entry and the
+NSIS open verb).
 
 ## Exporting
 

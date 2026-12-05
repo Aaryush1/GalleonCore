@@ -972,5 +972,13 @@
   "An effect called “%1” is already there. This one is added as “%2”; yours is not touched.": "An effect called “%1” is already there. This one is added as “%2”; yours is not touched.",
   "The effect is only added to your list. It does not play until you choose it.": "The effect is only added to your list. It does not play until you choose it.",
   "Add": "Add",
-  "The effect “%1” was added to your keyboard effects.": "The effect “%1” was added to your keyboard effects."
+  "The effect “%1” was added to your keyboard effects.": "The effect “%1” was added to your keyboard effects.",
+  "Install this theme?": "Install this theme?",
+  "%1 keys · %2 pictures · %3 wallpapers": "%1 keys · %2 pictures · %3 wallpapers",
+  "By %1 · licence %2": "By %1 · licence %2",
+  "unknown": "unknown",
+  "It is added as a new tab. Nothing you have is replaced: a name that is taken gets a number.": "It is added as a new tab. Nothing you have is replaced: a name that is taken gets a number.",
+  "Install": "Install",
+  "The theme “%1” was installed as a new tab.": "The theme “%1” was installed as a new tab.",
+  "There is no theme waiting.": "There is no theme waiting."
 }

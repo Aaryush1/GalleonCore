@@ -26,27 +26,6 @@ ThemeInstallResult failure(const QStringList &errors)
     return result;
 }
 
-// The theme file is read whole but only up to the limit, and only a regular file.
-bool readThemeFile(const QString &path, QByteArray &out, QString &problem)
-{
-    const QFileInfo info(path);
-    if (!info.isFile()) {
-        problem = QStringLiteral("%1 is not a file").arg(path);
-        return false;
-    }
-    if (info.size() > MaxZipArchiveBytes) {
-        problem = QStringLiteral("the file is larger than %1 MiB").arg(MaxZipArchiveBytes / ZipMiB);
-        return false;
-    }
-    QFile in(path);
-    if (!in.open(QIODevice::ReadOnly)) {
-        problem = QStringLiteral("cannot read %1: %2").arg(path, in.errorString());
-        return false;
-    }
-    out = in.read(MaxZipArchiveBytes + 1);
-    return true;
-}
-
 PagesConfig currentConfig(const QString &pagesFile)
 {
     QByteArray bytes;
@@ -149,13 +128,54 @@ void takeAway(const QStringList &paths, const ThemeInstallPlan &plan, const Them
 
 } // namespace
 
-ThemeInstallResult installTheme(const ThemeInstallOptions &options)
+QString readThemeArchive(const QString &path, QByteArray *bytes)
 {
-    QByteArray bytes;
+    const QFileInfo info(path);
+    if (!info.isFile())
+        return QStringLiteral("%1 is not a file").arg(path);
+    if (info.size() > MaxZipArchiveBytes)
+        return QStringLiteral("the file is larger than %1 MiB").arg(MaxZipArchiveBytes / ZipMiB);
+    QFile in(path);
+    if (!in.open(QIODevice::ReadOnly))
+        return QStringLiteral("cannot read %1: %2").arg(path, in.errorString());
+    if (bytes != nullptr)
+        *bytes = in.read(MaxZipArchiveBytes + 1);
+    return {};
+}
+
+ThemePreview previewThemeBytes(const QByteArray &archive, const ThemeInstallOptions &options)
+{
+    ThemePreview preview;
+    const ThemeParseResult parsed = parseThemePackage(archive);
+    if (!parsed.package) {
+        preview.errors = parsed.errors;
+        return preview;
+    }
+    const ThemePackage &package = *parsed.package;
+    const ThemeInstallPlan plan = planThemeInstall(package, contextFor(options));
+    if (!plan.ok()) {
+        preview.errors = plan.errors;
+        return preview;
+    }
+    preview.ok = true;
+    preview.warnings = plan.warnings;
+    preview.themeName = plan.themeName;
+    preview.page = plan.page;
+    preview.author = package.meta.author;
+    preview.license = package.meta.license;
+    preview.description = package.meta.description;
+    preview.keys = static_cast<int>(package.keysJson.size());
+    preview.pictures = static_cast<int>(package.icons.size());
+    preview.wallpapers = static_cast<int>(package.wallpapers.size());
+    preview.hasDials = !package.dialsJson.isEmpty();
+    preview.hasCredits = !package.meta.credits.isEmpty();
+    return preview;
+}
+
+ThemeInstallResult installThemeBytes(const QByteArray &archive, const ThemeInstallOptions &options)
+{
     QString problem;
-    if (!readThemeFile(options.themeFile, bytes, problem))
-        return failure({problem});
-    const ThemeParseResult parsed = parseThemePackage(bytes);
+    const ThemeParseResult parsed = parseThemePackage(archive);
     if (!parsed.package)
         return failure(parsed.errors);
 
@@ -181,6 +201,14 @@ ThemeInstallResult installTheme(const ThemeInstallOptions &options)
     result.themeName = plan.themeName;
     result.themeIndex = themeIndex;
     return result;
+}
+
+ThemeInstallResult installTheme(const ThemeInstallOptions &options)
+{
+    QByteArray bytes;
+    if (const QString problem = readThemeArchive(options.themeFile, &bytes); !problem.isEmpty())
+        return failure({problem});
+    return installThemeBytes(bytes, options);
 }
 
 } // namespace galleond

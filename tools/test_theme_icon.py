@@ -79,11 +79,11 @@ class LinuxFileType(unittest.TestCase):
         self.assertIn('%{_datadir}/mime/packages/galleoncore-theme.xml', spec)
         self.assertIn(f'%{{_datadir}}/icons/hicolor/*/mimetypes/{ICON_NAME}.png', spec)
 
-    def test_desktop_entry_declares_only_the_keys_fx_type_because_bosun_does_not_open_a_theme_file(self):
+    def test_desktop_entry_declares_the_theme_type_so_that_bosun_and_not_the_archive_tool_opens_it(self):
         desktop = (ROOT / 'bosun/galleon-bosun.desktop').read_text()
         mime_types = re.findall(r'^MimeType=(.*)$', desktop, re.MULTILINE)
-        self.assertEqual(mime_types, ['application/x-galleoncore-keys-fx;'])
-        self.assertNotIn('galleoncore-theme', desktop)
+        self.assertEqual(mime_types, ['application/x-galleoncore-keys-fx;application/x-galleoncore-theme;'])
+        self.assertRegex(desktop, r'(?m)^Exec=galleon-bosun %f$')
 
 
 class WindowsFileType(unittest.TestCase):
@@ -97,7 +97,7 @@ class WindowsFileType(unittest.TestCase):
         self.assertTrue(keys)
         self.assertEqual({hive for hive, _ in keys}, {'HKCU'})
         self.assertNotIn('HKLM', script)
-        self.assertNotIn('GalleonCore.Theme\\shell', script)  # a theme file has no open verb
+        self.assertIn('GalleonCore.Theme\\shell\\open\\command', script)  # a theme file is opened by Bosun, which asks before installing
 
     def test_setup_registers_and_removes_the_same_keys(self):
         script = (ROOT / 'tools/packaging/windows/galleoncore.nsi').read_text(encoding='utf-8-sig')
@@ -109,6 +109,14 @@ class WindowsFileType(unittest.TestCase):
         self.assertIn('SHChangeNotify', install)
         self.assertIn('SHChangeNotify', uninstall)
         self.assertIn(build_icons.ICO_NAME, script)
+
+    def test_a_double_click_on_a_theme_starts_bosun_with_the_quoted_file(self):
+        script = (ROOT / 'tools/packaging/windows/galleoncore.nsi').read_text(encoding='utf-8-sig')
+        command = re.search(r'WriteRegStr HKCU "Software\\Classes\\GalleonCore\.Theme\\shell\\open\\command" "" (.*)', script).group(1)
+        self.assertEqual(command, "'$\\\"$INSTDIR\\bin\\galleon-bosun.exe$\\\" $\\\"%1$\\\"'")
+        test = (ROOT / 'tools/packaging/windows/test-setup.ps1').read_text(encoding='utf-8-sig')
+        self.assertIn('GalleonCore.Theme\\shell\\open\\command', test)
+        self.assertNotIn('must not have an open verb', test)
 
     def test_setup_icon_comes_from_the_same_file_the_linux_packages_are_built_from(self):
         script = (ROOT / 'tools/packaging/windows/galleoncore.nsi').read_text(encoding='utf-8-sig')
@@ -202,7 +210,7 @@ class KeysFxWindowsFileType(unittest.TestCase):
         self.assertRegex(self.uninstall, r'ReadRegStr \$0 HKCU "Software\\Classes\\\.keys-fx" ""\s+\$\{If\} \$0 == "GalleonCore\.KeysFx"')
 
     def test_the_label_is_translated_into_english_and_french(self):
-        for name in ('KeysFxLabel', 'KeysFxOpen'):
+        for name in ('KeysFxLabel', 'OpenLabel'):
             self.assertIn(f'LangString {name} ${{LANG_ENGLISH}}', self.script)
             self.assertIn(f'LangString {name} ${{LANG_FRENCH}}', self.script)
 

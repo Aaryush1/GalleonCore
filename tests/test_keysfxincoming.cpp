@@ -193,6 +193,20 @@ private Q_SLOTS:
         QCOMPARE(filesIn(folder), QStringList{QStringLiteral("second.keys-fx")}); // only the one that was shown and confirmed
     }
 
+    void anEffectThatCannotBeSavedStaysOfferedWithTheReasonSoThatItIsNotLostSilently()
+    {
+        const QTemporaryDir dir;
+        const QString given = dir.filePath("a.keys-fx");
+        write(given, galleond::encodeKeysFx(fourPictures("A")));
+        const QString notAFolder = dir.filePath("effects");
+        write(notAFolder, "a file where the folder should be");
+        bosun::KeysFxStore store(notAFolder);
+        store.offerFile(given);
+        QVERIFY(store.incoming().contains("name")); // read and shown
+        QVERIFY(!store.confirmIncoming().isEmpty()); // but it cannot be written there
+        QVERIFY(store.incoming().contains("name")); // so the question is still there, with the reason to be read beside it
+    }
+
     void withoutAFolderNothingIsOfferedOrAdded()
     {
         bosun::KeysFxStore store{QString()};

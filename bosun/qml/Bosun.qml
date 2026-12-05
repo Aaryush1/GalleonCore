@@ -26,6 +26,7 @@ Window {
     property var appearance: null // the appearance of the live lighting (AppearanceStore): written to lighting-appearance.json at every change
     property var rings: null // the settings of the rings of the dials (RingStore): written to dial-rings.json at every change
     property var nightState: null // whether the lights are off until morning, and until when (NightStateStore); null in a test without it
+    property var themeOffer: null // a theme that arrives as a file and waits for the answer (ThemeOffer); null in a test without it
     property var keysFx: null // the keyboard effects (KeysFxStore); null in a test without it
     property var keysFxEditor: null // the editor of one keyboard effect (KeysFxEditor); null in a test without it
     property var keyGlow: null // the choice "the keys glow under your fingers" (KeyGlowStore); null in a test without it
@@ -1763,6 +1764,12 @@ Window {
         anchors.fill: parent
         store: win.keysFx
         onAdded: name => win.message = qsTr("The effect “%1” was added to your keyboard effects.").arg(name)
+    }
+
+    ThemeIncoming {
+        anchors.fill: parent
+        offer: win.themeOffer
+        onInstalled: (name, warnings) => win.message = qsTr("The theme “%1” was installed as a new tab.").arg(name) + (warnings !== "" ? " " + warnings : "")
     }
 
     UpdatePanel {

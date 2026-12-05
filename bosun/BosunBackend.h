@@ -10,6 +10,7 @@
 #include "VideoConverter.h"
 
 #include <PagesEditor.h>
+#include <ThemeInstaller.h>
 #include <TileRenderer.h>
 #include <VideoProbe.h>
 #include <VideoThumbnails.h>
@@ -203,6 +204,10 @@ public:
     // The dials are shared by every theme, so the theme's are used only when `applyDials` says so.
     // On success the window shows the new tab (themeInstalled) and the module is asked to show it.
     Q_INVOKABLE [[nodiscard]] QVariantMap importTheme(const QString &pathOrUrl, bool applyDials);
+    // What installing a theme archive that is already read would do (nothing is written), and the install of those same bytes: the pair a confirmation uses, so that
+    // what was shown is what is installed (ThemeOffer.h). The answer of the second is the one of importTheme.
+    [[nodiscard]] galleond::ThemePreview previewThemeBytes(const QByteArray &archive) const;
+    [[nodiscard]] QVariantMap importThemeBytes(const QByteArray &archive, bool applyDials);
     // Writes theme `themeIndex` to a `.gctheme` file. `meta`: author, license (required), description,
     // credits, wallpapers (a list of picture files) and includeDials. {ok, errors, warnings, file}.
     Q_INVOKABLE [[nodiscard]] QVariantMap exportTheme(int themeIndex, const QString &pathOrUrl, const QVariantMap &meta);
@@ -228,6 +233,8 @@ private:
     void askAboutVideos();
     void nextThumbnail();
     [[nodiscard]] const galleond::Page *pageNamed(const QString &page) const;
+    [[nodiscard]] galleond::ThemeInstallOptions themeInstallOptions(const QString &themeFile, bool applyDials) const;
+    [[nodiscard]] QVariantMap themeInstalledAnswer(const galleond::ThemeInstallResult &result);
 
     QString m_file;            // the pages file being edited: the active profile's (the base file when the profiles are off)
     QString m_folder;          // the configuration folder, fixed: pages.json, profiles/, the curves, the icons and the videos are next to it

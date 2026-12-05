@@ -858,10 +858,14 @@ QStringList BosunBackend::wallpaperRoots() const
     return roots;
 }
 
-QVariantMap BosunBackend::importTheme(const QString &pathOrUrl, bool applyDials)
+galleond::ThemeInstallOptions BosunBackend::themeInstallOptions(const QString &themeFile, bool applyDials) const
 {
     const QString wallpaperRoot = m_wallpaperRoot.isEmpty() ? galleond::WallpaperCatalog::userRoot() : m_wallpaperRoot;
-    const galleond::ThemeInstallResult result = galleond::installTheme({localPath(pathOrUrl), m_file, wallpaperRoot, applyDials});
+    return {themeFile, m_file, wallpaperRoot, applyDials};
+}
+
+QVariantMap BosunBackend::themeInstalledAnswer(const galleond::ThemeInstallResult &result)
+{
     if (!result.ok)
         return failed(result.errors);
     reload();
@@ -872,6 +876,21 @@ QVariantMap BosunBackend::importTheme(const QString &pathOrUrl, bool applyDials)
             {QStringLiteral("page"), result.page},
             {QStringLiteral("themeName"), result.themeName},
             {QStringLiteral("themeIndex"), result.themeIndex}};
+}
+
+QVariantMap BosunBackend::importTheme(const QString &pathOrUrl, bool applyDials)
+{
+    return themeInstalledAnswer(galleond::installTheme(themeInstallOptions(localPath(pathOrUrl), applyDials)));
+}
+
+galleond::ThemePreview BosunBackend::previewThemeBytes(const QByteArray &archive) const
+{
+    return galleond::previewThemeBytes(archive, themeInstallOptions({}, false));
+}
+
+QVariantMap BosunBackend::importThemeBytes(const QByteArray &archive, bool applyDials)
+{
+    return themeInstalledAnswer(galleond::installThemeBytes(archive, themeInstallOptions({}, applyDials)));
 }
 
 QVariantMap BosunBackend::exportTheme(int themeIndex, const QString &pathOrUrl, const QVariantMap &meta)

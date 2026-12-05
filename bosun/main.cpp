@@ -12,6 +12,7 @@
 #include "FileHandoff.h"
 #include "KeysFxEditor.h"
 #include "KeysFxStore.h"
+#include "ThemeOffer.h"
 #include "KeySignalsStore.h"
 #include "LightingRestoreStore.h"
 #include "NightStateStore.h"
@@ -100,7 +101,7 @@ int main(int argc, char *argv[])
     parser.addOption(tabOption);
     parser.addOption(keyOption);
     parser.addOption(shotOption);
-    parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("A keyboard effect (.keys-fx) to add: Bosun shows it and asks first. A Bosun that is already open takes it."),
+    parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("A keyboard effect (.keys-fx) or a theme (.gctheme) to add: Bosun shows it and asks first. A Bosun that is already open takes it."),
                                  QStringLiteral("[file]"));
     parser.process(app);
 
@@ -158,6 +159,8 @@ int main(int argc, char *argv[])
     bosun::KeyGlowStore keyGlow(preview ? QString() : galleond::keyGlowAccessPath()); // NOLINT(misc-const-correctness): the QML calls its non-const methods
     // The keyboard effects (`*.keys-fx`): the files of their folder and the one that is played; nothing in a preview run.
     bosun::KeysFxStore keysFx(preview ? QString() : QFileInfo(galleond::activeKeysFxPath()).absolutePath()); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+    // A theme that arrives as a file (a double click) waits here for the answer of the person; nothing is installed before it.
+    bosun::ThemeOffer themeOffer(backend); // NOLINT(misc-const-correctness): the QML calls its non-const methods
     // The editor of one of those effects (the same folder); nothing in a preview run.
     bosun::KeysFxEditor keysFxEditor(preview ? QString() : QFileInfo(galleond::activeKeysFxPath()).absolutePath()); // NOLINT(misc-const-correctness): the QML calls its non-const methods
     // Whether the lights are off until morning, and until when: read from galleond's file (nothing in a preview run).
@@ -220,6 +223,7 @@ int main(int argc, char *argv[])
                                  {QStringLiteral("keyGlow"), QVariant::fromValue(&keyGlow)}, // read by galleond on Linux only for now
                                  {QStringLiteral("keysFx"), QVariant::fromValue(&keysFx)}, // the effects of the keyboard (files of one folder)
                                  {QStringLiteral("keysFxEditor"), QVariant::fromValue(&keysFxEditor)},
+                                 {QStringLiteral("themeOffer"), QVariant::fromValue(&themeOffer)},
                                  {QStringLiteral("nightState"), QVariant::fromValue(&nightState)},
                                  // The calibration is for the maintainer: the tab shows nothing of it unless Bosun was started with --mapkeys.
                                  {QStringLiteral("keyCalibration"), parser.isSet(mapKeysOption) ? QVariant::fromValue(&keyCalibration) : QVariant::fromValue<QObject *>(nullptr)},
@@ -248,7 +252,7 @@ int main(int argc, char *argv[])
     if (const auto key = number(keyOption))
         root->setProperty("selectedKey", *key);
 
-    // A keyboard effect that arrives as a file, from the command line or from a second Bosun: shown, and added only when the person says yes.
+    // A keyboard effect or a theme that arrives as a file, from the command line or from a second Bosun: shown, and added only when the person says yes.
     const auto showWindow = [window = qobject_cast<QQuickWindow *>(root)] {
         if (window == nullptr)
             return;
@@ -259,19 +263,21 @@ int main(int argc, char *argv[])
         window->raise();
         window->requestActivate();
     };
+    const auto offerFile = [&keysFx, &themeOffer, showWindow](const QString &path) {
+        if (path.endsWith(QStringLiteral(".gctheme"), Qt::CaseInsensitive))
+            themeOffer.offerFile(path);
+        else
+            keysFx.offerFile(path);
+        showWindow();
+    };
     bosun::FileHandoffServer handoff;
     if (!preview) {
         if (!handoff.listen(handoffName))
             qWarning() << "galleon-bosun: a second Bosun cannot hand a file to this one";
-        QObject::connect(&handoff, &bosun::FileHandoffServer::fileReceived, &app, [&keysFx, showWindow](const QString &path) {
-            keysFx.offerFile(path);
-            showWindow();
-        });
+        QObject::connect(&handoff, &bosun::FileHandoffServer::fileReceived, &app, offerFile);
     }
-    if (!preview && !givenFile.isEmpty()) {
-        keysFx.offerFile(givenFile);
-        showWindow();
-    }
+    if (!preview && !givenFile.isEmpty())
+        offerFile(givenFile);
 
     if (parser.isSet(inspectOption)) {
         backend.inspect(QDir::current().absoluteFilePath(parser.value(inspectOption)));
