@@ -29,6 +29,22 @@ QByteArray bytesOf(const QJsonObject &object)
     return QJsonDocument(object).toJson(QJsonDocument::Compact);
 }
 
+const char *const SkySvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 40\"><defs><linearGradient id=\"sky\"><stop offset=\"0\" stop-color=\"#102\"/>"
+                           "<stop offset=\"1\" stop-color=\"#4080ff\"/></linearGradient></defs><rect width=\"100\" height=\"40\" fill=\"url(#sky)\"/></svg>";
+
+QJsonObject texturesFile()
+{
+    QJsonObject file = validFile();
+    file.insert("version", 2);
+    file.insert("textures", QJsonArray{QJsonObject{{"id", "sky"}, {"svg", SkySvg}}});
+    QJsonArray frames = file.value("keyframes").toArray();
+    QJsonObject first = frames.at(0).toObject();
+    first.insert("texture", "sky");
+    frames.replace(0, first);
+    file.insert("keyframes", frames);
+    return file;
+}
+
 } // namespace
 
 class TestKeysFxFile : public QObject
@@ -218,6 +234,172 @@ private Q_SLOTS:
         file = validFile();
         file.insert("keyframes", QJsonArray{QJsonObject{{"at", 1}, {"colour", "#000000"}}});
         QVERIFY(readKeysFx(bytesOf(file)).why.contains("0 seconds"));
+    }
+
+    void aVersion2FileWithTexturesIsReadAndWrittenBackTheSame()
+    {
+        const auto read = readKeysFx(bytesOf(texturesFile()));
+        QVERIFY2(read.effect.has_value(), qPrintable(read.why));
+        const KeysFx effect = read.effect.value_or(KeysFx{});
+        QCOMPARE(effect.textures.size(), std::size_t(1));
+        QCOMPARE(effect.textures.front().id, std::string("sky"));
+        QCOMPARE(effect.textures.front().svg, std::string(SkySvg));
+        QCOMPARE(effect.keyframes.front().texture, std::string("sky"));
+        QVERIFY(effect.keyframes.back().texture.empty());
+        const QByteArray written = encodeKeysFx(effect);
+        QVERIFY(!written.isEmpty());
+        QVERIFY(written.contains("\"version\": 2"));
+        const auto again = readKeysFx(written);
+        QVERIFY2(again.effect.has_value(), qPrintable(again.why));
+        QVERIFY(again.effect.value_or(KeysFx{}) == effect);
+    }
+
+    void aVersion2FileWithNoTextureAtAllIsWrittenAsVersion1()
+    {
+        const auto read = readKeysFx(bytesOf(validFile()));
+        QVERIFY(read.effect.has_value());
+        QVERIFY(encodeKeysFx(read.effect.value_or(KeysFx{})).contains("\"version\": 1"));
+        QJsonObject empty = validFile();
+        empty.insert("version", 2);
+        empty.insert("textures", QJsonArray{});
+        const auto two = readKeysFx(bytesOf(empty));
+        QVERIFY2(two.effect.has_value(), qPrintable(two.why));
+        QVERIFY(encodeKeysFx(two.effect.value_or(KeysFx{})).contains("\"version\": 1"));
+    }
+
+    void aVersion1FileCannotCarryTextures()
+    {
+        QJsonObject file = texturesFile();
+        file.insert("version", 1);
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+        file = validFile();
+        QJsonArray frames = file.value("keyframes").toArray();
+        QJsonObject first = frames.at(0).toObject();
+        first.insert("texture", "sky");
+        frames.replace(0, first);
+        file.insert("keyframes", frames);
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+    }
+
+    void aVersion2FileMustHaveItsTexturesPart()
+    {
+        QJsonObject file = validFile();
+        file.insert("version", 2);
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+        file = texturesFile();
+        file.insert("extra", 1);
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+        file = texturesFile();
+        file.insert("version", 3);
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+    }
+
+    void aTextureThatIsNotAnObjectOfIdAndSvgRefusesTheFile()
+    {
+        for (const QJsonValue &bad : {QJsonValue(1), QJsonValue(QJsonObject{{"id", "a"}}), QJsonValue(QJsonObject{{"id", "a"}, {"svg", 1}}),
+                                      QJsonValue(QJsonObject{{"id", "a"}, {"svg", SkySvg}, {"more", 1}})}) {
+            QJsonObject file = texturesFile();
+            file.insert("textures", QJsonArray{bad});
+            file.insert("keyframes", QJsonArray{QJsonObject{{"at", 0}, {"colour", "#000040"}}});
+            QVERIFY(!readKeysFx(bytesOf(file)).effect);
+        }
+        QJsonObject file = texturesFile();
+        file.insert("textures", QJsonObject{});
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+    }
+
+    void aTextureWithActiveContentRefusesTheWholeFile()
+    {
+        const auto attacks = {R"x(<svg viewBox="0 0 1 1"><script>alert(1)</script></svg>)x", R"x(<svg viewBox="0 0 1 1" onload="x()"/>)x",
+                              R"x(<svg viewBox="0 0 1 1"><image href="http://example.org/x.png"/></svg>)x", R"x(<svg viewBox="0 0 1 1"><foreignObject/></svg>)x",
+                              R"x(<!DOCTYPE svg><svg viewBox="0 0 1 1"/>)x", R"x(<svg viewBox="0 0 1 1"><g>&lt;</g></svg>)x", "<svg viewBox=\"0 0 1 1\">\u00e9</svg>", ""};
+        for (const char *svg : attacks) {
+            QJsonObject file = texturesFile();
+            file.insert("textures", QJsonArray{QJsonObject{{"id", "sky"}, {"svg", svg}}});
+            const auto read = readKeysFx(bytesOf(file));
+            QVERIFY2(!read.effect, svg);
+            QVERIFY2(read.why.contains("texture"), svg);
+        }
+    }
+
+    void anEscapedAttackIsCheckedAfterTheJsonIsDecoded()
+    {
+        // `&` written as \u0026 in the JSON is the character `&` once decoded, and is refused as such.
+        const QByteArray escaped = R"({ "format": "galleon-keys-fx", "version": 2, "name": "X", "duration": 1, "loop": true,
+          "keyframes": [ {"at": 0, "colour": "#000000"} ], "instructions": [],
+          "textures": [ {"id": "a", "svg": "<svg viewBox=\"0 0 1 1\"><g id=\"\u0026x\"/></svg>"} ] })";
+        QVERIFY(!readKeysFx(escaped).effect);
+    }
+
+    void theLimitsOnTexturesRefuseTheFileWhole()
+    {
+        QJsonObject file = texturesFile();
+        QJsonArray five;
+        for (int i = 0; i < 5; ++i)
+            five.push_back(QJsonObject{{"id", QString("t%1").arg(i)}, {"svg", SkySvg}});
+        file.insert("textures", five);
+        file.insert("keyframes", QJsonArray{QJsonObject{{"at", 0}, {"colour", "#000040"}}});
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+        QVERIFY(readKeysFx(bytesOf(file)).why.contains("4"));
+
+        QJsonArray four;
+        for (int i = 0; i < 4; ++i)
+            four.push_back(QJsonObject{{"id", QString("t%1").arg(i)}, {"svg", SkySvg}});
+        file.insert("textures", four);
+        QVERIFY(readKeysFx(bytesOf(file)).effect.has_value());
+
+        // together more than 128 KiB: five texures of 30 KiB would be too many, four of 33 KiB are too big.
+        const QString padding(static_cast<qsizetype>(33U * 1024U), ' ');
+        QJsonArray big;
+        for (int i = 0; i < 4; ++i)
+            big.push_back(QJsonObject{{"id", QString("t%1").arg(i)}, {"svg", QString("<svg viewBox=\"0 0 1 1\">%1</svg>").arg(padding)}});
+        file.insert("textures", big);
+        const auto read = readKeysFx(bytesOf(file));
+        QVERIFY(!read.effect);
+        QVERIFY(read.why.contains("128"));
+    }
+
+    void textureNamesAreSmallAndUnique()
+    {
+        for (const char *id : {"", "Sky", "has space", "a_b", "../x", "this-name-is-too-long"}) {
+            QJsonObject file = texturesFile();
+            file.insert("textures", QJsonArray{QJsonObject{{"id", id}, {"svg", SkySvg}}});
+            file.insert("keyframes", QJsonArray{QJsonObject{{"at", 0}, {"colour", "#000040"}}});
+            QVERIFY2(!readKeysFx(bytesOf(file)).effect, id);
+        }
+        QJsonObject file = texturesFile();
+        file.insert("textures", QJsonArray{QJsonObject{{"id", "sky"}, {"svg", SkySvg}}, QJsonObject{{"id", "sky"}, {"svg", SkySvg}}});
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+    }
+
+    void aKeyframeCannotNameATextureTheFileDoesNotHave()
+    {
+        QJsonObject file = texturesFile();
+        QJsonArray frames = file.value("keyframes").toArray();
+        QJsonObject first = frames.at(0).toObject();
+        first.insert("texture", "other");
+        frames.replace(0, first);
+        file.insert("keyframes", frames);
+        const auto read = readKeysFx(bytesOf(file));
+        QVERIFY(!read.effect);
+        QVERIFY(read.why.contains("keyframe number 1"));
+        first.insert("texture", 5);
+        frames.replace(0, first);
+        file.insert("keyframes", frames);
+        QVERIFY(!readKeysFx(bytesOf(file)).effect);
+    }
+
+    void aFileThatWouldGrowPastTheLimitWhenEscapedIsNotWritten()
+    {
+        // A line break is one byte in the SVG and two in the JSON (\n): a texture of 127 KiB of them passes check(), but the file would be larger than 256 KiB.
+        KeysFx effect = readKeysFx(bytesOf(texturesFile())).effect.value_or(KeysFx{});
+        effect.textures[0].svg = "<svg viewBox=\"0 0 1 1\">" + std::string(MaxKeysFxTextureBytes - 100, '\n') + "</svg>";
+        QCOMPARE(check(effect).error, KeysFxError::Ok);
+        QVERIFY(encodeKeysFx(effect).isEmpty());
+        effect.textures[0].svg = "<svg viewBox=\"0 0 1 1\">" + std::string(MaxKeysFxTextureBytes / 4, '\n') + "</svg>";
+        const QByteArray written = encodeKeysFx(effect);
+        QVERIFY(!written.isEmpty());
+        QVERIFY(readKeysFx(written).effect.has_value());
     }
 
     void theExampleOfTheDocumentationIsAcceptedAsItIsWritten()

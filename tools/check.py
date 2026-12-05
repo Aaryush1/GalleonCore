@@ -46,7 +46,7 @@ from pathlib import Path
 IMAGE = "galleoncore-ci:24.04"
 TIDY_DIRS = ("lib/src/", "daemon/", "bosun/", "tests/", "media/")
 LONG_FUZZ_SECONDS = 60
-FUZZ_TARGETS = ("fuzz_input_report", "fuzz_live_guard", "fuzz_live_link", "fuzz_key_report")
+FUZZ_TARGETS = ("fuzz_input_report", "fuzz_live_guard", "fuzz_live_link", "fuzz_key_report", "fuzz_svg_texture")
 CI_FILE = ".github/workflows/ci.yml"
 # The steps of the CI lint job that need no build: replayed as the CI writes them, in a clean
 # copy of the tree, so that what one step leaves behind (a cache folder...) is seen by the next.
@@ -423,7 +423,7 @@ class Checks:
     def fuzz(self) -> None:
         # The same targets as the CI's fuzzing steps, each for the same time. The CI runs them one after the other; here they
         # all start together (they share nothing: each one reads and writes only its own process), so the step lasts as long
-        # as one target, not as the four. Each target still has its own result, in the order of FUZZ_TARGETS.
+        # as one target, not as all of them. Each target still has its own result, in the order of FUZZ_TARGETS.
         commands = [[str(self.build / "asan" / "fuzz" / name), f"-max_total_time={LONG_FUZZ_SECONDS}"] for name in FUZZ_TARGETS]
         for command in commands:
             print("+", " ".join(shlex.quote(part) for part in command), flush=True)
