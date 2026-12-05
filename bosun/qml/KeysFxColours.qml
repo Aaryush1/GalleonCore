@@ -10,6 +10,8 @@ Column {
     id: colours
 
     property var editor: null // KeysFxEditor
+    // The native file chooser (FilePicker); null in a test without it: pictures are then not offered.
+    property var filePicker: null
     // The answer of a request: the error ("" when done) and the message to show when it was done.
     signal answered(string error, string done)
 
@@ -17,6 +19,7 @@ Column {
     property int current: 0
     readonly property var frames: colours.editor !== null ? colours.editor.keyframes : []
     readonly property int shown: Math.max(0, Math.min(colours.current, colours.frames.length - 1))
+    readonly property var textures: colours.editor !== null ? colours.editor.textures : []
     readonly property var frame: colours.frames.length > 0 ? colours.frames[colours.shown] : null
 
     spacing: 10
@@ -54,13 +57,14 @@ Column {
         objectName: "keysFxPreview"
         width: Math.min(parent.width, 760)
         colour: colours.previewing ? colours.editor.colourAt(colours.clock) : "#000000"
+        leds: colours.previewing && colours.editor.usesTextures ? colours.editor.ledColoursAt(colours.clock) : ({})
     }
     Text {
         width: parent.width
         wrapMode: Text.Wrap
         color: "#9aa0a6"
         font.pixelSize: 12
-        text: qsTr("The drawing plays the colours of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.")
+        text: qsTr("The drawing plays the colours and the pictures of the effect. The glow and the ripple show on the keyboard itself, under the keys you press.")
     }
     Text {
         objectName: "keysFxKeyframe"
@@ -103,6 +107,36 @@ Column {
         color: colours.frame !== null ? colours.frame.colour : ""
         onPicked: picked => colours.answered(colours.editor.setKeyframeColour(colours.shown, picked), "")
     }
+    Text {
+        objectName: "keysFxPictureChoiceTitle"
+        visible: colours.frame !== null && colours.textures.length > 0
+        color: "#c9ced6"
+        font.pixelSize: 13
+        text: qsTr("Picture over this colour")
+    }
+    Flow {
+        objectName: "keysFxPictureChoice"
+        visible: colours.frame !== null && colours.textures.length > 0
+        width: parent.width
+        spacing: 8
+        Pill {
+            objectName: "keysFxKeyframePictureNone"
+            text: qsTr("None")
+            selected: colours.frame !== null && colours.frame.texture === ""
+            onClicked: colours.answered(colours.editor.setKeyframeTexture(colours.shown, ""), "")
+        }
+        Repeater {
+            model: colours.textures
+            Pill {
+                id: choice
+                required property var modelData
+                objectName: "keysFxKeyframePicture"
+                text: choice.modelData.id
+                selected: colours.frame !== null && colours.frame.texture === choice.modelData.id
+                onClicked: colours.answered(colours.editor.setKeyframeTexture(colours.shown, choice.modelData.id), "")
+            }
+        }
+    }
     Pill {
         objectName: "keysFxAddKeyframe"
         text: qsTr("Add a colour")
@@ -111,6 +145,51 @@ Column {
             if (why === "")
                 colours.current = colours.editor.keyframes.length - 1 // the new one is the one to set
             colours.answered(why, "")
+        }
+    }
+    Text {
+        color: "white"
+        font.pixelSize: 15
+        font.bold: true
+        text: qsTr("Pictures")
+    }
+    Text {
+        width: parent.width
+        wrapMode: Text.Wrap
+        color: "#9aa0a6"
+        font.pixelSize: 12
+        text: qsTr("A picture is a simple SVG file: shapes, strokes and gradients only. It is stretched over the keyboard and shown over the colour it is given to, which stays as the background. At most four pictures.")
+    }
+    Repeater {
+        model: colours.textures
+        Row {
+            id: picture
+            required property var modelData
+            required property int index
+            objectName: "keysFxPicture"
+            spacing: 8
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: "#c9ced6"
+                font.pixelSize: 13
+                text: picture.modelData.used ? qsTr("%1 (used)").arg(picture.modelData.id) : picture.modelData.id
+            }
+            Pill {
+                objectName: "keysFxPictureRemove"
+                danger: true
+                text: qsTr("Remove")
+                onClicked: colours.answered(colours.editor.removeTexture(picture.index), "")
+            }
+        }
+    }
+    Pill {
+        objectName: "keysFxAddPicture"
+        visible: colours.filePicker !== null
+        text: qsTr("Add a picture…")
+        onClicked: {
+            const path = colours.filePicker.svgOpen()
+            if (path !== "")
+                colours.answered(colours.editor.addTexture(path), qsTr("The picture was added. Choose it under a colour."))
         }
     }
 }

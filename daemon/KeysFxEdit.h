@@ -41,6 +41,17 @@ inline constexpr double KeysFxTimeStep = 0.1;
 // The first ripple of the effect, with its settings (Ripple.h: speed, width, duration; the width at least a tenth of the speed). Off removes it.
 [[nodiscard]] QString setKeysFxRipple(galleon::keyboard::KeysFx &effect, bool on, const QString &colour, double speed, double width, double duration);
 
+// The id a texture takes from the name of the file it came from: its letters and digits in lower case, other runs of characters as one "-", at most
+// MaxKeysFxTextureIdBytes, "texture" when nothing is left; and not one of `taken` (a number is added). Pure.
+[[nodiscard]] std::string keysFxTextureIdFor(const std::string &fileName, const galleon::keyboard::KeysFx &effect);
+// Adds an SVG texture. It must pass checkSvgTexture (the reason is given in words), the effect must have room (MaxKeysFxTextures, MaxKeysFxTextureBytes), and the id
+// is made by keysFxTextureIdFor. `id`, when given, receives the id it was given.
+[[nodiscard]] QString addKeysFxTexture(galleon::keyboard::KeysFx &effect, const std::string &fileName, const std::string &svg, std::string *id = nullptr);
+// Removes a texture, only if no keyframe shows it (the first one that does is named): a picture is never taken away from under a colour silently.
+[[nodiscard]] QString removeKeysFxTexture(galleon::keyboard::KeysFx &effect, std::size_t index);
+// The texture a keyframe shows over its colour: the id of a texture of the effect, or "" for none.
+[[nodiscard]] QString setKeysFxKeyframeTexture(galleon::keyboard::KeysFx &effect, std::size_t index, const std::string &id);
+
 // "" when the effect passes check(), else what is wrong, in words.
 [[nodiscard]] QString keysFxProblem(const galleon::keyboard::KeysFx &effect);
 

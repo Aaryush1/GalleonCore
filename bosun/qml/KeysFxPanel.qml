@@ -216,6 +216,7 @@ Flow {
     KeysFxColours {
         id: colours
         objectName: "keysFxColours"
+        filePicker: panel.filePicker
         visible: panel.editor !== null && panel.editor.editing
         width: panel.columns === 3 ? panel.columnWidth : panel.width
         editor: panel.editor

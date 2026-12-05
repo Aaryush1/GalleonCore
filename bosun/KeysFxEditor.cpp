@@ -6,7 +6,9 @@
 #include <GameKeysConfig.h>
 #include <KeysFxEdit.h>
 #include <KeysFxLibrary.h>
+#include <LedPositions.h>
 
+#include <QFileInfo>
 #include <QVariantMap>
 
 #include <algorithm>
@@ -39,7 +41,8 @@ QVariantList KeysFxEditor::keyframes() const
     for (const auto &keyframe : m_effect.keyframes) {
         list.push_back(QVariantMap{{QStringLiteral("at"), keyframe.at},
                                    {QStringLiteral("colour"), galleond::gameColourText(keyframe.colour)},
-                                   {QStringLiteral("fade"), keyframe.blend == galleon::keyboard::KeysFxBlend::Fade}});
+                                   {QStringLiteral("fade"), keyframe.blend == galleon::keyboard::KeysFxBlend::Fade},
+                                   {QStringLiteral("texture"), QString::fromStdString(keyframe.texture)}});
     }
     return list;
 }
@@ -98,6 +101,7 @@ QString KeysFxEditor::open(const QString &file)
     if (!why.isEmpty())
         return why;
     m_effect = loaded;
+    m_looksFor = false;
     m_file = file;
     m_editing = true;
     m_dirty = false;
@@ -113,6 +117,7 @@ void KeysFxEditor::close()
     m_dirty = false;
     m_file.clear();
     m_effect = {};
+    m_looksFor = false;
     Q_EMIT changed();
 }
 
@@ -127,6 +132,7 @@ QString KeysFxEditor::edit(Change change)
         return why;
     if (!(draft == m_effect)) {
         m_effect = draft;
+        m_looksFor = false;
         m_dirty = true;
         Q_EMIT changed();
     }
@@ -194,6 +200,70 @@ QString KeysFxEditor::setRipple(bool on, const QString &colour, int speed, int w
 QString KeysFxEditor::colourAt(double seconds) const
 {
     return galleond::gameColourText(galleon::keyboard::keysFxColourAt(m_effect, seconds));
+}
+
+QVariantList KeysFxEditor::textures() const
+{
+    QVariantList list;
+    for (const auto &texture : m_effect.textures) {
+        const bool used = std::ranges::any_of(m_effect.keyframes, [&](const auto &frame) { return frame.texture == texture.id; });
+        list.push_back(QVariantMap{{QStringLiteral("id"), QString::fromStdString(texture.id)}, {QStringLiteral("used"), used}});
+    }
+    return list;
+}
+
+bool KeysFxEditor::usesTextures() const
+{
+    return std::ranges::any_of(m_effect.keyframes, [](const auto &frame) { return !frame.texture.empty(); });
+}
+
+QString KeysFxEditor::addTexture(const QString &path)
+{
+    std::string svg;
+    if (const QString why = galleond::readSvgTextureFile(path, &svg); !why.isEmpty())
+        return why;
+    const std::string name = QFileInfo(path).completeBaseName().toStdString();
+    return edit([&](auto &effect) { return galleond::addKeysFxTexture(effect, name, svg); });
+}
+
+QString KeysFxEditor::removeTexture(int index)
+{
+    if (index < 0)
+        return QStringLiteral("there is no such texture");
+    return edit([index](auto &effect) { return galleond::removeKeysFxTexture(effect, static_cast<std::size_t>(index)); });
+}
+
+QString KeysFxEditor::setKeyframeTexture(int index, const QString &id)
+{
+    if (index < 0)
+        return QStringLiteral("there is no such keyframe");
+    return edit([&](auto &effect) { return galleond::setKeysFxKeyframeTexture(effect, static_cast<std::size_t>(index), id.toStdString()); });
+}
+
+const std::vector<galleon::keyboard::KeysFxLedColours> &KeysFxEditor::looks() const
+{
+    if (!m_looksFor) {
+        m_looks = galleon::keyboard::keysFxLooks(m_effect, galleond::builtInLedPositions());
+        m_looksFor = true;
+    }
+    static const std::vector<galleon::keyboard::KeysFxLedColours> none;
+    return m_looks ? *m_looks : none;
+}
+
+QVariantMap KeysFxEditor::ledColoursAt(double seconds) const
+{
+    QVariantMap colours;
+    const auto &pictures = looks();
+    if (pictures.empty())
+        return colours;
+    const auto at = galleon::keyboard::keysFxLedColoursAt(m_effect, pictures, seconds);
+    for (const auto &position : galleond::builtInLedPositions()) {
+        if (position.led >= at.size())
+            continue;
+        const auto &c = at.at(position.led);
+        colours.insert(QString::number(position.led), galleond::gameColourText(c));
+    }
+    return colours;
 }
 
 QString KeysFxEditor::save()

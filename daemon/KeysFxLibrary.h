@@ -8,6 +8,8 @@
 #include <QList>
 #include <QString>
 
+#include <string>
+
 #include <optional>
 #include <vector>
 
@@ -61,6 +63,11 @@ struct KeysFxEntry
 // by the strict reader, and what is saved in the folder is the effect the reader understood, written again by this code under a safe name (never the bytes of the
 // file as they came, and never a name taken from the file). "" when done (`file` is then the file name in the folder), else why not (nothing is written then).
 [[nodiscard]] QString importKeysFx(const QString &folder, const QString &source, QString *file = nullptr);
+
+// The text of a picture file given to the person (an SVG texture for an effect): UNTRUSTED. It must be a regular file of at most MaxSvgTextureBytes (a folder, a device
+// or a pipe is refused; a pipe could block the window), and only that many bytes are ever read. What the text holds is not looked at here: addKeysFxTexture runs
+// checkSvgTexture on it. "" when done (`svg` receives the text), else why not.
+[[nodiscard]] QString readSvgTextureFile(const QString &path, std::string *svg);
 // Writes the effect of a file of the folder to `destination` (a name ending in .keys-fx, chosen by the person), after reading it in full and writing it again, atomically.
 // Never over the played copy. "" when done, else why not.
 [[nodiscard]] QString exportKeysFx(const QString &folder, const QString &file, const QString &destination);

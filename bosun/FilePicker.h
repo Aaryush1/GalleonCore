@@ -25,6 +25,8 @@ public:
     Q_INVOKABLE QString theme();
     // A keyboard effect file to import; empty when cancelled.
     Q_INVOKABLE QString keysFxOpen();
+    // An SVG picture to use as a texture of a keyboard effect; empty when cancelled.
+    Q_INVOKABLE QString svgOpen();
     // Where to save a keyboard effect file; `name` is the suggested file name without its extension. Empty when cancelled.
     Q_INVOKABLE QString keysFxSave(const QString &name);
     // Where to save a theme file; `name` is the suggested file name without its extension. Empty when cancelled.

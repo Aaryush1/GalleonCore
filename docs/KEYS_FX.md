@@ -290,4 +290,25 @@ every key that has no measured position). galleond plays it as follows, all in `
 - The picture is handed to the lighting as `BaseType::Texture` (one colour per LED). Like the hidden rain, it is **never written to a file**
   (`writeAppearance` refuses it, `parseAppearance` does not know it).
 
-What comes next (5c): the preview of the textures in Bosun, and the editor part (choose a texture for a keyframe, add or remove a texture).
+Slice 5c (below) adds the editor and the preview.
+
+## Pictures in the editor of Bosun (slice 5c, 5 December 2026)
+
+In the editor of an effect, under the colours: **Pictures** lists the SVG textures of the effect, with "Add a picture…" (a native file chooser) and, for each one,
+"Remove". Under the colour that is chosen on the strip, **Picture over this colour** offers "None" and each picture of the effect.
+
+- **A picture file is untrusted.** It must be a regular file of at most 128 KiB (a folder, a device or a pipe is refused; only that many bytes are ever read), and it
+  is then checked as a whole by `checkSvgTexture`: a picture that is not on the list is refused with the reason in words ("this picture cannot be used: the
+  texture has an element that is not allowed"), and the effect stays as it was. An effect has at most 4 pictures and 128 KiB of them together.
+- **The name of a picture** (its id in the file) is made from the name of the file: letters and digits in lower case, other characters as one "-", at most 16
+  characters, a number added if it is taken (`keysFxTextureIdFor`).
+- **A picture is never taken away from under a colour silently**: removing one that a colour shows is refused, and says which colour; choose "None" or another picture
+  for that colour first.
+- **The preview** (the keyboard drawing of the editor) plays the pictures too, key by key, from the same functions galleond plays (`keysFxLooks`,
+  `keysFxLedColoursAt`, the LED positions of the keyboard): the picture over its colour, and the mix between two pictures where the effect fades. An effect of
+  colours only keeps the one-colour drawing. The pictures are drawn when the draft changes (never at each step of the preview).
+- Saving writes the effect (version 2 as soon as a colour shows a picture). Nothing here plays anything, reads a key press or talks to the keyboard.
+
+Security review of this slice (AGENTS.md, rule 7): the only new external input is the picture file chosen by the person in Bosun. It goes through
+`readSvgTextureFile` (regular file, bounded read) and `checkSvgTexture` (closed list) before it is kept in the draft, and the draft is written only through the
+strict writer. Bosun still never opens the keyboard.

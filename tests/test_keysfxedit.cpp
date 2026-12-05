@@ -206,6 +206,71 @@ private Q_SLOTS:
         }
     }
 
+    void aTexturesIdComesFromTheNameOfItsFileAndIsNeverTakenTwice()
+    {
+        KeysFx effect = start();
+        QCOMPARE(keysFxTextureIdFor("Sunset Over The Sea!.svg", effect), std::string("sunset-over-the"));  // at most 16 characters, no "-" at the end
+        QCOMPARE(keysFxTextureIdFor("  --a__b--  ", effect), std::string("a-b"));
+        QCOMPARE(keysFxTextureIdFor("\xc3\xa9\xc3\xa8", effect), std::string("texture")); // nothing plain is left
+        QCOMPARE(keysFxTextureIdFor("", effect), std::string("texture"));
+        std::string id;
+        QCOMPARE(addKeysFxTexture(effect, "sky", svgsamples::Simple, &id), QString());
+        QCOMPARE(id, std::string("sky"));
+        QCOMPARE(addKeysFxTexture(effect, "SKY", svgsamples::Simple, &id), QString());
+        QCOMPARE(id, std::string("sky-2"));
+        QCOMPARE(addKeysFxTexture(effect, "a-very-long-name-sky", svgsamples::Simple, &id), QString());
+        QCOMPARE(addKeysFxTexture(effect, "a-very-long-name-sky", svgsamples::Simple, &id), QString());
+        QVERIFY(isValidKeysFxTextureId(id));
+        mustPass(effect);
+    }
+
+    void aTextureThatIsNotOnTheListIsRefusedWithAReasonAndTheEffectIsUnchanged()
+    {
+        KeysFx effect = start();
+        const KeysFx before = effect;
+        const QString why = addKeysFxTexture(effect, "evil", R"(<svg viewBox="0 0 1 1"><script/></svg>)");
+        QVERIFY(why.contains("cannot be used"));
+        QVERIFY(why.contains("element that is not allowed"));
+        QVERIFY(addKeysFxTexture(effect, "empty", "").contains("empty"));
+        QVERIFY(effect == before);
+    }
+
+    void anEffectHasAtMostFourTexturesAndAtMost128KiBOfThem()
+    {
+        KeysFx effect = start();
+        for (int i = 0; i < 4; ++i)
+            QCOMPARE(addKeysFxTexture(effect, "t" + std::to_string(i), svgsamples::Simple), QString());
+        QVERIFY(addKeysFxTexture(effect, "fifth", svgsamples::Simple).contains("at most 4"));
+        QCOMPARE(effect.textures.size(), std::size_t{4});
+
+        KeysFx big = start();
+        const std::string pad(MaxKeysFxTextureBytes / 2 + 1, ' ');
+        const std::string svg = "<svg viewBox=\"0 0 1 1\">" + pad + "</svg>";
+        QCOMPARE(addKeysFxTexture(big, "one", svg), QString());
+        QVERIFY(addKeysFxTexture(big, "two", svg).contains("128 KiB"));
+        QCOMPARE(big.textures.size(), std::size_t{1});
+    }
+
+    void aTextureIsOnlyRemovedWhenNoColourShowsIt()
+    {
+        KeysFx effect = start();
+        QCOMPARE(addKeysFxTexture(effect, "sky", svgsamples::Simple), QString());
+        QCOMPARE(addKeysFxTexture(effect, "sea", svgsamples::Simple), QString());
+        QCOMPARE(setKeysFxKeyframeTexture(effect, 1, "sea"), QString());
+        mustPass(effect);
+        const QString why = removeKeysFxTexture(effect, 1);
+        QVERIFY(why.contains("colour number 2"));
+        QCOMPARE(effect.textures.size(), std::size_t{2});
+        QCOMPARE(removeKeysFxTexture(effect, 0), QString()); // "sky" is shown by nothing
+        QCOMPARE(effect.textures.front().id, std::string("sea"));
+        QVERIFY(!removeKeysFxTexture(effect, 5).isEmpty());
+        QCOMPARE(setKeysFxKeyframeTexture(effect, 1, ""), QString());
+        QVERIFY(effect.keyframes[1].texture.empty());
+        QVERIFY(!setKeysFxKeyframeTexture(effect, 1, "gone").isEmpty());
+        QVERIFY(!setKeysFxKeyframeTexture(effect, 9, "sea").isEmpty());
+        mustPass(effect);
+    }
+
     void editingNeverDropsTheTexturesOrWhatAKeyframeNames()
     {
         KeysFx effect = start();
