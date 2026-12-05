@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Paul Woisard -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-localized="text" data-en="Keyboard effects · GalleonCore" data-fr="Effets de clavier · GalleonCore" data-de="Tastatureffekte · GalleonCore" data-es="Efectos de teclado · GalleonCore">Keyboard effects · GalleonCore</title>
+  <meta name="description" content="Lighting effects for the GalleonCore keyboard: the effects shipped with Bosun, one effect to download, and how to install and share .keys-fx files." data-localized="content" data-en="Lighting effects for the GalleonCore keyboard: the effects shipped with Bosun, one effect to download, and how to install and share .keys-fx files." data-fr="Effets lumineux pour le clavier GalleonCore : les effets livrés avec Bosun, un effet à télécharger, et comment installer et partager des fichiers .keys-fx." data-de="Lichteffekte für die GalleonCore-Tastatur: die mit Bosun gelieferten Effekte, ein Effekt zum Herunterladen und wie man .keys-fx-Dateien installiert und teilt." data-es="Efectos de luz para el teclado GalleonCore: los efectos incluidos con Bosun, un efecto para descargar y cómo instalar y compartir archivos .keys-fx.">
+  <link rel="canonical" href="https://galleoncore.xyz/keys-fx.html">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="legal.css">
+  <script src="privacy-consent.js" defer></script>
+</head>
+<body class="legal-page">
+  <div class="legal-wrap">
+    <header class="legal-head">
+      <a href="index.html"><img src="logo.svg" alt=""> GalleonCore</a>
+      <select class="lang-toggle" data-legal-lang-select aria-label="Language / Langue / Sprache / Idioma"><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option></select>
+    </header>
+    <main>
+      <article lang="en">
+        <h1>Keyboard effects</h1>
+        <p>A keyboard effect is a lighting animation for the keys of the Corsair Galleon 100 SD: colours that change over time, optionally with pictures (SVG textures) and a reaction to key presses. It is a <code>.keys-fx</code> file. GalleonCore plays it on the keyboard, and Bosun shows a preview. The file only describes colours and timing: it can never run commands.</p>
+        <h2>Shipped with Bosun</h2>
+        <p>These six effects are built in: they appear in the “Custom effects” tab of Bosun without downloading anything. Their durations are in seconds.</p>
+        <ul>
+          <li><strong>Ocean</strong> (10 s): Deep blue that slowly swells to sea blue; a soft glow and a ripple of light answer each key press when reactive lighting is on.</li>
+          <li><strong>Embers</strong> (8 s): Dark red that glows orange and dies down again; an amber glow under each pressed key.</li>
+          <li><strong>Aurora</strong> (12 s): Green and violet drifting into each other like a northern light; a pale green ripple on each key press.</li>
+          <li><strong>Calm</strong> (1 s): One steady, dim blue-violet. Nothing moves.</li>
+          <li><strong>Breathing</strong> (6 s): A pale white that swells and fades like a slow breath (called “Respiration” in French).</li>
+          <li><strong>RGB cycle</strong> (12 s): Red, yellow, green, cyan, blue and magenta, each fading into the next and back to red (“Cycle RGB” in French).</li>
+        </ul>
+        <h2>Install an effect</h2>
+        <p>Double-click a <code>.keys-fx</code> file: Bosun opens (or, if it is already open, receives the file), checks it completely, shows its name and what it contains, and asks you before installing. Nothing is overwritten: an effect with the same name is kept and the new one is saved as “Name (2)”. You can also use “Import…” in the “Custom effects” tab. Only install effects from people you trust.</p>
+        <h2>Published effect</h2>
+        <h3>OnTheBeach</h3>
+        <p>By Paul Woisard, licence CC-BY-SA-4.0. Eight seconds in four phases of two seconds, each fading into the next without a jump: four SVG pictures of a beach (sand, sea and sky) that the keyboard plays as colours, from bright daylight to evening blue. It uses the file format version 2 (pictures). <a class="button" href="effects/OnTheBeach.keys-fx" download>Download OnTheBeach.keys-fx</a></p>
+        <h2>Make and share your own</h2>
+        <p>In the “Custom effects” tab, create an effect, edit its colours and timing, and use “Export…” to get a file. The <a href="https://github.com/Paullux/GalleonCore/blob/main/docs/KEYS_FX.md">file format</a> is documented. To propose an effect for this page, write to <a href="mailto:contact@galleoncore.xyz">contact@galleoncore.xyz</a> and attach the file, with your name and the licence (<code>CC-BY-SA-4.0</code> by default). Every effect is checked by hand and nothing is published without its author’s agreement. The same content rules as for <a href="themes.html">themes</a> apply: only what you made or may redistribute, no logos, characters or real people.</p>
+      </article>
+      <article lang="fr">
+        <h1>Effets de clavier</h1>
+        <p>Un effet de clavier est une animation lumineuse pour les touches du Corsair Galleon 100 SD : des couleurs qui changent avec le temps, éventuellement avec des images (textures SVG) et une réaction aux appuis de touches. C’est un fichier <code>.keys-fx</code>. GalleonCore le joue sur le clavier et Bosun en montre un aperçu. Le fichier ne décrit que des couleurs et des durées : il ne peut jamais lancer de commande.</p>
+        <h2>Livrés avec Bosun</h2>
+        <p>Ces six effets sont intégrés : ils apparaissent dans l’onglet « Effets personnalisés » de Bosun sans rien télécharger. Les durées sont en secondes.</p>
+        <ul>
+          <li><strong>Ocean</strong> (10 s): Un bleu profond qui monte lentement vers le bleu de mer ; une lueur douce et une onde de lumière répondent à chaque appui quand l’éclairage réactif est activé.</li>
+          <li><strong>Embers</strong> (8 s): Un rouge sombre qui rougeoie en orange puis s’éteint ; une lueur ambrée sous chaque touche appuyée.</li>
+          <li><strong>Aurora</strong> (12 s): Du vert et du violet qui se mêlent comme une aurore boréale ; une onde vert pâle à chaque appui.</li>
+          <li><strong>Calm</strong> (1 s): Un seul bleu-violet tamisé et fixe. Rien ne bouge.</li>
+          <li><strong>Breathing</strong> (6 s): Un blanc pâle qui monte et redescend comme une respiration lente.</li>
+          <li><strong>RGB cycle</strong> (12 s): Rouge, jaune, vert, cyan, bleu et magenta, chacun se fondant dans le suivant, puis retour au rouge.</li>
+        </ul>
+        <h2>Installer un effet</h2>
+        <p>Double-clique un fichier <code>.keys-fx</code> : Bosun s’ouvre (ou, s’il est déjà ouvert, reçoit le fichier), le vérifie en entier, montre son nom et son contenu, puis te demande avant d’installer. Rien n’est écrasé : un effet de même nom est conservé et le nouveau est enregistré sous « Nom (2) ». Tu peux aussi utiliser « Importer… » dans l’onglet « Effets personnalisés ». N’installe que des effets de personnes de confiance.</p>
+        <h2>Effet publié</h2>
+        <h3>OnTheBeach</h3>
+        <p>Par Paul Woisard, licence CC-BY-SA-4.0. Huit secondes en quatre phases de deux secondes, chacune se fondant dans la suivante sans saut : quatre images SVG d’une plage (sable, mer et ciel) que le clavier joue en couleurs, de la pleine lumière du jour au bleu du soir. Il utilise la version 2 du format (images). <a class="button" href="effects/OnTheBeach.keys-fx" download>Télécharger OnTheBeach.keys-fx</a></p>
+        <h2>Créer et partager les tiens</h2>
+        <p>Dans l’onglet « Effets personnalisés », crée un effet, modifie ses couleurs et sa durée, puis « Exporter… » pour obtenir un fichier. Le <a href="https://github.com/Paullux/GalleonCore/blob/main/docs/KEYS_FX.md">format du fichier</a> est documenté. Pour proposer un effet sur cette page, écris à <a href="mailto:contact@galleoncore.xyz">contact@galleoncore.xyz</a> en joignant le fichier, avec ton nom et la licence (<code>CC-BY-SA-4.0</code> par défaut). Chaque effet est vérifié à la main et rien n’est publié sans l’accord de son auteur. Les mêmes règles de contenu que pour les <a href="themes.html">thèmes</a> s’appliquent : seulement ce que tu as fait ou peux redistribuer, ni logo, ni personnage, ni personne réelle.</p>
+      </article>
+      <article lang="de">
+        <h1>Tastatureffekte</h1>
+        <p>Ein Tastatureffekt ist eine Lichtanimation für die Tasten des Corsair Galleon 100 SD: Farben, die sich mit der Zeit ändern, wahlweise mit Bildern (SVG-Texturen) und einer Reaktion auf Tastendrücke. Er ist eine <code>.keys-fx</code>-Datei. GalleonCore spielt sie auf der Tastatur ab, Bosun zeigt eine Vorschau. Die Datei beschreibt nur Farben und Zeiten: Sie kann nie Befehle ausführen.</p>
+        <h2>Mit Bosun geliefert</h2>
+        <p>Diese sechs Effekte sind eingebaut: Sie erscheinen im Tab „Eigene Effekte“ von Bosun, ohne etwas herunterzuladen. Die Dauer ist in Sekunden angegeben.</p>
+        <ul>
+          <li><strong>Ocean</strong> (10 s): Tiefes Blau, das langsam zu Meeresblau anschwillt; ein sanftes Leuchten und eine Lichtwelle antworten auf jeden Tastendruck, wenn die reaktive Beleuchtung aktiv ist.</li>
+          <li><strong>Embers</strong> (8 s): Dunkelrot, das orange aufglüht und wieder verlischt; ein bernsteinfarbenes Leuchten unter jeder gedrückten Taste.</li>
+          <li><strong>Aurora</strong> (12 s): Grün und Violett, die wie ein Polarlicht ineinander übergehen; eine blassgrüne Welle bei jedem Tastendruck.</li>
+          <li><strong>Calm</strong> (1 s): Ein einziges, gedämpftes, ruhiges Blauviolett. Nichts bewegt sich.</li>
+          <li><strong>Breathing</strong> (6 s): Ein blasses Weiß, das wie ein langer Atemzug an- und abschwillt (auf Französisch „Respiration“).</li>
+          <li><strong>RGB cycle</strong> (12 s): Rot, Gelb, Grün, Cyan, Blau und Magenta, jedes geht ins nächste über, am Ende zurück zu Rot.</li>
+        </ul>
+        <h2>Einen Effekt installieren</h2>
+        <p>Doppelklicke eine <code>.keys-fx</code>-Datei: Bosun öffnet sich (oder erhält die Datei, wenn es schon läuft), prüft sie vollständig, zeigt Name und Inhalt und fragt dich vor der Installation. Nichts wird überschrieben: Ein Effekt mit gleichem Namen bleibt erhalten, der neue wird als „Name (2)“ gespeichert. Du kannst auch „Importieren…“ im Tab „Eigene Effekte“ nutzen. Installiere nur Effekte von vertrauenswürdigen Personen.</p>
+        <h2>Veröffentlichter Effekt</h2>
+        <h3>OnTheBeach</h3>
+        <p>Von Paul Woisard, Lizenz CC-BY-SA-4.0. Acht Sekunden in vier Phasen von je zwei Sekunden, jede geht ohne Sprung in die nächste über: vier SVG-Bilder eines Strandes (Sand, Meer und Himmel), die die Tastatur als Farben abspielt, vom hellen Tageslicht bis zum Abendblau. Er nutzt Version 2 des Dateiformats (Bilder). <a class="button" href="effects/OnTheBeach.keys-fx" download>OnTheBeach.keys-fx herunterladen</a></p>
+        <h2>Eigene Effekte erstellen und teilen</h2>
+        <p>Erstelle im Tab „Eigene Effekte“ einen Effekt, ändere Farben und Zeiten und nutze „Exportieren…“, um eine Datei zu erhalten. Das <a href="https://github.com/Paullux/GalleonCore/blob/main/docs/KEYS_FX.md">Dateiformat</a> ist dokumentiert. Um einen Effekt für diese Seite vorzuschlagen, schreibe an <a href="mailto:contact@galleoncore.xyz">contact@galleoncore.xyz</a> mit der Datei im Anhang, deinem Namen und der Lizenz (standardmäßig <code>CC-BY-SA-4.0</code>). Jeder Effekt wird von Hand geprüft, und nichts wird ohne Zustimmung des Autors veröffentlicht. Es gelten dieselben Inhaltsregeln wie bei den <a href="themes.html">Themen</a>: nur, was du selbst gemacht hast oder weitergeben darfst, keine Logos, Figuren oder realen Personen.</p>
+      </article>
+      <article lang="es">
+        <h1>Efectos de teclado</h1>
+        <p>Un efecto de teclado es una animación de luz para las teclas del Corsair Galleon 100 SD: colores que cambian con el tiempo, opcionalmente con imágenes (texturas SVG) y una reacción a las pulsaciones. Es un archivo <code>.keys-fx</code>. GalleonCore lo reproduce en el teclado y Bosun muestra una vista previa. El archivo solo describe colores y tiempos: nunca puede ejecutar comandos.</p>
+        <h2>Incluidos con Bosun</h2>
+        <p>Estos seis efectos vienen integrados: aparecen en la pestaña «Efectos personalizados» de Bosun sin descargar nada. Las duraciones están en segundos.</p>
+        <ul>
+          <li><strong>Ocean</strong> (10 s): Un azul profundo que sube despacio hacia el azul del mar; un resplandor suave y una onda de luz responden a cada pulsación cuando la iluminación reactiva está activada.</li>
+          <li><strong>Embers</strong> (8 s): Un rojo oscuro que brilla en naranja y se apaga de nuevo; un resplandor ámbar bajo cada tecla pulsada.</li>
+          <li><strong>Aurora</strong> (12 s): Verde y violeta que se mezclan como una aurora boreal; una onda verde pálido en cada pulsación.</li>
+          <li><strong>Calm</strong> (1 s): Un único azul violáceo tenue y fijo. Nada se mueve.</li>
+          <li><strong>Breathing</strong> (6 s): Un blanco pálido que sube y baja como una respiración lenta (en francés, «Respiration»).</li>
+          <li><strong>RGB cycle</strong> (12 s): Rojo, amarillo, verde, cian, azul y magenta, cada uno se funde con el siguiente y vuelve al rojo.</li>
+        </ul>
+        <h2>Instalar un efecto</h2>
+        <p>Haz doble clic en un archivo <code>.keys-fx</code>: Bosun se abre (o, si ya está abierto, recibe el archivo), lo comprueba por completo, muestra su nombre y contenido y te pregunta antes de instalar. No se sobrescribe nada: un efecto con el mismo nombre se conserva y el nuevo se guarda como «Nombre (2)». También puedes usar «Importar…» en la pestaña «Efectos personalizados». Instala solo efectos de personas de confianza.</p>
+        <h2>Efecto publicado</h2>
+        <h3>OnTheBeach</h3>
+        <p>De Paul Woisard, licencia CC-BY-SA-4.0. Ocho segundos en cuatro fases de dos segundos, cada una se funde con la siguiente sin saltos: cuatro imágenes SVG de una playa (arena, mar y cielo) que el teclado reproduce como colores, de la luz del día al azul de la tarde. Usa la versión 2 del formato (imágenes). <a class="button" href="effects/OnTheBeach.keys-fx" download>Descargar OnTheBeach.keys-fx</a></p>
+        <h2>Crea y comparte los tuyos</h2>
+        <p>En la pestaña «Efectos personalizados», crea un efecto, edita sus colores y tiempos y usa «Exportar…» para obtener un archivo. El <a href="https://github.com/Paullux/GalleonCore/blob/main/docs/KEYS_FX.md">formato del archivo</a> está documentado. Para proponer un efecto para esta página, escribe a <a href="mailto:contact@galleoncore.xyz">contact@galleoncore.xyz</a> adjuntando el archivo, con tu nombre y la licencia (<code>CC-BY-SA-4.0</code> por defecto). Cada efecto se revisa a mano y nada se publica sin el acuerdo de su autor. Se aplican las mismas reglas de contenido que para los <a href="themes.html">temas</a>: solo lo que hiciste o puedes redistribuir, sin logotipos, personajes ni personas reales.</p>
+      </article>
+</main>
+    <footer class="legal-links">
+      <a href="index.html"><span lang="en">Home</span><span lang="fr">Accueil</span><span lang="de">Startseite</span><span lang="es">Inicio</span></a>
+      <a href="keys-fx.html"><span lang="en">Keyboard effects</span><span lang="fr">Effets de clavier</span><span lang="de">Tastatureffekte</span><span lang="es">Efectos de teclado</span></a>
+      <a href="themes.html"><span lang="en">Themes</span><span lang="fr">Thèmes</span><span lang="de">Themen</span><span lang="es">Temas</span></a>
+      <a href="theme-format.html"><span lang="en">Theme file format</span><span lang="fr">Format des thèmes</span><span lang="de">Themenformat</span><span lang="es">Formato de temas</span></a>
+      <a href="openrgb.html"><span lang="en">OpenRGB</span><span lang="fr">OpenRGB</span><span lang="de">OpenRGB</span><span lang="es">OpenRGB</span></a>
+      <a href="key-signals.html"><span lang="en">The pipe</span><span lang="fr">Le tuyau</span><span lang="de">Die Leitung</span><span lang="es">La tubería</span></a>
+      <a href="privacy.html"><span lang="en">Privacy</span><span lang="fr">Confidentialité</span><span lang="de">Datenschutz</span><span lang="es">Privacidad</span></a>
+      <a href="terms.html"><span lang="en">Terms of use</span><span lang="fr">CGU</span><span lang="de">Nutzungsbedingungen</span><span lang="es">Condiciones de uso</span></a>
+      <button type="button" data-open-privacy-choices><span lang="en">Privacy choices</span><span lang="fr">Choix de confidentialité</span><span lang="de">Datenschutzeinstellungen</span><span lang="es">Opciones de privacidad</span></button>
+    </footer>
+  </div>
+</body>
+</html>

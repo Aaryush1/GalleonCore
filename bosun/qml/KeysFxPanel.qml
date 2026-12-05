@@ -183,6 +183,11 @@ Flow {
                         panel.answered(panel.store.importFrom(path), qsTr("The keyboard effect was added to your list. Choose Use to play it."))
                 }
             }
+            Pill {
+                objectName: "keysFxFindOnWebsite"
+                text: qsTr("Find effects on the website")
+                onClicked: Qt.openUrlExternally("https://galleoncore.xyz/keys-fx.html")
+            }
         }
         Text {
             color: "white"
