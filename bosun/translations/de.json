@@ -963,5 +963,14 @@
   "Choose a keyboard effect": "Tastatureffekt auswählen",
   "GalleonCore keyboard effects (*.keys-fx);;All files (*)": "GalleonCore-Tastatureffekte (*.keys-fx);;Alle Dateien (*)",
   "Save the keyboard effect": "Tastatureffekt speichern",
-  "GalleonCore keyboard effects (*.keys-fx)": "GalleonCore-Tastatureffekte (*.keys-fx)"
+  "GalleonCore keyboard effects (*.keys-fx)": "GalleonCore-Tastatureffekte (*.keys-fx)",
+  "Add this keyboard effect?": "Diesen Tastatureffekt hinzufügen?",
+  "This file cannot be used": "Diese Datei kann nicht verwendet werden",
+  "%1 s · %2 colours · %3 pictures · %4": "%1 s · %2 Farben · %3 Bilder · %4",
+  "repeats": "wiederholt sich",
+  "plays once": "läuft einmal",
+  "An effect called “%1” is already there. This one is added as “%2”; yours is not touched.": "Ein Effekt namens „%1“ ist schon vorhanden. Dieser wird als „%2“ hinzugefügt; Ihrer bleibt unverändert.",
+  "The effect is only added to your list. It does not play until you choose it.": "Der Effekt wird nur Ihrer Liste hinzugefügt. Er läuft erst, wenn Sie ihn auswählen.",
+  "Add": "Hinzufügen",
+  "The effect “%1” was added to your keyboard effects.": "Der Effekt „%1“ wurde Ihren Tastatureffekten hinzugefügt."
 }

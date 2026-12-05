@@ -24,6 +24,7 @@
 
 #include <AppearanceFile.h>
 #include <AppsBackend.h>
+#include <KeysFxFile.h>
 #include <KeysFxLibrary.h>
 #include <LedPositions.h>
 #include <BrightnessCurve.h>
@@ -153,6 +154,20 @@ void collectNamed(QQuickItem *item, const QString &name, QList<QQuickItem *> &fo
         found.append(item);
     for (QQuickItem *child : item->childItems())
         collectNamed(child, name, found);
+}
+
+// An effect of four pictures with a fade of two seconds between each, repeating (the shape of a real effect of pictures).
+galleon::keyboard::KeysFx fourPictureEffect(const char *name)
+{
+    galleon::keyboard::KeysFx effect;
+    effect.name = name;
+    effect.duration = 8.0;
+    effect.loop = true;
+    effect.textures = {{"phase-1", svgsamples::LeftRedRightBlue}, {"phase-2", svgsamples::RedSquareInTheMiddle},
+                       {"phase-3", svgsamples::HorizontalGradient}, {"phase-4", svgsamples::Triangle}};
+    for (std::size_t i = 0; i < 4; ++i)
+        effect.keyframes.emplace_back(2.0 * static_cast<double>(i), galleon::keyboard::Rgb{0, 96, 160}, galleon::keyboard::KeysFxBlend::Fade, effect.textures[i].id);
+    return effect;
 }
 
 QList<QQuickItem *> namedItems(QObject *root, const QString &name)
@@ -3174,6 +3189,87 @@ QtObject {
         QVERIFY(click("keysFxPictureRemove"));
         QTRY_VERIFY_WITH_TIMEOUT(editor.textures().isEmpty(), 3000);
         QVERIFY(!shown("keysFxPictureChoice"));
+    }
+
+    void aKeyboardEffectGivenAsAFileIsShownInTheWindowAndAddedOnlyWhenThePersonSaysYes()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        const bosun::AppearanceStore appearance{QString()};
+        const QString folder = dir.filePath("keys-fx");
+        bosun::KeysFxStore effects(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}, {QStringLiteral("padFollowsTabs"), false},
+                                     {QStringLiteral("keysFx"), QVariant::fromValue(&effects)}, {QStringLiteral("appearance"), QVariant::fromValue(&appearance)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        auto *window = qobject_cast<QQuickWindow *>(root);
+        QVERIFY(window);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const auto shown = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && found.constFirst()->isVisible();
+        };
+        const auto text = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 ? found.constFirst()->property("text").toString() : QString();
+        };
+        const auto click = [root](const char *name) {
+            const auto found = namedItems(root, QString::fromLatin1(name));
+            return found.size() == 1 && QMetaObject::invokeMethod(found.constFirst(), "clicked");
+        };
+        QVERIFY(!shown("keysFxIncoming")); // nothing is asked until a file arrives
+
+        // An effect of four pictures arrives: the window shows what it holds and waits.
+        QVERIFY(writeFile(dir.filePath("OnTheBeach.keys-fx"), galleond::encodeKeysFx(fourPictureEffect("OnTheBeach"))));
+        effects.offerFile(dir.filePath("OnTheBeach.keys-fx"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxIncoming"), 3000);
+        QCOMPARE(text("keysFxIncomingName"), QStringLiteral("OnTheBeach"));
+        QVERIFY(text("keysFxIncomingDetails").contains(QStringLiteral("4 pictures")));
+        QVERIFY(!shown("keysFxIncomingTaken"));
+        QVERIFY(shown("keysFxIncomingAdd"));
+        QVERIFY(QDir(folder).entryList({"*.keys-fx"}, QDir::Files).isEmpty()); // nothing added by being shown
+
+        // Cancel: nothing is added.
+        QVERIFY(click("keysFxIncomingCancel"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("keysFxIncoming"), 3000);
+        QVERIFY(QDir(folder).entryList({"*.keys-fx"}, QDir::Files).isEmpty());
+
+        // The same file again, then Add: it joins the list and the window says so.
+        effects.offerFile(dir.filePath("OnTheBeach.keys-fx"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxIncoming"), 3000);
+        QVERIFY(click("keysFxIncomingAdd"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("keysFxIncoming"), 3000);
+        QCOMPARE(QDir(folder).entryList({"*.keys-fx"}, QDir::Files), QStringList{QStringLiteral("onthebeach.keys-fx")});
+        QVERIFY(root->property("message").toString().contains(QStringLiteral("OnTheBeach")));
+
+        // Once more, with a name that is taken: it is said, and the first one is kept.
+        effects.offerFile(dir.filePath("OnTheBeach.keys-fx"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxIncomingTaken"), 3000);
+        QVERIFY(text("keysFxIncomingTaken").contains(QStringLiteral("OnTheBeach (2)")));
+        QVERIFY(click("keysFxIncomingAdd"));
+        QTRY_COMPARE(QDir(folder).entryList({"*.keys-fx"}, QDir::Files).size(), 2);
+
+        // A file that is not an effect: the reason is shown, with a Close and no Add.
+        QVERIFY(writeFile(dir.filePath("bad.keys-fx"), QByteArrayLiteral("not an effect")));
+        effects.offerFile(dir.filePath("bad.keys-fx"));
+        QTRY_VERIFY_WITH_TIMEOUT(shown("keysFxIncomingError"), 3000);
+        QVERIFY(text("keysFxIncomingError").startsWith(QStringLiteral("this is not an effect that can be used")));
+        QVERIFY(!shown("keysFxIncomingAdd"));
+        QVERIFY(click("keysFxIncomingCancel"));
+        QTRY_VERIFY_WITH_TIMEOUT(!shown("keysFxIncoming"), 3000);
+        QCOMPARE(QDir(folder).entryList({"*.keys-fx"}, QDir::Files).size(), 2);
     }
 
     void aPictureIsAddedToAnEffectChosenUnderAColourDrawnKeyByKeyAndSavedWithTheEffect()

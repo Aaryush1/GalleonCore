@@ -7,6 +7,11 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
+
+#include <galleon/keyboard/KeysFx.h>
+
+#include <optional>
 
 namespace bosun {
 
@@ -23,6 +28,9 @@ class KeysFxStore : public QObject
     Q_PROPERTY(QString activeName READ activeName NOTIFY changed) // the name of the effect that is played, "" when there is none
     Q_PROPERTY(QStringList presetNames READ presetNames CONSTANT) // what addPreset(index) makes
     Q_PROPERTY(QString lastFile READ lastFile NOTIFY changed)     // the file that create, importFrom or addPreset made last ("" before any)
+    // An effect that was offered as a file (offerFile) and waits for the person's answer: {} when nothing waits, else {name, savedAs, taken, duration, keyframes, pictures,
+    // loop} for an effect the strict reader accepted, or {error} for a file that was refused (shown so that the person knows why nothing was added).
+    Q_PROPERTY(QVariantMap incoming READ incoming NOTIFY incomingChanged)
 
 public:
     explicit KeysFxStore(QString folder = {}, QObject *parent = nullptr);
@@ -42,19 +50,32 @@ public:
     Q_INVOKABLE [[nodiscard]] QString create();
     // An effect that was given as a file anywhere on the disk (untrusted: read by the strict reader and written again, see importKeysFx); lastFile says its file.
     Q_INVOKABLE [[nodiscard]] QString importFrom(const QString &path);
+    // A file was given to Bosun (a double click on a .keys-fx file): it is read in full by the strict reader and shown, never added yet. One offer waits at a time (a later
+    // one replaces it). Nothing is saved before confirmIncoming.
+    Q_INVOKABLE void offerFile(const QString &path);
+    // The person said yes: the effect that was SHOWN (not the file read again) is saved, under a free name if the name was taken (never over an effect that is there).
+    // "" when done (lastFile says the file), else why not. The offer is over either way.
+    Q_INVOKABLE [[nodiscard]] QString confirmIncoming();
+    // The person said no (or the offer was only an error to read).
+    Q_INVOKABLE void dismissIncoming();
     // Writes the effect of a file of the list to `path` (named something.keys-fx).
     Q_INVOKABLE [[nodiscard]] QString exportTo(const QString &file, const QString &path);
     // Reads the folder again (the window opens, or a file was dropped in the folder).
     Q_INVOKABLE void refresh();
 
+    [[nodiscard]] QVariantMap incoming() const { return m_incomingInfo; }
+
 Q_SIGNALS:
     void changed();
+    void incomingChanged();
 
 private:
     QString m_folder;
     QVariantList m_effects;
     QString m_activeName;
     QString m_lastFile;
+    std::optional<galleon::keyboard::KeysFx> m_incoming; // the effect shown, as the reader understood it (renamed when its name was taken)
+    QVariantMap m_incomingInfo;
 };
 
 } // namespace bosun

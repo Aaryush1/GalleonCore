@@ -107,6 +107,59 @@ QString KeysFxStore::importFrom(const QString &path)
     return why;
 }
 
+void KeysFxStore::offerFile(const QString &path)
+{
+    m_incoming.reset();
+    m_incomingInfo.clear();
+    if (m_folder.isEmpty()) {
+        m_incomingInfo = {{QStringLiteral("error"), QStringLiteral("there is no folder for the effects here")}};
+    } else {
+        galleon::keyboard::KeysFx effect;
+        const QString why = galleond::readKeysFxFile(path, &effect);
+        if (!why.isEmpty()) {
+            m_incomingInfo = {{QStringLiteral("error"), why}};
+        } else {
+            const std::string original = effect.name;
+            effect.name = galleond::keysFxFreeName(m_folder, original);
+            m_incomingInfo = {{QStringLiteral("name"), QString::fromStdString(effect.name)},
+                              {QStringLiteral("taken"), effect.name != original},
+                              {QStringLiteral("originalName"), QString::fromStdString(original)},
+                              {QStringLiteral("savedAs"), galleond::keysFxFileNameFor(effect.name)},
+                              {QStringLiteral("duration"), effect.duration},
+                              {QStringLiteral("keyframes"), static_cast<int>(effect.keyframes.size())},
+                              {QStringLiteral("pictures"), static_cast<int>(effect.textures.size())},
+                              {QStringLiteral("loop"), effect.loop}};
+            m_incoming = std::move(effect);
+        }
+    }
+    Q_EMIT incomingChanged();
+}
+
+QString KeysFxStore::confirmIncoming()
+{
+    if (!m_incoming)
+        return QStringLiteral("there is no effect waiting");
+    const galleon::keyboard::KeysFx effect = std::move(*m_incoming);
+    m_incoming.reset();
+    m_incomingInfo.clear();
+    QString file;
+    const QString why = m_folder.isEmpty() ? QStringLiteral("there is no folder for the effects here") : galleond::saveKeysFx(m_folder, effect, &file);
+    if (why.isEmpty())
+        m_lastFile = file;
+    refresh();
+    Q_EMIT incomingChanged();
+    return why;
+}
+
+void KeysFxStore::dismissIncoming()
+{
+    if (!m_incoming && m_incomingInfo.isEmpty())
+        return;
+    m_incoming.reset();
+    m_incomingInfo.clear();
+    Q_EMIT incomingChanged();
+}
+
 QString KeysFxStore::exportTo(const QString &file, const QString &path)
 {
     if (m_folder.isEmpty())

@@ -12,7 +12,20 @@ The icon of theme files is **shipped by the software**, never stored inside a `.
 | Linux | `application/x-galleoncore-theme` (`bosun/mime/galleoncore-theme.xml`, glob `*.gctheme`, a kind of `application/zip`) and the icon `application-x-galleoncore-theme` in hicolor (`<n>x<n>/mimetypes`, 16 to 512 px) | `bosun/CMakeLists.txt`, so the Debian/PPA, AUR and AppImage packages get it from `cmake --install`; the RPM/COPR `%files` lists it. There is no Flatpak or Snap recipe. |
 | Windows | `HKCU\Software\Classes\.gctheme` → ProgID `GalleonCore.Theme` (label "GalleonCore theme" / "Thème GalleonCore"), `DefaultIcon` → `<install folder>\gctheme.ico`, then `SHChangeNotify` | `tools/packaging/windows/galleoncore.nsi` (current user only; no open verb; uninstall removes exactly these keys) |
 
-Bosun does not open a file given on its command line, so `galleon-bosun.desktop` has no `MimeType=` and the file type has no "open with" action: it is a name and an icon only.
+Bosun does not open a theme given on its command line, so `galleon-bosun.desktop` does not declare the theme type and the file type has no "open with" action: it is a name and an icon only. (The `.keys-fx` effect files, below, are different: Bosun opens them.)
+
+# Icon and file type of `.keys-fx` files
+
+The keyboard effect files (`*.keys-fx`, [docs/KEYS_FX.md](../../docs/KEYS_FX.md)) have their own icon and file type, built the same way, and Bosun **opens** them.
+
+| Platform | What is installed | By |
+|---|---|---|
+| Linux | `application/x-galleoncore-keys-fx` (`bosun/mime/galleoncore-keys-fx.xml`, glob `*.keys-fx`, a kind of `application/json`), the icon `application-x-galleoncore-keys-fx` in hicolor (16 to 512 px), and `MimeType=` plus `Exec=galleon-bosun %f` in `galleon-bosun.desktop` | `bosun/CMakeLists.txt` (so Debian/PPA, AUR and AppImage get it from `cmake --install`); the RPM/COPR `%files` lists it |
+| Windows | `HKCU\Software\Classes\.keys-fx` → ProgID `GalleonCore.KeysFx` (label "GalleonCore keyboard effect" / "Effet de clavier GalleonCore"), `DefaultIcon` → `<install folder>\keys-fx.ico`, and an **open verb**: `"<install folder>\bin\galleon-bosun.exe" "%1"` | `tools/packaging/windows/galleoncore.nsi` (current user only; uninstall removes exactly these keys, and leaves `.keys-fx` alone if another program has taken it over) |
+
+A double click starts Bosun with the file, or hands it to the Bosun that is already open (`bosun/FileHandoff.h`: a local socket of the current user only, carrying the file name and nothing else), shows what the file holds (read in full by the strict reader) and asks before adding it. See "Opening a `.keys-fx` file" in docs/KEYS_FX.md.
+
+Source: `source/galleoncore-keys-fx.png` is the 1024 × 1024 master rendered from `bosun/icons/key-fx/key_fx_icon.svg` (Chromium, transparent background). `python3 tools/theme-icon/build_icons.py --keys-fx` makes `bosun/icons/key-fx/keys-fx-{16,22,24,32,48,64,128,256,512}.png` and `keys-fx.ico` (16, 24, 32, 48, 64, 128, 256) from it, byte for byte the same each time; `tools/test_theme_icon.py` checks that the committed icons are exactly that.
 
 ## Files
 

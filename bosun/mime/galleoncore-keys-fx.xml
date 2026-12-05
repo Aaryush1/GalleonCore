@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 Paul Woisard
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<!-- A .keys-fx file is a JSON document (docs/KEYS_FX.md). Bosun opens it (galleon-bosun.desktop declares this type) and asks before importing it. The icon is
+     installed by the software (bosun/CMakeLists.txt), never carried inside the effect file. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-galleoncore-keys-fx">
+    <comment>GalleonCore keyboard effect</comment>
+    <comment xml:lang="fr">Effet de clavier GalleonCore</comment>
+    <comment xml:lang="de">GalleonCore-Tastatureffekt</comment>
+    <comment xml:lang="es">Efecto de teclado de GalleonCore</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="application-x-galleoncore-keys-fx"/>
+    <glob pattern="*.keys-fx"/>
+  </mime-type>
+</mime-info>

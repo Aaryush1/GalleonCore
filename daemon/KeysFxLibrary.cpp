@@ -213,7 +213,7 @@ QString replaceKeysFx(const QString &folder, const QString &file, const KeysFx &
     return {};
 }
 
-QString importKeysFx(const QString &folder, const QString &source, QString *file)
+QString readKeysFxFile(const QString &source, KeysFx *effect)
 {
     const QFileInfo info(source);
     if (!info.isFile()) // not a folder, a device or a pipe (a pipe could block the window)
@@ -223,10 +223,43 @@ QString importKeysFx(const QString &folder, const QString &source, QString *file
     const QByteArray bytes = readLimited(source);
     if (bytes.isEmpty())
         return QStringLiteral("the file cannot be read");
-    const auto read = readKeysFx(bytes);
+    auto read = readKeysFx(bytes);
     if (!read.effect)
         return QStringLiteral("this is not an effect that can be used: %1").arg(read.why);
-    return saveKeysFx(folder, *read.effect, file);
+    if (effect != nullptr)
+        *effect = std::move(*read.effect);
+    return {};
+}
+
+bool keysFxNameIsTaken(const QString &folder, const std::string &name)
+{
+    const QString wanted = QString::fromStdString(name);
+    const auto entries = listKeysFxLibrary(folder);
+    return std::any_of(entries.begin(), entries.end(), [&wanted](const KeysFxEntry &entry) {
+        return entry.usable && entry.name.compare(wanted, Qt::CaseInsensitive) == 0;
+    });
+}
+
+std::string keysFxFreeName(const QString &folder, const std::string &name)
+{
+    if (!keysFxNameIsTaken(folder, name))
+        return name;
+    for (int number = 2; number < 1000; ++number) {
+        const std::string suffix = " (" + std::to_string(number) + ")";
+        const std::string candidate = name.substr(0, galleon::keyboard::MaxKeysFxNameBytes - suffix.size()) + suffix;
+        if (!keysFxNameIsTaken(folder, candidate))
+            return candidate;
+    }
+    return name; // no free number: saveKeysFx still never writes over a file
+}
+
+QString importKeysFx(const QString &folder, const QString &source, QString *file)
+{
+    KeysFx effect;
+    QString why = readKeysFxFile(source, &effect);
+    if (!why.isEmpty())
+        return why;
+    return saveKeysFx(folder, effect, file);
 }
 
 QString readSvgTextureFile(const QString &path, std::string *svg)

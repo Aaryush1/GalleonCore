@@ -103,6 +103,16 @@ function Assert-ThemeFileType {
     if (-not (Test-Path -LiteralPath $icon)) { throw 'The .gctheme icon file is not installed.' }
     if (Test-Path "$classesKey\GalleonCore.Theme\shell") { throw 'The theme file type must not have an open verb.' }
 }
+# The .keys-fx file type: the same, and it has an open verb that starts Bosun with the quoted file.
+function Assert-KeysFxFileType {
+    if ((Get-ItemPropertyValue "$classesKey\.keys-fx" '(default)') -ne 'GalleonCore.KeysFx') { throw '.keys-fx is not associated with GalleonCore.KeysFx.' }
+    $icon = Get-ItemPropertyValue "$classesKey\GalleonCore.KeysFx\DefaultIcon" '(default)'
+    if ($icon -ne (Join-Path $root 'keys-fx.ico')) { throw "Unexpected .keys-fx icon: $icon" }
+    if (-not (Test-Path -LiteralPath $icon)) { throw 'The .keys-fx icon file is not installed.' }
+    $command = Get-ItemPropertyValue "$classesKey\GalleonCore.KeysFx\shell\open\command" '(default)'
+    $expected = '"' + (Join-Path $root 'bin\galleon-bosun.exe') + '" "%1"'
+    if ($command -ne $expected) { throw "Unexpected .keys-fx open command: $command" }
+}
 # The command-line tool that lights one key is installed beside galleond.exe and runs: --help is not an error, a command line that is not whole is (status 1).
 function Assert-KeySignalTool {
     $exe = Join-Path $root 'bin/galleon-key-signal.exe'
@@ -123,7 +133,7 @@ function Assert-Watchdog {
     if ($gone.ExitCode -ne 0) { throw "The installed watchdog dry run exited with $($gone.ExitCode)." }
 }
 function Assert-ThemeFileTypeRemoved {
-    foreach ($key in @("$classesKey\.gctheme", "$classesKey\GalleonCore.Theme")) {
+    foreach ($key in @("$classesKey\.gctheme", "$classesKey\GalleonCore.Theme", "$classesKey\.keys-fx", "$classesKey\GalleonCore.KeysFx")) {
         if (Test-Path $key) { throw "Uninstall left $key." }
     }
 }
@@ -150,6 +160,7 @@ try {
     if ((Get-ItemPropertyValue $runKey GalleonCore) -ne $daemonCommand) { throw 'Daemon sign-in command missing or incorrectly quoted.' }
     if ((Get-ItemPropertyValue $runKey GalleonBosun) -ne $bosunCommand) { throw 'Bosun tray sign-in command missing or incorrectly quoted.' }
     Assert-ThemeFileType
+    Assert-KeysFxFileType
     Assert-Watchdog
     Assert-KeySignalTool
     # Launch Bosun alone, as from the Start menu: it must start its missing daemon.
@@ -169,6 +180,7 @@ try {
     Assert-Closed
     if (-not (Test-Path $sentinel)) { throw 'Upgrade removed personal data.' }
     Assert-ThemeFileType
+    Assert-KeysFxFileType
     Assert-Watchdog
     Assert-KeySignalTool
     # Uninstall has the same lifecycle guarantee and keeps personal data.
@@ -177,7 +189,7 @@ try {
     Assert-Closed
     # NSIS launches a temporary uninstaller copy; its launcher can exit before cleanup ends.
     $markers = @((Join-Path $root 'bin/galleond.exe'), (Join-Path $root 'bin/galleon-keyboard-watchdog.exe'), (Join-Path $root 'bin/galleon-key-signal.exe'), (Join-Path $root 'Uninstall.exe'),
-        (Join-Path $root 'gctheme.ico'), (Join-Path $startup 'GalleonCore.lnk'), (Join-Path $startup 'Galleon Bosun.lnk'))
+        (Join-Path $root 'gctheme.ico'), (Join-Path $root 'keys-fx.ico'), (Join-Path $startup 'GalleonCore.lnk'), (Join-Path $startup 'Galleon Bosun.lnk'))
     $deadline = [System.DateTime]::UtcNow.AddSeconds(20)
     do {
         $remaining = @($markers | Where-Object { Test-Path -LiteralPath $_ })

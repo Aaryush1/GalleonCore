@@ -307,6 +307,52 @@ private Q_SLOTS:
         QVERIFY(listKeysFxLibrary(library.path()).isEmpty());
     }
 
+    void anEffectFileIsReadInFullWithoutSavingAnything()
+    {
+        const QTemporaryDir dir;
+        const QString source = dir.filePath("given.keys-fx");
+        write(source, encodeKeysFx(named("Given")));
+        KeysFx effect;
+        QVERIFY(readKeysFxFile(source, &effect).isEmpty());
+        QCOMPARE(QString::fromStdString(effect.name), QStringLiteral("Given"));
+        QVERIFY(QDir(dir.path()).entryList({"*.keys-fx"}, QDir::Files).size() == 1); // nothing was written
+
+        write(dir.filePath("bad.keys-fx"), R"({"format": "galleon-keys-fx", "version": 99})");
+        QVERIFY(readKeysFxFile(dir.filePath("bad.keys-fx"), &effect).startsWith("this is not an effect that can be used"));
+        QCOMPARE(readKeysFxFile(dir.path(), &effect), QStringLiteral("this is not a file")); // a folder
+        QCOMPARE(readKeysFxFile(dir.filePath("missing.keys-fx"), &effect), QStringLiteral("this is not a file"));
+        write(dir.filePath("big.keys-fx"), QByteArray(static_cast<qsizetype>(galleon::keyboard::MaxKeysFxFileBytes) + 1, ' '));
+        QCOMPARE(readKeysFxFile(dir.filePath("big.keys-fx"), &effect), QStringLiteral("this file is too big for an effect"));
+    }
+
+    void aNameIsTakenWhenTheFileOrAnEffectOfThatNameIsThereWithoutRegardToCase()
+    {
+        const QTemporaryDir dir;
+        QVERIFY(!keysFxNameIsTaken(dir.path(), "Ocean"));
+        QVERIFY(saveKeysFx(dir.path(), named("Ocean")).isEmpty());
+        QVERIFY(keysFxNameIsTaken(dir.path(), "Ocean"));
+        QVERIFY(keysFxNameIsTaken(dir.path(), "OCEAN"));
+        QVERIFY(keysFxNameIsTaken(dir.path(), "ocean"));
+        QVERIFY(!keysFxNameIsTaken(dir.path(), "Ocean 2"));
+    }
+
+    void aFreeNameIsTheNameItselfOrTheFirstFreeNumber()
+    {
+        const QTemporaryDir dir;
+        QCOMPARE(keysFxFreeName(dir.path(), "Beach"), std::string("Beach"));
+        QVERIFY(saveKeysFx(dir.path(), named("Beach")).isEmpty());
+        QCOMPARE(keysFxFreeName(dir.path(), "Beach"), std::string("Beach (2)"));
+        const KeysFx second = named("Beach (2)");
+        QVERIFY(saveKeysFx(dir.path(), second).isEmpty());
+        QCOMPARE(keysFxFreeName(dir.path(), "Beach"), std::string("Beach (3)"));
+        const std::string longest(galleon::keyboard::MaxKeysFxNameBytes, 'a');
+        QVERIFY(saveKeysFx(dir.path(), named(longest.c_str())).isEmpty());
+        const std::string cut = keysFxFreeName(dir.path(), longest);
+        QVERIFY(cut != longest);
+        QVERIFY(cut.size() <= galleon::keyboard::MaxKeysFxNameBytes);
+        QVERIFY(cut.ends_with(" (2)"));
+    }
+
     void anImportedEffectWithTheNameOfAnotherOneDoesNotReplaceIt()
     {
         const QTemporaryDir library;

@@ -64,6 +64,17 @@ struct KeysFxEntry
 // file as they came, and never a name taken from the file). "" when done (`file` is then the file name in the folder), else why not (nothing is written then).
 [[nodiscard]] QString importKeysFx(const QString &folder, const QString &source, QString *file = nullptr);
 
+// The effect of a file given to the person, read in full by the strict reader and nothing else: the same checks as importKeysFx (a regular file of at most the size of an
+// effect, nothing it does not accept), but nothing is saved. It is what Bosun reads to show an effect before asking whether to import it. "" when done, else why not.
+[[nodiscard]] QString readKeysFxFile(const QString &source, galleon::keyboard::KeysFx *effect);
+// Whether a usable effect of the folder has this name (without regard to case). The name of an effect is what the person sees, so it is what is looked at; the file an
+// effect is saved in is chosen by saveKeysFx, which never writes over a file whatever the names are.
+[[nodiscard]] bool keysFxNameIsTaken(const QString &folder, const std::string &name);
+
+// `name` when no effect of the folder has it, else the first of "name (2)", "name (3)", ... that is free (cut to fit the longest name an effect may have): what an
+// effect that was given to the person is called when it is added next to one of the same name.
+[[nodiscard]] std::string keysFxFreeName(const QString &folder, const std::string &name);
+
 // The text of a picture file given to the person (an SVG texture for an effect): UNTRUSTED. It must be a regular file of at most MaxSvgTextureBytes (a folder, a device
 // or a pipe is refused; a pipe could block the window), and only that many bytes are ever read. What the text holds is not looked at here: addKeysFxTexture runs
 // checkSvgTexture on it. "" when done (`svg` receives the text), else why not.
