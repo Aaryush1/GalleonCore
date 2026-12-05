@@ -1759,6 +1759,12 @@ Window {
         onSaid: text => win.message = text
     }
 
+    KeysFxIncoming {
+        anchors.fill: parent
+        store: win.keysFx
+        onAdded: name => win.message = qsTr("The effect “%1” was added to your keyboard effects.").arg(name)
+    }
+
     UpdatePanel {
         anchors.fill: parent
         visible: win.updatesOpen && win.updates !== null

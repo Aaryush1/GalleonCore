@@ -321,3 +321,35 @@ picture 1 → 1.5 s fade → picture 2 → 1.5 s fade → picture 3 → 1.5 s fa
 the colours of the pictures (LED by LED), not only between the colours of the strip. It is the same function (`keysFxSegmentAt`) for the keyboard, the base
 colour and the preview of Bosun, and the preview now steps every 50 ms like the keyboard (it was 125 ms). (An easing curve was tried and dropped: it slowed
 each fade to nothing at the keyframes, which looks like a pause.) No new input, nothing written: nothing to add to the security review.
+
+## Opening a `.keys-fx` file (slice 6, 5 December 2026)
+
+`.keys-fx` files have an icon and a file type (`application/x-galleoncore-keys-fx`; `GalleonCore.KeysFx` on Windows), and a double click opens Bosun on them:
+
+1. **Bosun is not open**: it starts with the file as its argument (`galleon-bosun effect.keys-fx`; `%f` in the desktop entry, `"%1"` in the Windows open verb).
+2. **Bosun is open** (also hidden in the notification area): the new program hands the file *name* to it through a local socket of the current user (`FileHandoff.h`:
+   a socket only the user can use on Linux, a per-user pipe on Windows) and quits, so there is only one window. If nobody answers in 1.5 s it runs by itself.
+3. Bosun reads the file in full with the strict reader (`readKeysFxFile`: a regular file of at most 256 KiB, nothing the reader does not accept) and **shows what it
+   holds**: name, duration, number of colours and pictures, whether it repeats. A file that is refused shows the reason and nothing else.
+4. **Nothing is added before the person says yes.** "Add" saves the effect that was *shown* (not the file read again, so a file replaced meanwhile changes nothing),
+   written again by this code under a safe file name. It is only added to the list; it does not play until it is chosen.
+5. **A name that is taken never replaces an effect**: the new one is added as "Name (2)" (then 3, ...), and the window says so. The file it is saved in is chosen
+   by `saveKeysFx`, which never writes over a file either.
+
+Security review of this slice (AGENTS.md rule 7): two new external inputs.
+- The **effect file**: the same strict reader as any import, in a bounded read; the confirmation adds a human step before anything is saved.
+- The **hand-over message**: any program of the same user can write to the socket, so it is untrusted. It must be exactly `GALLEON-BOSUN-OPEN 1`, a newline, one
+  absolute path of at most 4096 bytes of valid UTF-8 without a control character ending in `.keys-fx`, and a newline; anything else is answered "no" and dropped, a
+  connection that says nothing is closed after 2 s, at most 4 are open at once, and one offer waits at a time (a later one replaces it, nothing queues). A message
+  can only make Bosun *ask*; it cannot add, play or write anything, and it carries nothing but a file name. A running Bosun is never replaced by a second one that wants
+  its name (the name is only taken when nobody answers on it). No key press is read, kept or sent.
+- Windows: the file type is registered for the current user only (HKCU), the command line quotes both paths, and uninstall removes only what the installer wrote.
+
+Fuzzing: `fuzz/fuzz_file_handoff.cpp` feeds the message parser (whatever it accepts follows the rules and survives being sent again; 2 million mutations were run clean under ASan/UBSan with a standalone driver, the libFuzzer run is in the Clang CI build).
+
+Tests: `test_filehandoff` (the message and its refusals, the socket, a second server, nobody listening), `test_keysfxincoming` (shown, yes, no, taken name, refused file,
+shown-is-what-is-added, four pictures with their times and fades kept), `test_keysfxlibrary`, `test_bosun` (the question in the real window), and `tools/test_theme_icon.py`
+(MIME file, icons, RPM, desktop entry, the NSIS keys and open command, and that the installer test checks them). The same Qt tests run on Linux and Windows; the installer
+test (`test-setup.ps1`) checks the registry keys on Windows. A real effect of four pictures (the "OnTheBeach" file of the owner) was checked by hand: accepted,
+added, and read back equal (four pictures, four colours, 8 s, a fade at each colour, repeating).
+

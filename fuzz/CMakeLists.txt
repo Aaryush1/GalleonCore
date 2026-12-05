@@ -130,3 +130,15 @@ target_include_directories(fuzz_keys_fx_file PRIVATE ${PROJECT_SOURCE_DIR}/lib/k
 target_link_libraries(fuzz_keys_fx_file PRIVATE Qt6::Core)
 target_compile_options(fuzz_keys_fx_file PRIVATE -fsanitize=fuzzer,address,undefined)
 target_link_options(fuzz_keys_fx_file PRIVATE -fsanitize=fuzzer,address,undefined)
+
+# The message that a second Bosun hands to a running one (a .keys-fx file name): untrusted, from any program of the user. Qt Core and Qt Network (the socket class
+# of the same file is linked in, never run).
+add_executable(fuzz_file_handoff
+    fuzz_file_handoff.cpp
+    ${PROJECT_SOURCE_DIR}/bosun/FileHandoff.cpp
+)
+target_include_directories(fuzz_file_handoff PRIVATE ${PROJECT_SOURCE_DIR}/bosun)
+target_link_libraries(fuzz_file_handoff PRIVATE Qt6::Core Qt6::Network)
+target_compile_options(fuzz_file_handoff PRIVATE -fsanitize=fuzzer,address,undefined)
+target_link_options(fuzz_file_handoff PRIVATE -fsanitize=fuzzer,address,undefined)
+

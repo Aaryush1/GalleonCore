@@ -65,6 +65,10 @@ LangString StartupLabel ${LANG_ENGLISH} "Start galleond and Bosun when signing i
 LangString StartupLabel ${LANG_FRENCH} "Démarrer galleond et Bosun à l'ouverture de session"
 LangString ThemeLabel ${LANG_ENGLISH} "GalleonCore theme"
 LangString ThemeLabel ${LANG_FRENCH} "Thème GalleonCore"
+LangString KeysFxLabel ${LANG_ENGLISH} "GalleonCore keyboard effect"
+LangString KeysFxLabel ${LANG_FRENCH} "Effet de clavier GalleonCore"
+LangString KeysFxOpen ${LANG_ENGLISH} "Open with Galleon Bosun"
+LangString KeysFxOpen ${LANG_FRENCH} "Ouvrir avec Galleon Bosun"
 LangString StopError ${LANG_ENGLISH} "GalleonCore could not stop cleanly. Close Bosun and galleond, then retry."
 LangString StopError ${LANG_FRENCH} "GalleonCore n'a pas pu s'arrêter proprement. Fermez Bosun et galleond, puis réessayez."
 
@@ -135,6 +139,16 @@ Section "$(CoreLabel)" Core
     WriteRegStr HKCU "Software\Classes\.gctheme" "Content Type" "application/x-galleoncore-theme"
     WriteRegStr HKCU "Software\Classes\GalleonCore.Theme" "" "$(ThemeLabel)"
     WriteRegStr HKCU "Software\Classes\GalleonCore.Theme\DefaultIcon" "" "$INSTDIR\gctheme.ico"
+    ; File type of .keys-fx keyboard effects, for the current user only. Unlike the theme files it has an open verb: a double click starts Bosun with the file
+    ; (or hands it to the Bosun that is already open), and Bosun asks before importing it. The command line is the quoted path of Bosun and the quoted file.
+    File "/oname=$INSTDIR\keys-fx.ico" "${__FILEDIR__}\..\..\..\bosun\icons\key-fx\keys-fx.ico"
+    WriteRegStr HKCU "Software\Classes\.keys-fx" "" "GalleonCore.KeysFx"
+    WriteRegStr HKCU "Software\Classes\.keys-fx" "Content Type" "application/x-galleoncore-keys-fx"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx" "" "$(KeysFxLabel)"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\DefaultIcon" "" "$INSTDIR\keys-fx.ico"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\shell" "" "open"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\shell\open" "" "$(KeysFxOpen)"
+    WriteRegStr HKCU "Software\Classes\GalleonCore.KeysFx\shell\open\command" "" '$\"$INSTDIR\bin\galleon-bosun.exe$\" $\"%1$\"'
     ; SHCNE_ASSOCCHANGED (0x08000000): Explorer reloads file types and icons.
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
@@ -165,6 +179,12 @@ Section "Uninstall"
     ${EndIf}
     DeleteRegKey HKCU "Software\Classes\GalleonCore.Theme"
     Delete "$INSTDIR\gctheme.ico"
+    ReadRegStr $0 HKCU "Software\Classes\.keys-fx" ""
+    ${If} $0 == "GalleonCore.KeysFx"
+        DeleteRegKey HKCU "Software\Classes\.keys-fx"
+    ${EndIf}
+    DeleteRegKey HKCU "Software\Classes\GalleonCore.KeysFx"
+    Delete "$INSTDIR\keys-fx.ico"
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
     Delete "$INSTDIR\install-payload.txt"
     Delete "$INSTDIR\Uninstall.exe"

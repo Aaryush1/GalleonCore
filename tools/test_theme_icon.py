@@ -79,9 +79,11 @@ class LinuxFileType(unittest.TestCase):
         self.assertIn('%{_datadir}/mime/packages/galleoncore-theme.xml', spec)
         self.assertIn(f'%{{_datadir}}/icons/hicolor/*/mimetypes/{ICON_NAME}.png', spec)
 
-    def test_desktop_entry_declares_no_mime_type_because_bosun_opens_no_argument_file(self):
-        self.assertNotIn('MimeType=', (ROOT / 'bosun/galleon-bosun.desktop').read_text())
-        self.assertNotIn('addPositionalArgument', (ROOT / 'bosun/main.cpp').read_text())
+    def test_desktop_entry_declares_only_the_keys_fx_type_because_bosun_does_not_open_a_theme_file(self):
+        desktop = (ROOT / 'bosun/galleon-bosun.desktop').read_text()
+        mime_types = re.findall(r'^MimeType=(.*)$', desktop, re.MULTILINE)
+        self.assertEqual(mime_types, ['application/x-galleoncore-keys-fx;'])
+        self.assertNotIn('galleoncore-theme', desktop)
 
 
 class WindowsFileType(unittest.TestCase):
@@ -95,7 +97,7 @@ class WindowsFileType(unittest.TestCase):
         self.assertTrue(keys)
         self.assertEqual({hive for hive, _ in keys}, {'HKCU'})
         self.assertNotIn('HKLM', script)
-        self.assertNotIn('shell\\open', script.lower())
+        self.assertNotIn('GalleonCore.Theme\\shell', script)  # a theme file has no open verb
 
     def test_setup_registers_and_removes_the_same_keys(self):
         script = (ROOT / 'tools/packaging/windows/galleoncore.nsi').read_text(encoding='utf-8-sig')
@@ -111,6 +113,105 @@ class WindowsFileType(unittest.TestCase):
     def test_setup_icon_comes_from_the_same_file_the_linux_packages_are_built_from(self):
         script = (ROOT / 'tools/packaging/windows/galleoncore.nsi').read_text(encoding='utf-8-sig')
         self.assertIn('bosun\\icons\\theme-file\\gctheme.ico', script)
+
+
+KEYS_FX_MIME_FILE = ROOT / 'bosun/mime/galleoncore-keys-fx.xml'
+KEYS_FX_ICON_DIR = ROOT / 'bosun/icons/key-fx'
+KEYS_FX_ICON_NAME = 'application-x-galleoncore-keys-fx'
+
+
+def keys_fx_mime_type():
+    return ET.parse(KEYS_FX_MIME_FILE).getroot().find(f'{NAMESPACE}mime-type')
+
+
+class KeysFxLinuxFileType(unittest.TestCase):
+    def test_mime_definition_is_a_keys_fx_type_matching_keys_fx_files(self):
+        node = keys_fx_mime_type()
+        self.assertEqual(node.get('type'), 'application/x-galleoncore-keys-fx')
+        self.assertEqual([g.get('pattern') for g in node.findall(f'{NAMESPACE}glob')], ['*.keys-fx'])
+        self.assertEqual([s.get('type') for s in node.findall(f'{NAMESPACE}sub-class-of')], ['application/json'])
+
+    def test_mime_comment_is_translated_into_french_german_and_spanish(self):
+        languages = {c.get('{http://www.w3.org/XML/1998/namespace}lang') for c in keys_fx_mime_type().findall(f'{NAMESPACE}comment')}
+        self.assertEqual(languages, {None, 'fr', 'de', 'es'})
+
+    def test_mime_icon_name_is_the_one_the_packages_install(self):
+        self.assertEqual(keys_fx_mime_type().find(f'{NAMESPACE}icon').get('name'), KEYS_FX_ICON_NAME)
+        cmake = (ROOT / 'bosun/CMakeLists.txt').read_text()
+        self.assertIn(f'RENAME {KEYS_FX_ICON_NAME}.png', cmake)
+        self.assertIn('install(FILES mime/galleoncore-keys-fx.xml', cmake)
+
+    @unittest.skipUnless(shutil.which('update-mime-database'), 'shared-mime-info is not installed')
+    def test_shared_mime_info_accepts_the_definition_and_maps_the_glob(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'packages').mkdir()
+            shutil.copy(KEYS_FX_MIME_FILE, Path(tmp) / 'packages')
+            result = subprocess.run(['update-mime-database', tmp], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('application/x-galleoncore-keys-fx:*.keys-fx', (Path(tmp) / 'globs2').read_text().replace('50:', ''))
+
+    def test_every_hicolor_size_the_install_loops_over_exists_as_a_png(self):
+        cmake = (ROOT / 'bosun/CMakeLists.txt').read_text()
+        loops = [tuple(int(n) for n in m.split()) for m in re.findall(r'foreach\(size ([\d ]+)\)', cmake)]
+        self.assertEqual(loops, [build_icons.PNG_SIZES, build_icons.PNG_SIZES])
+        for size in build_icons.PNG_SIZES:
+            png = KEYS_FX_ICON_DIR / build_icons.png_name(size, build_icons.KEYS_FX_STEM)
+            self.assertEqual(png.read_bytes()[:8], b'\x89PNG\r\n\x1a\n', png)
+            self.assertEqual(struct.unpack('>II', png.read_bytes()[16:24]), (size, size), png)
+
+    def test_rpm_package_lists_the_mime_definition_and_every_icon(self):
+        spec = (ROOT / 'tools/packaging/copr/galleoncore.spec').read_text()
+        self.assertIn('%{_datadir}/mime/packages/galleoncore-keys-fx.xml', spec)
+        self.assertIn(f'%{{_datadir}}/icons/hicolor/*/mimetypes/{KEYS_FX_ICON_NAME}.png', spec)
+
+    def test_desktop_entry_passes_the_file_to_bosun_and_declares_the_type(self):
+        desktop = (ROOT / 'bosun/galleon-bosun.desktop').read_text()
+        self.assertRegex(desktop, r'(?m)^Exec=galleon-bosun %f$')
+        self.assertIn('application/x-galleoncore-keys-fx;', desktop)
+
+    def test_bosun_takes_a_file_argument_and_hands_it_over_before_it_takes_the_windows_instance_lock(self):
+        main = (ROOT / 'bosun/main.cpp').read_text()
+        self.assertIn('addPositionalArgument', main)
+        handoff = main.index('handOffToRunningBosun')
+        self.assertLess(handoff, main.index('std::make_unique<galleond::LocalControl>'))  # a second Bosun must not stop at "another instance is running"
+        self.assertLess(handoff, main.index('QQmlApplicationEngine engine'))              # and never opens a window first
+
+
+class KeysFxWindowsFileType(unittest.TestCase):
+    def setUp(self):
+        self.script = (ROOT / 'tools/packaging/windows/galleoncore.nsi').read_text(encoding='utf-8-sig')
+        self.install, self.uninstall = self.script.split('Section "Uninstall"')
+
+    def test_ico_holds_every_size_windows_asks_for(self):
+        self.assertEqual(ico_sizes(KEYS_FX_ICON_DIR / build_icons.ico_name(build_icons.KEYS_FX_STEM)), [(s, s) for s in build_icons.ICO_SIZES])
+
+    def test_setup_registers_and_removes_the_same_keys_for_the_current_user_only(self):
+        for key in ('Software\\Classes\\.keys-fx', 'Software\\Classes\\GalleonCore.KeysFx'):
+            self.assertIn(f'WriteRegStr HKCU "{key}"', self.install)
+            self.assertIn(f'DeleteRegKey HKCU "{key}"', self.uninstall)
+        self.assertIn('Content Type" "application/x-galleoncore-keys-fx"', self.install)
+        self.assertIn('keys-fx.ico', self.install)
+        self.assertIn('Delete "$INSTDIR\\keys-fx.ico"', self.uninstall)
+        self.assertIn('bosun\\icons\\key-fx\\keys-fx.ico', self.script)
+
+    def test_a_double_click_starts_bosun_with_the_quoted_file(self):
+        command = re.search(r'WriteRegStr HKCU "Software\\Classes\\GalleonCore\.KeysFx\\shell\\open\\command" "" (.*)', self.install).group(1)
+        self.assertEqual(command, "'$\\\"$INSTDIR\\bin\\galleon-bosun.exe$\\\" $\\\"%1$\\\"'")  # both paths quoted: a space in either is safe
+
+    def test_uninstall_leaves_the_extension_alone_when_another_program_took_it_over(self):
+        self.assertRegex(self.uninstall, r'ReadRegStr \$0 HKCU "Software\\Classes\\\.keys-fx" ""\s+\$\{If\} \$0 == "GalleonCore\.KeysFx"')
+
+    def test_the_label_is_translated_into_english_and_french(self):
+        for name in ('KeysFxLabel', 'KeysFxOpen'):
+            self.assertIn(f'LangString {name} ${{LANG_ENGLISH}}', self.script)
+            self.assertIn(f'LangString {name} ${{LANG_FRENCH}}', self.script)
+
+    def test_the_installer_test_checks_the_file_type_and_its_removal(self):
+        test = (ROOT / 'tools/packaging/windows/test-setup.ps1').read_text(encoding='utf-8-sig')
+        self.assertIn('Assert-KeysFxFileType', test)
+        self.assertIn('shell\\open\\command', test)
+        self.assertIn('GalleonCore.KeysFx', test)
+        self.assertIn("$classesKey\\.keys-fx", test)  # the removal check
 
 
 class IconBuilder(unittest.TestCase):
@@ -136,6 +237,17 @@ class IconBuilder(unittest.TestCase):
             build_icons.build(build_icons.DEFAULT_SOURCE, tmp)
             for name in [build_icons.png_name(s) for s in build_icons.PNG_SIZES] + [build_icons.ICO_NAME]:
                 self.assertEqual((Path(tmp) / name).read_bytes(), (ICON_DIR / name).read_bytes(), name)
+
+    def test_shipped_keys_fx_icons_come_from_the_shipped_source_picture(self):
+        try:
+            import PIL  # noqa: F401
+        except ImportError:
+            self.skipTest('Pillow is not installed')
+        with tempfile.TemporaryDirectory() as tmp:
+            names = build_icons.build(build_icons.KEYS_FX_SOURCE, tmp, build_icons.KEYS_FX_STEM)
+            self.assertEqual(len(names), len(build_icons.PNG_SIZES) + 1)
+            for name in names:
+                self.assertEqual((Path(tmp) / name).read_bytes(), (KEYS_FX_ICON_DIR / name).read_bytes(), name)
 
 
 if __name__ == '__main__':

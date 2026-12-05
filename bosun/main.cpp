@@ -9,6 +9,7 @@
 #include "RingStore.h"
 #include "KeyCalibration.h"
 #include "KeyGlowStore.h"
+#include "FileHandoff.h"
 #include "KeysFxEditor.h"
 #include "KeysFxStore.h"
 #include "KeySignalsStore.h"
@@ -99,7 +100,17 @@ int main(int argc, char *argv[])
     parser.addOption(tabOption);
     parser.addOption(keyOption);
     parser.addOption(shotOption);
+    parser.addPositionalArgument(QStringLiteral("file"), QStringLiteral("A keyboard effect (.keys-fx) to add: Bosun shows it and asks first. A Bosun that is already open takes it."),
+                                 QStringLiteral("[file]"));
     parser.process(app);
+
+    // A keyboard effect given as a file (a double click): handed to the Bosun that runs, when there is one, so that there is only one window.
+    const bool preview = parser.isSet(shotOption) || parser.isSet(pagesOption)
+                         || parser.isSet(simulateUpdateOption) || parser.isSet(oldFirmwareOption);
+    const QString givenFile = parser.positionalArguments().isEmpty() ? QString() : QDir::current().absoluteFilePath(parser.positionalArguments().constFirst());
+    const QString handoffName = bosun::handoffServerName(QDir::homePath());
+    if (!preview && !givenFile.isEmpty() && bosun::handOffToRunningBosun(handoffName, givenFile, 1500))
+        return 0;
 
 #ifdef Q_OS_WIN
     std::unique_ptr<galleond::LocalControl> applicationControl;
@@ -119,8 +130,6 @@ int main(int argc, char *argv[])
                                   ? QDir::current().absoluteFilePath(parser.value(pagesOption))
                                   : QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
                                         + QStringLiteral("/galleoncore/pages.json");
-    const bool preview = parser.isSet(shotOption) || parser.isSet(pagesOption)
-                         || parser.isSet(simulateUpdateOption) || parser.isSet(oldFirmwareOption);
     // NOLINTNEXTLINE(misc-const-correctness) -- QML writes the language preference through its QObject property.
     bosun::LanguageSettings languages(preview ? QString() : QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
                                                        + QStringLiteral("/galleoncore/bosun.conf"));
@@ -239,6 +248,31 @@ int main(int argc, char *argv[])
     if (const auto key = number(keyOption))
         root->setProperty("selectedKey", *key);
 
+    // A keyboard effect that arrives as a file, from the command line or from a second Bosun: shown, and added only when the person says yes.
+    const auto showWindow = [window = qobject_cast<QQuickWindow *>(root)] {
+        if (window == nullptr)
+            return;
+        if (window->windowState() == Qt::WindowMinimized)
+            window->showNormal();
+        else
+            window->show();
+        window->raise();
+        window->requestActivate();
+    };
+    bosun::FileHandoffServer handoff;
+    if (!preview) {
+        if (!handoff.listen(handoffName))
+            qWarning() << "galleon-bosun: a second Bosun cannot hand a file to this one";
+        QObject::connect(&handoff, &bosun::FileHandoffServer::fileReceived, &app, [&keysFx, showWindow](const QString &path) {
+            keysFx.offerFile(path);
+            showWindow();
+        });
+    }
+    if (!preview && !givenFile.isEmpty()) {
+        keysFx.offerFile(givenFile);
+        showWindow();
+    }
+
     if (parser.isSet(inspectOption)) {
         backend.inspect(QDir::current().absoluteFilePath(parser.value(inspectOption)));
         root->setProperty("currentTab", root->property("tabs").toList().size() - 1);
@@ -311,7 +345,7 @@ int main(int argc, char *argv[])
                 break;
             }
         });
-        if (parser.isSet(minimizedOption))
+        if (parser.isSet(minimizedOption) && givenFile.isEmpty())
             window->hide();
         refresh();
         tray.show();
