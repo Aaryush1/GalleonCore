@@ -14,6 +14,11 @@ Rectangle {
     readonly property bool refused: info.error !== undefined
     property bool useDials: false
     property string problem: ""
+    // "1 wallpaper", never "1 wallpapers": a count of one has its own wording in every language
+    function counted(n, one, many) { return n === 1 ? one : many.arg(n) }
+    readonly property string contents: counted(info.keys, qsTr("1 key"), qsTr("%1 keys")) + " · "
+                                       + counted(info.pictures, qsTr("1 picture"), qsTr("%1 pictures")) + " · "
+                                       + counted(info.wallpapers, qsTr("1 wallpaper"), qsTr("%1 wallpapers"))
     signal installed(string name, string warnings)
     visible: offer !== null && Object.keys(info).length > 0
     color: "#aa000000"
@@ -48,7 +53,7 @@ Rectangle {
                 objectName: "themeIncomingDetails"
                 visible: !panel.refused
                 width: parent.width; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: "#c9ced6"; font.pixelSize: 15
-                text: panel.refused ? "" : qsTr("%1 keys · %2 pictures · %3 wallpapers").arg(panel.info.keys).arg(panel.info.pictures).arg(panel.info.wallpapers)
+                text: panel.refused ? "" : panel.contents
                           + "\n" + qsTr("By %1 · licence %2").arg(panel.info.author || qsTr("unknown")).arg(panel.info.license)
                           + (panel.info.description ? "\n" + panel.info.description : "")
             }
