@@ -2031,6 +2031,49 @@ QtObject {
         QCOMPARE(galleond::readBrightnessCurve(curveFile).value_or(galleond::BrightnessCurve{}).mode, galleond::BrightnessCurve::Mode::Slider);
     }
 
+    void theModeBarStaysInSightWhileThePageScrollsAndNeverLeavesItsPlace()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        auto *scroll = root->findChild<QQuickItem *>("keyboardScroll");
+        auto *bar = root->findChild<QQuickItem *>("keyboardModes");
+        auto *place = root->findChild<QQuickItem *>("keyboardModeRail");
+        QVERIFY(scroll && bar && place);
+        QVERIFY(root->setProperty("currentTab", 3));
+        QVERIFY(root->setProperty("keyboardView", QStringLiteral("lighting"))); // the long page
+        QVERIFY(root->setProperty("height", 600));
+        QTRY_VERIFY(scroll->property("contentHeight").toDouble() > scroll->height() + 400);
+
+        // At the top the bar is where the page puts it, below the header.
+        const double home = bar->mapToItem(scroll, QPointF(0, 0)).y();
+        QVERIFY(home > 20);
+        // Scrolled well down, it is still in sight: at the top of the window, whole.
+        QVERIFY(scroll->setProperty("contentY", 400.0));
+        QTRY_VERIFY(bar->mapToItem(scroll, QPointF(0, 0)).y() < 2.0);
+        QVERIFY(bar->mapToItem(scroll, QPointF(0, 0)).y() >= -1.0);
+        // It never goes below the end of its place (the pages beside it).
+        const double travel = scroll->property("contentHeight").toDouble() - scroll->height();
+        QVERIFY(scroll->setProperty("contentY", travel));
+        QTRY_VERIFY(bar->mapToItem(place, QPointF(0, bar->height())).y() <= place->height() + 1.0);
+        // Back at the top, back in its place.
+        QVERIFY(scroll->setProperty("contentY", 0.0));
+        QTRY_COMPARE_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y(), home, 1000);
+    }
+
     void theKeyboardTabScrollsWhenItIsTallerThanTheWindowSoNothingIsOutOfReach()
     {
         const QTemporaryDir dir;

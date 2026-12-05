@@ -581,11 +581,20 @@ Window {
                 Rectangle { width: parent.width; height: 1; color: "#33ffffff" }
                 // The modes, on the left: who drives the keys. Choosing one shows its page and switches nothing; the one in force carries a dot.
                 Row {
+                    id: modeRow
                     spacing: 12
+                    // The place of the bar: as tall as the pages beside it. The bar itself stays in sight while the page is scrolled (it follows the top of the
+                    // window once the header is out of it, and never goes below the end of its place).
+                    Item {
+                        id: modeRail
+                        objectName: "keyboardModeRail"
+                        width: modeBar.width
+                        height: Math.max(modeBar.height, modePages.height)
                     Column {
                         id: modeBar
                         objectName: "keyboardModes"
                         spacing: 8
+                        y: Math.max(0, Math.min(keyboardScroll.contentY - (keyboardColumn.y + modeRow.y), modeRail.height - modeBar.height))
                         KeyboardModeEntry {
                             objectName: "viewBrightness"
                             title: qsTr("Corsair mode (Legacy)")
@@ -611,6 +620,7 @@ Window {
                             inForce: win.daemon.lightingActive && win.keysFx !== null && win.keysFx.activeName !== ""
                             onClicked: win.keyboardView = "effects"
                         }
+                    }
                     }
                 Column {
                     id: modePages
