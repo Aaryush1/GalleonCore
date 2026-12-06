@@ -1,5 +1,10 @@
 # Provenance of the published keyboard effects
 
+## Respiration.keys-fx
+
+- **Author and licence**: Paul Woisard, CC-BY-SA-4.0 (project default).
+- **Content**: colours and timing only (format version 1, no picture): two keyframes (`#101018` to `#c8ffc8`, 1.5 s each, 3 s in a loop) and one rule, a red ripple (`#e53935`) on each key press. Supplied by the owner on 5 December 2026. It is a different effect from the built-in "Breathing".
+
 ## OnTheBeach.keys-fx
 
 - **Author and licence**: Paul Woisard, CC-BY-SA-4.0 (project default).

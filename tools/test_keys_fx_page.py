@@ -28,7 +28,8 @@ class KeysFxPage(unittest.TestCase):
 
     def test_every_download_of_the_page_is_a_keys_fx_file_that_exists_with_the_right_format(self):
         links = re.findall(r'href="(effects/[^"]+)" download', PAGE)
-        self.assertEqual(len(links), 4)  # one per language
+        self.assertEqual(sorted(set(links)), ["effects/OnTheBeach.keys-fx", "effects/Respiration.keys-fx"])
+        self.assertEqual(len(links), 8)  # two per language
         for link in set(links):
             self.assertTrue(link.endswith(".keys-fx"), link)
             effect = json.loads((SITE / link).read_text(encoding="utf-8"))

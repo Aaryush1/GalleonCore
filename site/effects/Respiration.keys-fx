@@ -1,0 +1,29 @@
+{
+    "duration": 3,
+    "format": "galleon-keys-fx",
+    "instructions": [
+        {
+            "colour": "#e53935",
+            "do": "ripple",
+            "duration": 1.2,
+            "on": "keypress",
+            "speed": 300,
+            "width": 40
+        }
+    ],
+    "keyframes": [
+        {
+            "at": 0,
+            "blend": "fade",
+            "colour": "#101018"
+        },
+        {
+            "at": 1.5,
+            "blend": "fade",
+            "colour": "#c8ffc8"
+        }
+    ],
+    "loop": true,
+    "name": "Respiration",
+    "version": 1
+}
