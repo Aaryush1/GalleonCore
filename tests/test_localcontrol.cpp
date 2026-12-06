@@ -47,6 +47,24 @@ private slots:
         QTRY_COMPARE(requested.size(), 1);
         QCOMPARE(requested.constFirst().constFirst().toString(), QStringLiteral("mine"));
     }
+    void aThemePreviewIsItsOwnActionWithTheSamePageRulesAndNeverAShow()
+    {
+        const auto command = parseLocalCommand(R"({"action":"theme-preview","page":"discord-2"})");
+        QVERIFY(command.has_value());
+        QCOMPARE(command.value_or(LocalCommand{}).action, LocalAction::ThemePreview);
+        QCOMPARE(command.value_or(LocalCommand{}).page, QStringLiteral("discord-2"));
+        for (const QByteArray &frame : {QByteArray(R"({"action":"theme-preview"})"), QByteArray(R"({"action":"theme-preview","page":"../etc"})"),
+                 QByteArray(R"({"action":"theme-preview","page":"Upper"})"), QByteArray(R"({"action":"theme-preview","page":"a","x":1})")})
+            QVERIFY2(!parseLocalCommand(frame).has_value(), frame.constData());
+        const QString name = QStringLiteral("galleon-preview-") + QUuid::createUuid().toString(QUuid::Id128);
+        LocalControl server; QVERIFY(server.listen(name));
+        const QSignalSpy previewed(&server, &LocalControl::themePreviewRequested);
+        const QSignalSpy shown(&server, &LocalControl::themeRequested);
+        sendLocalCommand(name, {LocalAction::ThemePreview, {}, QStringLiteral("mine")}, &server);
+        QTRY_COMPARE(previewed.size(), 1);
+        QCOMPARE(previewed.constFirst().constFirst().toString(), QStringLiteral("mine"));
+        QCOMPARE(shown.size(), 0); // a preview must not take the path that is allowed during a game
+    }
     void profileCommandsCarryOnlyAValidNameOrAWholeStep()
     {
         LocalCommand profile;

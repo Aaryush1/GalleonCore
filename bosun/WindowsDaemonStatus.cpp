@@ -155,7 +155,11 @@ QString DaemonStatus::endNight()
     galleond::sendLocalCommand(m_endpoint, {galleond::LocalAction::NightEnd, {}, {}}, this);
     return {};
 }
-void DaemonStatus::previewTheme(const QString &) {}
+// The tab of a theme was opened: the module follows it (no reply; galleond ignores it while a game runs).
+void DaemonStatus::previewTheme(const QString &page) {
+    if (!running()) return;
+    galleond::sendLocalCommand(m_endpoint, {galleond::LocalAction::ThemePreview, {}, page}, this);
+}
 int DaemonStatus::nearestBrightnessStop(int value) {
     if (value < 0 || value > 1000) return -1;
     return (value + 50) / 100 * 100;
