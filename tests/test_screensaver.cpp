@@ -416,6 +416,35 @@ private Q_SLOTS:
             QVERIFY2(!signal.at(0).toBool(), "the screensaver was lit over a playing track");
     }
 
+    void aSuppliedVideoOfAnotherInstallationIsFoundInTheRunningOne()
+    {
+        const QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QDir(dir.path()).mkpath(QStringLiteral("now/share/galleoncore/screensavers"));
+        const QString bundled = dir.filePath(QStringLiteral("now/share/galleoncore/screensavers"));
+        QFile file(bundled + QStringLiteral("/Rain.mp4"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("not really a video, but a file of a sane size");
+        file.close();
+        const QString base = dir.path();
+        const QString expected = QFileInfo(file).absoluteFilePath();
+        // The Setup's folder and a Windows path with backslashes, both gone: the file of the same name is the running installation's.
+        const QString setup = QStringLiteral("C:/Users/p/AppData/Local/Programs/GalleonCore/share/galleoncore/screensavers/Rain.mp4");
+        QCOMPARE(ScreensaverController::resolveVideoPath(setup, base, bundled), expected);
+        QCOMPARE(ScreensaverController::resolveVideoPath(QString(setup).replace(QLatin1Char('/'), QLatin1Char('\\')), base, bundled), expected);
+        // Nothing else is substituted: another folder, a name the running installation does not have, a parent-folder trick.
+        QVERIFY(ScreensaverController::resolveVideoPath(QStringLiteral("/home/p/Videos/Rain.mp4"), base, bundled).isEmpty());
+        QVERIFY(ScreensaverController::resolveVideoPath(QStringLiteral("/opt/g/share/galleoncore/screensavers/Other.mp4"), base, bundled).isEmpty());
+        QVERIFY(ScreensaverController::resolveVideoPath(QStringLiteral("/opt/g/share/galleoncore/screensavers/../Rain.mp4"), base, bundled).isEmpty());
+        QVERIFY(ScreensaverController::resolveVideoPath(setup, base, QString()).isEmpty());
+        // A file that is there is used as it is, never replaced by the supplied one.
+        QDir(dir.path()).mkpath(QStringLiteral("old/share/galleoncore/screensavers"));
+        QFile mine(dir.filePath(QStringLiteral("old/share/galleoncore/screensavers/Rain.mp4")));
+        QVERIFY(mine.open(QIODevice::WriteOnly));
+        mine.write("mine");
+        mine.close();
+        QCOMPARE(ScreensaverController::resolveVideoPath(mine.fileName(), base, bundled), QFileInfo(mine).absoluteFilePath());
+    }
     void aMissingOrWrongVideoLeavesTheScreensaverOff()
     {
         Fixture f;
