@@ -2078,6 +2078,16 @@ QtObject {
         QVERIFY(scroll && bar && place);
         QVERIFY(root->setProperty("currentTab", 3));
         QVERIFY(root->setProperty("keyboardView", QStringLiteral("lighting"))); // the long page
+        // The firmware warning and the Elgato download are in the page, beside the bar, never above it: the bar starts at the top.
+        auto *firmware = qobject_cast<galleond::HomeWidgets *>(qvariant_cast<QObject *>(backend.property("homeWidgets")));
+        QVERIFY(firmware);
+        firmware->simulateOldFirmware();
+        auto *notes = root->findChild<QQuickItem *>("firmwareNotes");
+        auto *download = root->findChild<QQuickItem *>("downloadElgatoStreamDeck");
+        QVERIFY(notes && download);
+        QTRY_VERIFY_WITH_TIMEOUT(notes->isVisible() && download->isVisible(), 3000);
+        QVERIFY(bar->mapToItem(scroll, QPointF(0, 0)).y() <= 8.0);
+        QVERIFY(download->mapToItem(scroll, QPointF(0, 0)).x() >= bar->width());
         QVERIFY(root->setProperty("height", 600));
         QTRY_VERIFY(scroll->property("contentHeight").toDouble() > scroll->height() + 400);
 

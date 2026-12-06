@@ -569,30 +569,6 @@ Window {
                 width: Math.min(keyboardScroll.width, 2600)
                 spacing: 12
 
-                Text {
-                    objectName: "firmwareWarning"
-                    visible: win.backend.homeWidgets.firmwareWarning
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
-                    color: "#ffb74d"
-                    text: qsTr("An older Stream Deck firmware was detected. Version 3.06.005 has caused a Windows freeze on the owner's device. Update to 3.06.006 or later using the official Elgato Stream Deck app. Fully stop Bosun and galleond first; keep the keyboard connected during the update. Then close Elgato and disable its automatic startup (or uninstall it if unused) before restarting GalleonCore. This is separate from the keyboard firmware managed by Corsair Web Hub.")
-                }
-                Pill {
-                    objectName: "downloadElgatoStreamDeck"
-                    visible: win.backend.homeWidgets.windowsCapture || win.backend.homeWidgets.firmwareSimulation
-                    selected: win.backend.homeWidgets.firmwareWarning
-                    text: qsTr("Download Elgato Stream Deck 7.6.0 for Windows (.msi)")
-                    onClicked: Qt.openUrlExternally("https://edge.elgato.com/egc/windows/sd/Stream_Deck_7.6.0.23012.msi")
-                }
-                Text {
-                    visible: win.backend.homeWidgets.windowsCapture || win.backend.homeWidgets.firmwareSimulation
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    color: "#9aa0a6"
-                    font.pixelSize: 13
-                    text: qsTr("7.6.0 is the Elgato application version, not the Stream Deck firmware version. Firmware updates are performed inside the Elgato app after fully stopping Bosun and galleond.")
-                }
                 // The modes, on the left: who drives the keys. Choosing one shows its page and switches nothing; the one in force carries a dot.
                 Row {
                     id: modeRow
@@ -608,7 +584,7 @@ Window {
                         id: modeBar
                         objectName: "keyboardModes"
                         spacing: 8
-                        // Nothing moves when the page starts to scroll: the bar is already where it will stay (the top gap of the column), and only a warning above it makes it scroll up to there.
+                        // Nothing moves when the page starts to scroll: the bar is already where it will stay (the top gap of the column); nothing sits above it, the firmware notes are in the page beside it.
                         y: Math.max(0, Math.min(keyboardScroll.contentY - modeRow.y, modeRail.height - modeBar.height))
                         KeyboardModeEntry {
                             objectName: "viewBrightness"
@@ -649,6 +625,38 @@ Window {
                     readonly property real legacySectionWidth: columns === 1 ? legacyWidth : (legacyWidth - 24) / 2
                     width: columns === 1 ? Math.min(760, avail) : avail
                     spacing: 12
+                // The firmware warning and the Elgato download belong to the page, beside the bar: the bar of the modes starts at the top of the
+                // window and stays there, and these scroll with the settings.
+                Column {
+                    objectName: "firmwareNotes"
+                    width: parent.width
+                    spacing: 12
+                    visible: height > 0
+                    Text {
+                        objectName: "firmwareWarning"
+                        visible: win.backend.homeWidgets.firmwareWarning
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        color: "#ffb74d"
+                        text: qsTr("An older Stream Deck firmware was detected. Version 3.06.005 has caused a Windows freeze on the owner's device. Update to 3.06.006 or later using the official Elgato Stream Deck app. Fully stop Bosun and galleond first; keep the keyboard connected during the update. Then close Elgato and disable its automatic startup (or uninstall it if unused) before restarting GalleonCore. This is separate from the keyboard firmware managed by Corsair Web Hub.")
+                    }
+                    Pill {
+                        objectName: "downloadElgatoStreamDeck"
+                        visible: win.backend.homeWidgets.windowsCapture || win.backend.homeWidgets.firmwareSimulation
+                        selected: win.backend.homeWidgets.firmwareWarning
+                        text: qsTr("Download Elgato Stream Deck 7.6.0 for Windows (.msi)")
+                        onClicked: Qt.openUrlExternally("https://edge.elgato.com/egc/windows/sd/Stream_Deck_7.6.0.23012.msi")
+                    }
+                    Text {
+                        visible: win.backend.homeWidgets.windowsCapture || win.backend.homeWidgets.firmwareSimulation
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        color: "#9aa0a6"
+                        font.pixelSize: 13
+                        text: qsTr("7.6.0 is the Elgato application version, not the Stream Deck firmware version. Firmware updates are performed inside the Elgato app after fully stopping Bosun and galleond.")
+                    }
+                }
                 Column {
                     objectName: "brightnessView"
                     width: modePages.legacyWidth
