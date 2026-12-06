@@ -52,3 +52,5 @@ channel, not a replacement, and its certification must never hold back the relea
 3. The test on the physical keyboard (owner), including uninstall, kept settings and the absence of regression of the classic Setup.
 4. After 1.0.0: reserve the name in Partner Center, put the identity it gives in the manifest, submit; the site and the GitHub release get the links
    (the page of the Store and the link that opens the Microsoft Store application) **only once the application is accepted and available**.
+   At that moment the site (four languages), the downloads page and the GitHub release page list the **Microsoft Store install just before the Setup**,
+   as the recommended choice (signed by Microsoft, updated by the Store); the Setup stays offered below it. Nothing of this is announced before then.
