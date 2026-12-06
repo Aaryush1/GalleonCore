@@ -29,6 +29,7 @@ public:
         int timeoutMs = 15000;
         bool packageManaged = false;
         bool simulation = false;
+        bool windowsPackage = false; // runs from the MSIX package: Windows updates it (bosun/PackageIdentity.h)
     };
     // An injected manager is borrowed, must outlive this object, and is only
     // used by tests. Construction itself never performs a network request.

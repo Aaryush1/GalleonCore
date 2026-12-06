@@ -387,6 +387,7 @@
   "A newer version is available (saved result).": "Neuere Version verfügbar (gespeichertes Ergebnis).",
   "Updates have not been checked in this session.": "In dieser Sitzung noch nicht nach Updates gesucht.",
   "A configured repository supplies GalleonCore updates. Use your system package manager.": "Ein eingerichtetes Paketdepot liefert GalleonCore-Updates. Verwenden Sie die Paketverwaltung des Systems.",
+  "This installation is a Windows package: Windows updates it, not Bosun.": "Diese Installation ist ein Windows-Paket: Windows aktualisiert sie, nicht Bosun.",
   "The update check timed out. Try again later.": "Update-Prüfung abgelaufen. Später erneut versuchen.",
   "Download %1": "%1 herunterladen",
   "Open release downloads": "Versionsdownloads öffnen",

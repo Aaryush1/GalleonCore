@@ -4,6 +4,7 @@
 # Galleon Bosun: the settings window. The logic is a library so that the tests can use it.
 add_library(bosun_core STATIC
     LanguageSettings.h LanguageSettings.cpp
+    PackageIdentity.h PackageIdentity.cpp
     PackageUpdates.h PackageUpdates.cpp
     UpdateChecker.h UpdateChecker.cpp
     UpdateRelease.h UpdateRelease.cpp
