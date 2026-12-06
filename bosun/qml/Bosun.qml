@@ -643,6 +643,15 @@ Window {
                         color: "#ffb74d"
                         text: qsTr("An older Stream Deck firmware was detected. Version 3.06.005 has caused a Windows freeze on the owner's device. Update to 3.06.006 or later using the official Elgato Stream Deck app. Fully stop Bosun and galleond first; keep the keyboard connected during the update. Then close Elgato and disable its automatic startup (or uninstall it if unused) before restarting GalleonCore. This is separate from the keyboard firmware managed by Corsair Web Hub.")
                     }
+                    Text {
+                        objectName: "firmwareWhy"
+                        visible: win.backend.homeWidgets.windowsCapture || win.backend.homeWidgets.firmwareSimulation
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        color: "#c9ced6"
+                        font.pixelSize: 14
+                        text: qsTr("Firmware 3.06.005 can cause problems on Windows. Recommended version: 3.06.006 or later.")
+                    }
                     Pill {
                         objectName: "downloadElgatoStreamDeck"
                         visible: win.backend.homeWidgets.windowsCapture || win.backend.homeWidgets.firmwareSimulation
