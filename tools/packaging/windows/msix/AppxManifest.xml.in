@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 Paul Woisard
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Template of the MSIX manifest. build-msix.ps1 replaces the four @...@ values. In the test package the identity is a test one
+(docs/WINDOWS_MSIX.md); for the Microsoft Store, the identity (Name, Publisher, PublisherDisplayName) is the one that Partner Center
+reserves for the application, and Microsoft signs the package.
+-->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>GalleonCore</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+    <Resource Language="fr-fr" />
+    <Resource Language="de-de" />
+    <Resource Language="es-es" />
+  </Resources>
+  <Applications>
+    <!-- The settings window. Double-clicking a .keys-fx or .gctheme file opens it with the file as its argument, like the classic Setup. -->
+    <Application Id="Bosun" Executable="bin\galleon-bosun.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Galleon Bosun" Description="Settings for the Corsair Galleon 100 SD keyboard and its Stream Deck module"
+                          BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="galleoncorekeysfx">
+            <uap:DisplayName>GalleonCore keyboard effect</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="application/x-galleoncore-keys-fx">.keys-fx</uap:FileType>
+            </uap:SupportedFileTypes>
+            <uap:Verbs>
+              <uap:Verb Id="open" Parameters="&quot;%1&quot;">Open with Galleon Bosun</uap:Verb>
+            </uap:Verbs>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="galleoncoretheme">
+            <uap:DisplayName>GalleonCore theme</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="application/x-galleoncore-theme">.gctheme</uap:FileType>
+            </uap:SupportedFileTypes>
+            <uap:Verbs>
+              <uap:Verb Id="open" Parameters="&quot;%1&quot;">Open with Galleon Bosun</uap:Verb>
+            </uap:Verbs>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+    <!-- The daemon that drives the keyboard and the module: no entry in the Start menu; it starts when signing in only if the person turns it on
+         in Windows Settings, Apps, Startup (a startup task cannot be on by default in a package for the Store). -->
+    <Application Id="Galleond" Executable="bin\galleond.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="galleond" Description="The GalleonCore daemon: drives the keyboard and the Stream Deck module"
+                          BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" AppListEntry="none" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="bin\galleond.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="GalleonCoreDaemon" Enabled="false" DisplayName="GalleonCore daemon (galleond)" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <!-- A classic desktop program, packaged: it opens the keyboard and the module through HID like the installed one. The only capability. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
