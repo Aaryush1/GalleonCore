@@ -10,6 +10,9 @@ script ends, whatever happens. Nothing here is a release: the package is not pub
 param(
     [Parameter(Mandatory = $true)][string]$StagingDir,
     [Parameter(Mandatory = $true)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
+    # The last part of the MSIX version. 0 by default: the Microsoft Store reserves it, a Store package keeps 0. The CI test package passes its run
+    # number so that each build is a newer version: Windows refuses to install the same version again until the package is uninstalled.
+    [ValidateRange(0, 65535)][int]$Revision = 0,
     [string]$OutputDir = 'msix',
     [string]$IdentityName = 'GalleonCore.Test',
     [string]$Publisher = 'CN=GalleonCore Test (not a release)',
@@ -44,9 +47,9 @@ try {
     New-Item -ItemType Directory -Force (Join-Path $layout 'Assets') | Out-Null
     Copy-Item "$here\assets\*.png" (Join-Path $layout 'Assets')
 
-    # MSIX versions have four parts; the last one is kept at 0 (the Microsoft Store reserves it).
+    # MSIX versions have four parts; the last one is $Revision (0 unless a test build asks for more).
     $manifest = Get-Content "$here\AppxManifest.xml.in" -Raw -Encoding utf8
-    $manifest = $manifest.Replace('@IDENTITY_NAME@', $IdentityName).Replace('@PUBLISHER@', $Publisher).Replace('@VERSION@', "$Version.0").Replace('@PUBLISHER_DISPLAY_NAME@', $PublisherDisplayName)
+    $manifest = $manifest.Replace('@IDENTITY_NAME@', $IdentityName).Replace('@PUBLISHER@', $Publisher).Replace('@VERSION@', "$Version.$Revision").Replace('@PUBLISHER_DISPLAY_NAME@', $PublisherDisplayName)
     if ($manifest -match '@[A-Z_]+@') { throw "A value of the manifest was not replaced: $($Matches[0])" }
     [System.IO.File]::WriteAllText((Join-Path $layout 'AppxManifest.xml'), $manifest, (New-Object System.Text.UTF8Encoding($false)))
 

@@ -54,3 +54,10 @@ channel, not a replacement, and its certification must never hold back the relea
    (the page of the Store and the link that opens the Microsoft Store application) **only once the application is accepted and available**.
    At that moment the site (four languages), the downloads page and the GitHub release page list the **Microsoft Store install just before the Setup**,
    as the recommended choice (signed by Microsoft, updated by the Store); the Setup stays offered below it. Nothing of this is announced before then.
+
+## Version of the test package
+
+The CI test package is `<project version>.<run number>` (`-Revision`), so each build is newer than the previous and installs over it,
+settings kept; with the same version Windows refuses the installation until the package is uninstalled (seen on 6 December 2026). The
+certificate of each build is new, but its subject is the same, which is what the package identity checks. A package for the Store keeps
+revision 0 (the default), which the Store reserves.
