@@ -2086,6 +2086,9 @@ QtObject {
         auto *download = root->findChild<QQuickItem *>("downloadElgatoStreamDeck");
         QVERIFY(notes && download);
         QTRY_VERIFY_WITH_TIMEOUT(notes->isVisible() && download->isVisible(), 3000);
+        auto *why = root->findChild<QQuickItem *>("firmwareWhy"); // the reason to update, not only how
+        QVERIFY(why && why->isVisible());
+        QVERIFY(why->property("text").toString().contains(QStringLiteral("3.06.006")));
         QVERIFY(bar->mapToItem(scroll, QPointF(0, 0)).y() <= download->mapToItem(scroll, QPointF(0, 0)).y()); // nothing of the notes is above the bar
         QVERIFY(download->mapToItem(scroll, QPointF(0, 0)).x() >= bar->width());
         QVERIFY(root->setProperty("height", 600));
