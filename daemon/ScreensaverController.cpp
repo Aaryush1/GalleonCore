@@ -7,6 +7,7 @@
 
 #include <galleon/StreamDeck.h>
 
+#include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
@@ -122,17 +123,50 @@ void ScreensaverController::onIdle()
     start();
 }
 
-QString ScreensaverController::resolveVideoPath(const QString &configured, const QString &baseFolder)
+namespace {
+// A plain video file of a sane size: its absolute path, else empty.
+QString readableVideo(const QString &path)
+{
+    const QFileInfo info(path);
+    if (!info.isFile() || info.size() <= 0 || info.size() > MaxVideoBytes || !VideoThumbnails::isVideoFile(path))
+        return {};
+    return info.absoluteFilePath();
+}
+
+// The file name of a video that another installation supplied: the path ends in
+// ".../share/galleoncore/screensavers/<name>" (a separator of either kind, any letter case). Empty for anything else.
+QString suppliedVideoName(const QString &path)
+{
+    static const QString tail = QStringLiteral("/share/galleoncore/screensavers");
+    QString normal = path; // either kind of separator, on every system: a pages file can come from the other one
+    normal.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    const qsizetype slash = normal.lastIndexOf(QLatin1Char('/'));
+    if (slash <= 0)
+        return {};
+    const QString folder = QDir::cleanPath(normal.left(slash));
+    QString name = normal.mid(slash + 1);
+    if (name.isEmpty() || name == QLatin1String("..") || !folder.endsWith(tail, Qt::CaseInsensitive))
+        return {};
+    return name;
+}
+} // namespace
+
+QString ScreensaverController::bundledVideoFolder()
+{
+    return QDir::cleanPath(QDir(QCoreApplication::applicationDirPath()).absoluteFilePath(QStringLiteral("../share/galleoncore/screensavers")));
+}
+
+QString ScreensaverController::resolveVideoPath(const QString &configured, const QString &baseFolder, const QString &bundledFolder)
 {
     QString path = configured;
     if (path.startsWith(QLatin1String("~/")))
         path = QDir::homePath() + path.mid(1);
     if (QDir::isRelativePath(path))
         path = QDir(baseFolder).absoluteFilePath(path);
-    const QFileInfo info(path);
-    if (!info.isFile() || info.size() <= 0 || info.size() > MaxVideoBytes || !VideoThumbnails::isVideoFile(path))
-        return {};
-    return info.absoluteFilePath();
+    if (const QString found = readableVideo(path); !found.isEmpty() || QFileInfo::exists(path))
+        return found;
+    const QString name = suppliedVideoName(path);
+    return name.isEmpty() || bundledFolder.isEmpty() ? QString() : readableVideo(QDir(bundledFolder).absoluteFilePath(name));
 }
 
 bool ScreensaverController::start(const QString &forcedVideo)

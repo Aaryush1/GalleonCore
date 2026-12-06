@@ -39,7 +39,16 @@ class ScreensaverController : public QObject
 public:
     // The readable video file that `configured` names: "~/" is the home folder, a relative
     // name is looked up in `baseFolder`; empty when it is not a plain video file of a sane size.
-    [[nodiscard]] static QString resolveVideoPath(const QString &configured, const QString &baseFolder);
+    //
+    // A video that was supplied by another installation of GalleonCore (a path that ends in
+    // ".../share/galleoncore/screensavers/<file>", as the Setup, the MSIX package or a move of the
+    // install folder leave in the pages file) and that is gone is looked up by its file name in
+    // `bundledFolder`, the screensavers of the running installation. Nothing else is ever
+    // substituted: another folder, another kind of path or a file that is not there stays empty.
+    [[nodiscard]] static QString resolveVideoPath(const QString &configured, const QString &baseFolder,
+                                                  const QString &bundledFolder = bundledVideoFolder());
+    // The screensavers supplied with the running installation (`../share/galleoncore/screensavers`).
+    [[nodiscard]] static QString bundledVideoFolder();
 
     // `deck` and `media` are not owned and must outlive the controller.
     // `media` may be null (then nothing prevents the screensaver).
