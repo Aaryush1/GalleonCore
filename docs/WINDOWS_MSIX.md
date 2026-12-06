@@ -55,6 +55,15 @@ channel, not a replacement, and its certification must never hold back the relea
    At that moment the site (four languages), the downloads page and the GitHub release page list the **Microsoft Store install just before the Setup**,
    as the recommended choice (signed by Microsoft, updated by the Store); the Setup stays offered below it. Nothing of this is announced before then.
 
+## Seen on the owner's machine: an update ends galleond like a crash
+
+6 December 2026, MSIX test package updated over the previous one: the update ended Bosun and galleond as a crash would (Windows stops the
+processes of the package; the Setup asks them to stop through the per-user IPC). The keyboard went back to the effect stored in its own
+flash (Web Hub), not frozen. The live lighting was **not** put back: galleond only restores it after a clean exit (`LightingRestore.h`,
+memory "clean"), which is the safety rule, so after an update the person turns it on again. Not changed: no safe way is known to make
+galleond end cleanly when Windows stops it, and the rule must not be loosened for this. What Windows sends to the processes (a close message
+or a termination) is not measured.
+
 ## Version of the test package
 
 The CI test package is `<project version>.<run number>` (`-Revision`), so each build is newer than the previous and installs over it,
