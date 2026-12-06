@@ -158,6 +158,26 @@ jobs:
           name: windows-setup-logs
           path: setup-app-*.log
           if-no-files-found: ignore
+      # A TEST package of the same payload, signed with a throw-away self-signed certificate (docs/WINDOWS_MSIX.md). It is only a build artifact:
+      # never attached to a release (linux-release.yml downloads windows-desktop-x86_64 only) and its private key never leaves the script.
+      # Not blocking yet: the Setup does not wait for it while the package is still being validated on a real machine.
+      - name: Build test-signed MSIX (artifact only, never released)
+        id: msix
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'project\(GalleonCore VERSION ([0-9.]+)').Groups[1].Value
+          ./tools/packaging/windows/msix/build-msix.ps1 -StagingDir staging -Version $version -OutputDir msix
+      - uses: actions/upload-artifact@v4
+        if: steps.msix.outcome == 'success'
+        with:
+          name: windows-msix-test
+          path: |
+            msix/*.msix
+            msix/*.cer
+            msix/Windows-MSIX-SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
       - name: Archive desktop for interactive testing
         shell: pwsh
         run: |

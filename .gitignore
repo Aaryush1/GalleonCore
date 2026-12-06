@@ -29,6 +29,7 @@ ui_*.h
 *.jsc
 Makefile*
 *build-*
+!tools/packaging/windows/msix/build-msix.ps1
 build/
 *.qm
 *.prl

@@ -51,7 +51,7 @@ SPDX-FileCopyrightText = "2026 Paul Woisard"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
-path = ["tools/packaging/windows/assets/*.bmp", "tools/packaging/windows/assets/*.ico"]
+path = ["tools/packaging/windows/assets/*.bmp", "tools/packaging/windows/assets/*.ico", "tools/packaging/windows/msix/assets/*.png"]
 SPDX-FileCopyrightText = "2026 Paul Woisard"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
