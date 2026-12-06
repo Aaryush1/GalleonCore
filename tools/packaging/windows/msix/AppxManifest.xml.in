@@ -9,9 +9,10 @@ reserves for the application, and Microsoft signs the package.
 -->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-         IgnorableNamespaces="uap desktop rescap">
+         IgnorableNamespaces="uap uap3 desktop rescap">
   <Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>GalleonCore</DisplayName>
@@ -33,28 +34,22 @@ reserves for the application, and Microsoft signs the package.
       <uap:VisualElements DisplayName="Galleon Bosun" Description="Settings for the Corsair Galleon 100 SD keyboard and its Stream Deck module"
                           BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
-        <uap:Extension Category="windows.fileTypeAssociation">
-          <uap:FileTypeAssociation Name="galleoncorekeysfx">
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="galleoncorekeysfx" Parameters="&quot;%1&quot;">
             <uap:DisplayName>GalleonCore keyboard effect</uap:DisplayName>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="application/x-galleoncore-keys-fx">.keys-fx</uap:FileType>
             </uap:SupportedFileTypes>
-            <uap:Verbs>
-              <uap:Verb Id="open" Parameters="&quot;%1&quot;">Open with Galleon Bosun</uap:Verb>
-            </uap:Verbs>
-          </uap:FileTypeAssociation>
-        </uap:Extension>
-        <uap:Extension Category="windows.fileTypeAssociation">
-          <uap:FileTypeAssociation Name="galleoncoretheme">
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.fileTypeAssociation">
+          <uap3:FileTypeAssociation Name="galleoncoretheme" Parameters="&quot;%1&quot;">
             <uap:DisplayName>GalleonCore theme</uap:DisplayName>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="application/x-galleoncore-theme">.gctheme</uap:FileType>
             </uap:SupportedFileTypes>
-            <uap:Verbs>
-              <uap:Verb Id="open" Parameters="&quot;%1&quot;">Open with Galleon Bosun</uap:Verb>
-            </uap:Verbs>
-          </uap:FileTypeAssociation>
-        </uap:Extension>
+          </uap3:FileTypeAssociation>
+        </uap3:Extension>
       </Extensions>
     </Application>
     <!-- The daemon that drives the keyboard and the module: no entry in the Start menu; it starts when signing in only if the person turns it on

@@ -15,6 +15,7 @@ WORKFLOW = (ROOT / ".github/workflows/windows-core.yml").read_text(encoding="utf
 NS = {
     "m": "http://schemas.microsoft.com/appx/manifest/foundation/windows10",
     "uap": "http://schemas.microsoft.com/appx/manifest/uap/windows10",
+    "uap3": "http://schemas.microsoft.com/appx/manifest/uap/windows10/3",
     "desktop": "http://schemas.microsoft.com/appx/manifest/desktop/windows10",
     "rescap": "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities",
 }
@@ -46,9 +47,10 @@ class Manifest(unittest.TestCase):
     def test_both_file_types_of_the_classic_setup_open_bosun_with_the_file_as_its_argument(self):
         types = {t.text: t.get("ContentType") for t in TREE.findall(".//uap:FileType", NS)}
         self.assertEqual(types, {".keys-fx": "application/x-galleoncore-keys-fx", ".gctheme": "application/x-galleoncore-theme"})
-        for verb in TREE.findall(".//uap:Verb", NS):
-            self.assertEqual(verb.get("Id"), "open")
-            self.assertEqual(verb.get("Parameters"), '"%1"')
+        associations = TREE.findall(".//uap3:FileTypeAssociation", NS)
+        self.assertEqual(len(associations), 2)
+        for association in associations:
+            self.assertEqual(association.get("Parameters"), '"%1"')  # the file is the argument, as the open verb of the classic Setup
 
     def test_every_logo_of_the_manifest_exists(self):
         for logo in re.findall(r'Assets\\([A-Za-z0-9.\-]+\.png)', MANIFEST):
