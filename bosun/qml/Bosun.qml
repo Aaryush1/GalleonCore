@@ -520,19 +520,13 @@ Window {
         width: win.width - 60
         height: win.height - 104 - statusBar.height
 
-        // The title and the firmware line stay under the tabs while the settings of a mode are scrolled; the warnings about an old firmware scroll with the page.
+        // The firmware line stays under the tabs while the settings of a mode are scrolled; the title and the warnings about an old firmware scroll with the page.
         Column {
             id: keyboardHeader
             objectName: "keyboardHeader"
             y: 6
             width: parent.width - 18
             spacing: 12
-            Text {
-                color: "white"
-                font.pixelSize: 18
-                font.bold: true
-                text: qsTr("Keyboard and Stream Deck module")
-            }
             Text {
                 objectName: "firmwareVersion"
                 width: parent.width
@@ -569,6 +563,14 @@ Window {
                 width: Math.min(keyboardScroll.width, 2600)
                 spacing: 12
 
+                // The title scrolls with the page: the bar of the modes rises to the top of the window once it is out of sight.
+                Text {
+                    objectName: "keyboardTitle"
+                    color: "white"
+                    font.pixelSize: 18
+                    font.bold: true
+                    text: qsTr("Keyboard and Stream Deck module")
+                }
                 // The modes, on the left: who drives the keys. Choosing one shows its page and switches nothing; the one in force carries a dot.
                 Row {
                     id: modeRow
@@ -584,7 +586,7 @@ Window {
                         id: modeBar
                         objectName: "keyboardModes"
                         spacing: 8
-                        // Nothing moves when the page starts to scroll: the bar is already where it will stay (the top gap of the column); nothing sits above it, the firmware notes are in the page beside it.
+                        // The bar rises with the page (under the title) until it reaches the top gap of the window, and stays there.
                         y: Math.max(0, Math.min(keyboardScroll.contentY - modeRow.y, modeRail.height - modeBar.height))
                         KeyboardModeEntry {
                             objectName: "viewBrightness"

@@ -2078,7 +2078,7 @@ QtObject {
         QVERIFY(scroll && bar && place);
         QVERIFY(root->setProperty("currentTab", 3));
         QVERIFY(root->setProperty("keyboardView", QStringLiteral("lighting"))); // the long page
-        // The firmware warning and the Elgato download are in the page, beside the bar, never above it: the bar starts at the top.
+        // The firmware warning and the Elgato download are in the page, beside the bar, never above it.
         auto *firmware = qobject_cast<galleond::HomeWidgets *>(qvariant_cast<QObject *>(backend.property("homeWidgets")));
         QVERIFY(firmware);
         firmware->simulateOldFirmware();
@@ -2086,7 +2086,7 @@ QtObject {
         auto *download = root->findChild<QQuickItem *>("downloadElgatoStreamDeck");
         QVERIFY(notes && download);
         QTRY_VERIFY_WITH_TIMEOUT(notes->isVisible() && download->isVisible(), 3000);
-        QVERIFY(bar->mapToItem(scroll, QPointF(0, 0)).y() <= 8.0);
+        QVERIFY(bar->mapToItem(scroll, QPointF(0, 0)).y() <= download->mapToItem(scroll, QPointF(0, 0)).y()); // nothing of the notes is above the bar
         QVERIFY(download->mapToItem(scroll, QPointF(0, 0)).x() >= bar->width());
         QVERIFY(root->setProperty("height", 600));
         QTRY_VERIFY(scroll->property("contentHeight").toDouble() > scroll->height() + 400);
@@ -2097,15 +2097,23 @@ QtObject {
         const double headerY = header->mapToScene(QPointF(0, 0)).y();
         QVERIFY(header->height() > 20);
         QVERIFY(header->mapToScene(QPointF(0, header->height())).y() <= scroll->mapToScene(QPointF(0, 0)).y()); // the page scrolls below it
-        // At the top the bar is where the page puts it.
+        // At the top of the page the bar is under the title, which scrolls with the page.
+        auto *title = root->findChild<QQuickItem *>("keyboardTitle");
+        QVERIFY(title);
         const double home = bar->mapToItem(scroll, QPointF(0, 0)).y();
-        QVERIFY(home >= 0);
-        // Scrolled well down, it is still in sight: at the top of the window, whole, and the header has not moved.
-        // and truly fixed: it does not shift by a pixel from where it was at the top, however far the page is scrolled.
-        for (const double y : {1.0, 3.0, 6.0, 40.0, 400.0}) {
+        QVERIFY(home > title->mapToItem(scroll, QPointF(0, 0)).y());
+        // It rises with the page until it reaches the top of the window, then stays there however far the page is scrolled, whole,
+        // and the header (the firmware line) has not moved.
+        QVERIFY(scroll->setProperty("contentY", 400.0));
+        QTRY_VERIFY_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y() < home, 1000);
+        const double top = bar->mapToItem(scroll, QPointF(0, 0)).y();
+        QVERIFY(top >= 0 && top <= 8.0);
+        for (const double y : {1.0, 3.0, 6.0, 40.0}) {
             QVERIFY(scroll->setProperty("contentY", y));
-            QTRY_COMPARE_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y(), home, 1000);
+            QTRY_COMPARE_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y(), std::max(top, home - y), 1000);
         }
+        QVERIFY(scroll->setProperty("contentY", 400.0));
+        QTRY_COMPARE_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y(), top, 1000);
         QCOMPARE(header->mapToScene(QPointF(0, 0)).y(), headerY);
         // It never goes below the end of its place (the pages beside it).
         const double travel = scroll->property("contentHeight").toDouble() - scroll->height();
