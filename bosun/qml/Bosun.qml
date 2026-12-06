@@ -563,14 +563,6 @@ Window {
                 width: Math.min(keyboardScroll.width, 2600)
                 spacing: 12
 
-                // The title scrolls with the page: the bar of the modes rises to the top of the window once it is out of sight.
-                Text {
-                    objectName: "keyboardTitle"
-                    color: "white"
-                    font.pixelSize: 18
-                    font.bold: true
-                    text: qsTr("Keyboard and Stream Deck module")
-                }
                 // The modes, on the left: who drives the keys. Choosing one shows its page and switches nothing; the one in force carries a dot.
                 Row {
                     id: modeRow
@@ -586,7 +578,7 @@ Window {
                         id: modeBar
                         objectName: "keyboardModes"
                         spacing: 8
-                        // The bar rises with the page (under the title) until it reaches the top gap of the window, and stays there.
+                        // Nothing moves when the page starts to scroll: the bar is already where it will stay (the top gap of the column); the title and the firmware notes are in the page beside it.
                         y: Math.max(0, Math.min(keyboardScroll.contentY - modeRow.y, modeRail.height - modeBar.height))
                         KeyboardModeEntry {
                             objectName: "viewBrightness"
@@ -627,6 +619,14 @@ Window {
                     readonly property real legacySectionWidth: columns === 1 ? legacyWidth : (legacyWidth - 24) / 2
                     width: columns === 1 ? Math.min(760, avail) : avail
                     spacing: 12
+                // The title is the first line of the page, beside the bar, and scrolls with it: the bar of the modes stays in front, at the top.
+                Text {
+                    objectName: "keyboardTitle"
+                    color: "white"
+                    font.pixelSize: 15
+                    font.bold: true
+                    text: qsTr("Keyboard and Stream Deck module")
+                }
                 // The firmware warning and the Elgato download belong to the page, beside the bar: the bar of the modes starts at the top of the
                 // window and stays there, and these scroll with the settings.
                 Column {
