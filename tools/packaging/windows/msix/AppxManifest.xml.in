@@ -37,6 +37,7 @@ reserves for the application, and Microsoft signs the package.
         <uap3:Extension Category="windows.fileTypeAssociation">
           <uap3:FileTypeAssociation Name="galleoncorekeysfx" Parameters="&quot;%1&quot;">
             <uap:DisplayName>GalleonCore keyboard effect</uap:DisplayName>
+            <uap:Logo>Assets\KeysFxFile.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="application/x-galleoncore-keys-fx">.keys-fx</uap:FileType>
             </uap:SupportedFileTypes>
@@ -45,6 +46,7 @@ reserves for the application, and Microsoft signs the package.
         <uap3:Extension Category="windows.fileTypeAssociation">
           <uap3:FileTypeAssociation Name="galleoncoretheme" Parameters="&quot;%1&quot;">
             <uap:DisplayName>GalleonCore theme</uap:DisplayName>
+            <uap:Logo>Assets\ThemeFile.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType ContentType="application/x-galleoncore-theme">.gctheme</uap:FileType>
             </uap:SupportedFileTypes>

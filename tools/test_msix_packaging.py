@@ -56,6 +56,14 @@ class Manifest(unittest.TestCase):
         for logo in re.findall(r'Assets\\([A-Za-z0-9.\-]+\.png)', MANIFEST):
             self.assertTrue((MSIX / "assets" / logo).is_file(), logo)
 
+    def test_each_file_type_has_its_own_icon_like_the_setup_not_the_application_logo(self):
+        # Without uap:Logo, Explorer showed the application logo for .keys-fx and .gctheme files.
+        associations = re.findall(r'<uap3:FileTypeAssociation .*?</uap3:FileTypeAssociation>', MANIFEST, re.S)
+        self.assertEqual(len(associations), 2)
+        logos = [re.search(r'<uap:Logo>Assets\\([^<]+)</uap:Logo>', block) for block in associations]
+        self.assertTrue(all(logos))
+        self.assertEqual(len({m.group(1) for m in logos}), 2)
+
 
 class Artifact(unittest.TestCase):
     def test_the_script_and_the_manifest_are_not_ignored_by_git_so_the_ci_has_them(self):
