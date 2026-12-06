@@ -163,13 +163,13 @@ std::optional<LocalCommand> parseLocalCommand(const QByteArray &frame)
         return LocalCommand{LocalAction::Ping, {}, {}};
     if (object.size() == 1 && action == QStringLiteral("gaming"))
         return LocalCommand{LocalAction::Gaming, {}, {}};
-    if (object.size() == 2 && action == QStringLiteral("theme")) {
+    if (object.size() == 2 && (action == QStringLiteral("theme") || action == QStringLiteral("theme-preview"))) {
         const QJsonValue page = object.value(QStringLiteral("page"));
         // A page name, as a pages file allows; the controller finds the theme, nothing else is done with it.
         static const QRegularExpression pattern(QStringLiteral("^[a-z0-9_-]{1,32}$"));
         if (!page.isString() || !pattern.match(page.toString()).hasMatch())
             return std::nullopt;
-        return LocalCommand{LocalAction::Theme, {}, page.toString()};
+        return LocalCommand{action == QStringLiteral("theme") ? LocalAction::Theme : LocalAction::ThemePreview, {}, page.toString()};
     }
     if (object.size() == 2 && action == QStringLiteral("profile")) {
         const QJsonValue name = object.value(QStringLiteral("name"));
@@ -314,6 +314,10 @@ QByteArray encodeLocalCommand(const LocalCommand &command)
     case LocalAction::Gaming: object.insert(QStringLiteral("action"), QStringLiteral("gaming")); break;
     case LocalAction::Theme:
         object.insert(QStringLiteral("action"), QStringLiteral("theme"));
+        object.insert(QStringLiteral("page"), command.page);
+        break;
+    case LocalAction::ThemePreview:
+        object.insert(QStringLiteral("action"), QStringLiteral("theme-preview"));
         object.insert(QStringLiteral("page"), command.page);
         break;
     case LocalAction::Profile:
@@ -503,6 +507,7 @@ void LocalControl::acceptConnections()
             case LocalAction::Ping: break;
             case LocalAction::Wallpaper: Q_EMIT wallpaperRequested(command->wallpaper); break;
             case LocalAction::Theme: Q_EMIT themeRequested(command->page); break;
+            case LocalAction::ThemePreview: Q_EMIT themePreviewRequested(command->page); break;
             case LocalAction::Profile: Q_EMIT profileRequested(command->profile); break;
             case LocalAction::ProfileStep: Q_EMIT profileStepRequested(command->steps); break;
             case LocalAction::KeyboardBrightness: Q_EMIT keyboardBrightnessRequested(command->brightness); break;

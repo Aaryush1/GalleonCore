@@ -1164,6 +1164,7 @@ int main(int argc, char *argv[])
     QObject::connect(&localControl, &galleond::LocalControl::screensaverTestRequested, &controller, [&controller](const QString &video) { static_cast<void>(controller.TestScreensaver(video)); });
     QObject::connect(&localControl, &galleond::LocalControl::gamingRequested, &controller, [&controller] { controller.ShowGaming(); });
     QObject::connect(&localControl, &galleond::LocalControl::themeRequested, &controller, [&controller](const QString &page) { controller.ShowTheme(page); });
+    QObject::connect(&localControl, &galleond::LocalControl::themePreviewRequested, &controller, [&controller](const QString &page) { static_cast<void>(controller.PreviewTheme(page)); });
     QObject::connect(&localControl, &galleond::LocalControl::profileRequested, &controller, [&controller](const QString &name) { static_cast<void>(controller.SetProfile(name)); });
     QObject::connect(&localControl, &galleond::LocalControl::profileStepRequested, &controller, [&controller](int steps) { static_cast<void>(controller.StepProfile(steps)); });
     QObject::connect(&localControl, &galleond::LocalControl::wallpaperRequested,

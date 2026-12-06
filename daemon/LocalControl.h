@@ -13,12 +13,12 @@
 
 namespace galleond {
 
-enum class LocalAction : unsigned char { Ping, Wallpaper, Stop, Gaming, Theme, KeyboardBrightness, KeyboardBrightnessRead, LightingEnable, LightingColor, LightingLed, LightingLeds, KeySignal, KeySignalClear, KeySignalClearAll, NightStart, NightEnd, ScreensaverTest, Profile, ProfileStep};
+enum class LocalAction : unsigned char { Ping, Wallpaper, Stop, Gaming, Theme, KeyboardBrightness, KeyboardBrightnessRead, LightingEnable, LightingColor, LightingLed, LightingLeds, KeySignal, KeySignalClear, KeySignalClearAll, NightStart, NightEnd, ScreensaverTest, Profile, ProfileStep, ThemePreview};
 struct LocalCommand
 {
     LocalAction action = LocalAction::Ping;
     QString wallpaper;
-    QString page{}; // NOLINT(readability-redundant-member-init): braced initializers elsewhere leave it out. Theme: the name of the page of the theme to show
+    QString page{}; // NOLINT(readability-redundant-member-init): braced initializers elsewhere leave it out. Theme, ThemePreview: the name of the page of the theme to show
     int brightness = 0; // KeyboardBrightness: 0 to 1000, as galleon::keyboard::BrightnessMax; the controller applies its own policy
     bool on = false;    // LightingEnable: switch the live lighting on or off
     int red = 0;        // LightingColor: one colour for every key, 0 to 255 each
@@ -62,6 +62,8 @@ Q_SIGNALS:
     void stopRequested();
     void gamingRequested();
     void themeRequested(const QString &page);
+    // The tab of a theme was opened in Bosun: the module follows it, unless a game runs (as PreviewTheme of the D-Bus object).
+    void themePreviewRequested(const QString &page);
     void profileRequested(const QString &name);
     void profileStepRequested(int steps);
     void keyboardBrightnessRequested(int value);
