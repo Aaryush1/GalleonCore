@@ -2097,23 +2097,19 @@ QtObject {
         const double headerY = header->mapToScene(QPointF(0, 0)).y();
         QVERIFY(header->height() > 20);
         QVERIFY(header->mapToScene(QPointF(0, header->height())).y() <= scroll->mapToScene(QPointF(0, 0)).y()); // the page scrolls below it
-        // At the top of the page the bar is under the title, which scrolls with the page.
+        // The title is the first line of the page, beside the bar (not above it), and scrolls with the page.
         auto *title = root->findChild<QQuickItem *>("keyboardTitle");
         QVERIFY(title);
         const double home = bar->mapToItem(scroll, QPointF(0, 0)).y();
-        QVERIFY(home > title->mapToItem(scroll, QPointF(0, 0)).y());
-        // It rises with the page until it reaches the top of the window, then stays there however far the page is scrolled, whole,
-        // and the header (the firmware line) has not moved.
-        QVERIFY(scroll->setProperty("contentY", 400.0));
-        QTRY_VERIFY_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y() < home, 1000);
-        const double top = bar->mapToItem(scroll, QPointF(0, 0)).y();
-        QVERIFY(top >= 0 && top <= 8.0);
-        for (const double y : {1.0, 3.0, 6.0, 40.0}) {
+        QVERIFY(home >= 0);
+        QVERIFY(title->mapToItem(scroll, QPointF(0, 0)).x() >= bar->width()); // beside the bar
+        QVERIFY(qAbs(title->mapToItem(scroll, QPointF(0, 0)).y() - home) < 8.0); // the same top
+        // Scrolled well down, the bar is still in sight, at the same place, whole; the header has not moved; the title went up with the page.
+        for (const double y : {1.0, 3.0, 6.0, 40.0, 400.0}) {
             QVERIFY(scroll->setProperty("contentY", y));
-            QTRY_COMPARE_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y(), std::max(top, home - y), 1000);
+            QTRY_COMPARE_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y(), home, 1000);
         }
-        QVERIFY(scroll->setProperty("contentY", 400.0));
-        QTRY_COMPARE_WITH_TIMEOUT(bar->mapToItem(scroll, QPointF(0, 0)).y(), top, 1000);
+        QVERIFY(title->mapToItem(scroll, QPointF(0, 0)).y() < 0);
         QCOMPARE(header->mapToScene(QPointF(0, 0)).y(), headerY);
         // It never goes below the end of its place (the pages beside it).
         const double travel = scroll->property("contentHeight").toDouble() - scroll->height();
