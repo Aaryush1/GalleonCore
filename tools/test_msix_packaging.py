@@ -56,6 +56,13 @@ class Manifest(unittest.TestCase):
         for logo in re.findall(r'Assets\\([A-Za-z0-9.\-]+\.png)', MANIFEST):
             self.assertTrue((MSIX / "assets" / logo).is_file(), logo)
 
+    def test_the_ci_package_is_a_newer_version_each_time_and_a_store_package_keeps_revision_zero(self):
+        # Windows refuses to install the same version again until the package is uninstalled (seen on the owner's machine).
+        self.assertRegex(SCRIPT, r'\[int\]\$Revision = 0')
+        self.assertIn('"$Version.$Revision"', SCRIPT)
+        self.assertNotIn('"$Version.0"', SCRIPT)
+        self.assertIn("-Revision ([int]$env:GITHUB_RUN_NUMBER)", WORKFLOW)
+
     def test_each_file_type_has_its_own_icon_like_the_setup_not_the_application_logo(self):
         # Without uap:Logo, Explorer showed the application logo for .keys-fx and .gctheme files.
         associations = re.findall(r'<uap3:FileTypeAssociation .*?</uap3:FileTypeAssociation>', MANIFEST, re.S)

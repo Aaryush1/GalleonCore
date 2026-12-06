@@ -160,6 +160,7 @@ jobs:
           if-no-files-found: ignore
       # A TEST package of the same payload, signed with a throw-away self-signed certificate (docs/WINDOWS_MSIX.md). It is only a build artifact:
       # never attached to a release (linux-release.yml downloads windows-desktop-x86_64 only) and its private key never leaves the script.
+      # The run number is the last part of the version: each test build installs over the previous one, keeping the settings.
       # Not blocking yet: the Setup does not wait for it while the package is still being validated on a real machine.
       - name: Build test-signed MSIX (artifact only, never released)
         id: msix
@@ -167,7 +168,7 @@ jobs:
         shell: pwsh
         run: |
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'project\(GalleonCore VERSION ([0-9.]+)').Groups[1].Value
-          ./tools/packaging/windows/msix/build-msix.ps1 -StagingDir staging -Version $version -OutputDir msix
+          ./tools/packaging/windows/msix/build-msix.ps1 -StagingDir staging -Version $version -Revision ([int]$env:GITHUB_RUN_NUMBER) -OutputDir msix
       - uses: actions/upload-artifact@v4
         if: steps.msix.outcome == 'success'
         with:
