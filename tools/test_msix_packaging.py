@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The test MSIX: what its manifest asks for, and that its private key and the package never reach a release."""
 import re
+import subprocess
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -55,6 +56,13 @@ class Manifest(unittest.TestCase):
 
 
 class Artifact(unittest.TestCase):
+    def test_the_script_and_the_manifest_are_not_ignored_by_git_so_the_ci_has_them(self):
+        # `*build-*` in .gitignore once hid build-msix.ps1: the CI checkout did not have it.
+        for name in ("build-msix.ps1", "AppxManifest.xml.in"):
+            path = (MSIX / name).relative_to(ROOT).as_posix()
+            ignored = subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT, check=False).returncode == 0
+            self.assertFalse(ignored, path)
+
     def test_the_private_key_is_deleted_and_only_the_public_certificate_leaves(self):
         self.assertIn("finally", SCRIPT)
         self.assertRegex(SCRIPT, r"Remove-Item \$work -Recurse")
