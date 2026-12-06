@@ -680,8 +680,9 @@ Window {
                     width: modePages.legacySectionWidth
                     spacing: 12
                 Text {
+                    objectName: "brightnessTitle"
                     color: "white"
-                    font.pixelSize: 16
+                    font.pixelSize: 15
                     font.bold: true
                     text: qsTr("Corsair keyboard · brightness")
                 }
@@ -777,8 +778,9 @@ Window {
                     width: modePages.legacySectionWidth
                     spacing: 12
                 Text {
+                    objectName: "webHubTitle"
                     color: "white"
-                    font.pixelSize: 16
+                    font.pixelSize: 15
                     font.bold: true
                     text: qsTr("Corsair keyboard · lighting and keys · manufacturer's solution")
                 }
