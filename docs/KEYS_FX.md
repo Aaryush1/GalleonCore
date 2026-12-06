@@ -78,6 +78,16 @@ The owner's design (2 December 2026): in the **"Mode Jeu"** tab, a menu of the g
    in galleond only, off by default, explicit, with the review of the logs and frames the rules ask for), and the exchange of files. See
    `ROADMAP.md`, section 4, for the notes and the owner's decisions on the file (active content refused as a whole).
 
+## An effect per game (design, decisions of the owner, 6 December 2026; nothing is coded)
+
+A game profile may name an effect. When the game starts, galleond plays that effect instead of the active one, and puts the active effect
+back when the game ends. **The keys of the game and the effect of the game coexist**: the keys are an overlay over the effect, as in the
+stack of layers above. Same rules as for the keys of a game: with the live lighting off nothing is lit (the game never switches the keyboard
+on); a game never switches the detection of key presses on (an effect that reacts to presses plays its reaction only if the person turned
+that detection on in Bosun). Still to decide: where the choice is stored (the game profile of `widgets.json` is the natural place) and the
+menu in the "Mode Jeu" tab. Pieces: the field and its validation, the bridge in `Wiring.cpp`, the menu (four languages), each with its tests
+and the privacy review.
+
 ## Rules of the `*.keys-fx` format (decided by the owner, 3 December 2026)
 
 A `*.keys-fx` file is **declarative data**. It contains no executable of any kind: no script, no binary, no expression language, and no
