@@ -40,7 +40,8 @@ UpdateChecker::UpdateChecker(Options options, QObject *parent, QNetworkAccessMan
         m_lastChecked = std::clamp(m_settings.value(QStringLiteral("lastChecked"), 0).toLongLong(), qint64(0), now);
         m_release = parseUpdateRelease(m_settings.value(QStringLiteral("release")).toByteArray(), m_options.platform);
         setStatus(available() ? "A newer version is available (saved result)." : "Updates have not been checked in this session.");
-        if (packageManaged()) setStatus("A configured repository supplies GalleonCore updates. Use your system package manager.");
+        if (packageManaged() && m_options.windowsPackage) setStatus("This installation is a Windows package: Windows updates it, not Bosun.");
+        else if (packageManaged()) setStatus("A configured repository supplies GalleonCore updates. Use your system package manager.");
     }
     m_timeout.setSingleShot(true);
     connect(&m_timeout, &QTimer::timeout, this, [this] { fail("The update check timed out. Try again later."); });
@@ -74,7 +75,7 @@ QString UpdateChecker::downloadLabel() const
 }
 bool UpdateChecker::packageManaged() const
 {
-    return !simulation() && m_options.packageManaged;
+    return !simulation() && (m_options.packageManaged || m_options.windowsPackage);
 }
 void UpdateChecker::setRepositoryManaged(bool managed, bool known)
 {

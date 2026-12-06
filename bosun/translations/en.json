@@ -387,6 +387,7 @@
   "A newer version is available (saved result).": "A newer version is available (saved result).",
   "Updates have not been checked in this session.": "Updates have not been checked in this session.",
   "A configured repository supplies GalleonCore updates. Use your system package manager.": "A configured repository supplies GalleonCore updates. Use your system package manager.",
+  "This installation is a Windows package: Windows updates it, not Bosun.": "This installation is a Windows package: Windows updates it, not Bosun.",
   "The update check timed out. Try again later.": "The update check timed out. Try again later.",
   "Download %1": "Download %1",
   "Open release downloads": "Open release downloads",

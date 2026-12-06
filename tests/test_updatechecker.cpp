@@ -11,6 +11,8 @@
 #include <QQmlEngine>
 #include <QTemporaryDir>
 #include <QtTest>
+#include "PackageIdentity.h"
+
 #include <cstring>
 #include <memory>
 #include <utility>
@@ -436,6 +438,39 @@ private Q_SLOTS:
         QVERIFY(!restored.automatic());
         restored.checkAutomatically();
         QCOMPARE(manager.requests, 1);
+    }
+    void onlyTheCodesOfAnExistingIdentityMeanAPackage()
+    {
+        QVERIFY(bosun::packageErrorMeansPackaged(0));     // ERROR_SUCCESS
+        QVERIFY(bosun::packageErrorMeansPackaged(122));   // ERROR_INSUFFICIENT_BUFFER: empty buffer, identity exists
+        QVERIFY(!bosun::packageErrorMeansPackaged(15700)); // APPMODEL_ERROR_NO_PACKAGE: the classic installation
+        QVERIFY(!bosun::packageErrorMeansPackaged(5));    // access denied or anything unknown: Bosun keeps its own check
+        QVERIFY(!bosun::packageErrorMeansPackaged(-1));
+#ifndef Q_OS_WIN
+        QVERIFY(!bosun::runsInWindowsPackage());
+#endif
+    }
+    void aWindowsPackageNeverContactsGithubAndSaysWindowsUpdatesIt()
+    {
+        const QTemporaryDir dir;
+        const auto path = dir.filePath(QStringLiteral("updates.ini"));
+        QSettings settings(path, QSettings::IniFormat);
+        settings.setValue(QStringLiteral("release"), release());
+        settings.setValue(QStringLiteral("automatic"), true);
+        settings.sync();
+        Manager manager;
+        bosun::UpdateChecker checker({QStringLiteral("0.2.0"), path, windowsPlatform(), 100, false, false, true}, nullptr, &manager);
+        const QSignalSpy notifications(&checker, &bosun::UpdateChecker::updateNotificationRequested);
+        checker.startAutomaticChecks();
+        checker.checkNow();
+        checker.setAutomatic(true);
+        checker.checkAutomatically();
+        QVERIFY(checker.packageManaged());
+        QVERIFY(!checker.available());
+        QVERIFY(!checker.automatic());
+        QVERIFY(notifications.isEmpty());
+        QCOMPARE(manager.requests, 0);
+        QVERIFY(checker.status().contains(QStringLiteral("Windows package")));
     }
     void packageManagedNeverContactsGithubOrNotifies()
     {

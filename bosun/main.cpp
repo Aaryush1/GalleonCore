@@ -26,6 +26,7 @@
 #include <WeatherPlace.h>
 #include <KeyMapFile.h>
 #include "FilePicker.h"
+#include "PackageIdentity.h"
 #include "UpdateChecker.h"
 #include "PackageUpdates.h"
 #include <QDesktopServices>
@@ -183,7 +184,7 @@ int main(int argc, char *argv[])
 
     const auto filePicker = std::make_unique<bosun::FilePicker>();
     bosun::UpdateChecker updates({QCoreApplication::applicationVersion(), {}, bosun::currentUpdatePlatform(), 15000,
-                                  !QStringLiteral(GALLEON_PACKAGE_FORMAT).isEmpty(), parser.isSet(simulateUpdateOption)});
+                                  !QStringLiteral(GALLEON_PACKAGE_FORMAT).isEmpty(), parser.isSet(simulateUpdateOption), bosun::runsInWindowsPackage()});
     QObject::connect(&languages, &bosun::LanguageSettings::changed, &updates, [&updates] { Q_EMIT updates.changed(); });
     QObject::connect(&updates, &bosun::UpdateChecker::openUrlRequested, &app, [](const QUrl &url) {
         if (!QDesktopServices::openUrl(url)) qWarning() << "Could not open update link in the browser";

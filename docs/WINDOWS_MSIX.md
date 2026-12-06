@@ -39,7 +39,7 @@ channel, not a replacement, and its certification must never hold back the relea
 | Uninstall | keeps personal data (tested in CI) | the redirected data **is removed with the package** (Store behaviour) | to check, and to say to the person; a way to export before uninstalling may be needed |
 | Bosun and galleond talk | per-user local IPC, name derived from the SID | same mechanism, same user: nothing in the package forbids it | to check on the machine |
 | HID (keyboard, module) | opened by hidapi | a full-trust package is not sandboxed for HID (the `runFullTrust` capability, no device capability) | **the main point of the test on the physical Galleon 100 SD** |
-| Updates | Bosun's Updates panel, GitHub releases | the Store updates the package; Bosun must **not** offer GitHub updates (as for DEB/RPM from a repository: `UpdateChecker::packageManaged`) | not yet: detect the package identity and set `packageManaged` |
+| Updates | Bosun's Updates panel, GitHub releases | the Store updates the package; Bosun must **not** offer GitHub updates (as for DEB/RPM from a repository: `UpdateChecker::packageManaged`) | done (6 December 2026, code and tests, not yet seen on the machine): `bosun/PackageIdentity` asks `GetCurrentPackageFullName`; with an identity, `UpdateChecker` is package-managed (no GitHub request, no notification, status "This installation is a Windows package: Windows updates it, not Bosun.") |
 | Stopping before an update | the Setup asks Bosun and galleond to stop through the per-user IPC and waits | Windows closes the processes of the package itself to update it | to check that galleond leaves the keyboard in a good state when it is ended this way |
 | File types | `HKCU\Software\Classes` (ProgIDs) | `windows.fileTypeAssociation` in the manifest, same MIME types, verb `open "%1"` | in the manifest; to check by double-clicking the files |
 | Signature | none yet (SmartScreen warning) | Store: signed by Microsoft; test package: self-signed, must be trusted by hand | Store signature only at submission |
@@ -48,7 +48,7 @@ channel, not a replacement, and its certification must never hold back the relea
 ## Order of work
 
 1. (this change) the test package, its artifact, its tests, this page.
-2. Package identity in the program: no GitHub update offer in a package, startup of Bosun, and the paths and logs seen from the package.
+2. Package identity in the program: no GitHub update offer in a package (done); still to do: startup of Bosun, and the paths and logs seen from the package.
 3. The test on the physical keyboard (owner), including uninstall, kept settings and the absence of regression of the classic Setup.
 4. After 1.0.0: reserve the name in Partner Center, put the identity it gives in the manifest, submit; the site and the GitHub release get the links
    (the page of the Store and the link that opens the Microsoft Store application) **only once the application is accepted and available**.
