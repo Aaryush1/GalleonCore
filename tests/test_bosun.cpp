@@ -2114,6 +2114,16 @@ QtObject {
         }
         QVERIFY(title->mapToItem(scroll, QPointF(0, 0)).y() < 0);
         QCOMPARE(header->mapToScene(QPointF(0, 0)).y(), headerY);
+        // The titles of the Corsair mode are the size of the title of the page, not bigger.
+        QVERIFY(root->setProperty("keyboardView", QStringLiteral("brightness")));
+        const auto sizeOf = [root](const char *name) {
+            auto *item = root->findChild<QQuickItem *>(QString::fromLatin1(name));
+            return item ? item->property("font").value<QFont>().pixelSize() : -1;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(sizeOf("brightnessTitle") > 0, 3000);
+        QCOMPARE(sizeOf("brightnessTitle"), sizeOf("keyboardTitle"));
+        QCOMPARE(sizeOf("webHubTitle"), sizeOf("keyboardTitle"));
+        QVERIFY(root->setProperty("keyboardView", QStringLiteral("lighting"))); // the long page again
         // It never goes below the end of its place (the pages beside it).
         const double travel = scroll->property("contentHeight").toDouble() - scroll->height();
         QVERIFY(scroll->setProperty("contentY", travel));
