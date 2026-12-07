@@ -3,6 +3,7 @@
 #include "HomeWidgets.h"
 
 #include "GameInstallations.h"
+#include "KeysFxFileName.h"
 #include "SteamLibrary.h"
 
 #include <algorithm>
@@ -465,7 +466,8 @@ QStringList HomeWidgets::installedGameTitles() const // NOLINT(readability-conve
     return titles;
 }
 QString HomeWidgets::gameTitleKey(const QString &title) const { return gameTitleProfileKey(title); } // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
-bool HomeWidgets::setGameKeysFor(const QStringList &processes, const QStringList &keys, const QString &colour)
+// A game is given to several executables at once: all of them must fit in the profiles, or none is written.
+bool HomeWidgets::roomForGameProfiles(const QStringList &processes)
 {
     if (processes.isEmpty() || processes.size() > MaxGameProfiles) {
         m_error = tr("Choose a game."); Q_EMIT changed(); return false;
@@ -479,7 +481,40 @@ bool HomeWidgets::setGameKeysFor(const QStringList &processes, const QStringList
     if (profiles.size() + added > MaxGameProfiles) {
         m_error = tr("There are already %1 game profiles.").arg(MaxGameProfiles); Q_EMIT changed(); return false;
     }
+    return true;
+}
+bool HomeWidgets::setGameKeysFor(const QStringList &processes, const QStringList &keys, const QString &colour)
+{
+    if (!roomForGameProfiles(processes)) return false;
     return std::ranges::all_of(processes, [this, &keys, &colour](const QString &process) { return setGameKeys(process, keys, colour); });
+}
+bool HomeWidgets::setGameEffectFor(const QStringList &processes, const QString &effectFile)
+{
+    if (!effectFile.isEmpty() && !isSafeKeysFxFileName(effectFile)) {
+        m_error = tr("This is not the file of an effect."); Q_EMIT changed(); return false;
+    }
+    if (!roomForGameProfiles(processes)) return false;
+    return std::ranges::all_of(processes, [this, &effectFile](const QString &process) { return setGameEffect(process, effectFile); });
+}
+bool HomeWidgets::setGameEffect(const QString &process, const QString &effectFile)
+{
+    load();
+    const auto key = gameProfileKey(process);
+    if (key.isEmpty() || key.size() > 260) {
+        m_error = tr("Enter a game executable name."); Q_EMIT changed(); return false;
+    }
+    if (!effectFile.isEmpty() && !isSafeKeysFxFileName(effectFile)) {
+        m_error = tr("This is not the file of an effect."); Q_EMIT changed(); return false;
+    }
+    auto profiles = m_gameConfig.value("profiles").toMap();
+    if (!profiles.contains(key) && profiles.size() >= MaxGameProfiles) {
+        m_error = tr("There are already %1 game profiles.").arg(MaxGameProfiles); Q_EMIT changed(); return false;
+    }
+    auto profile = profiles.value(key).toMap();
+    if (effectFile.isEmpty()) profile.remove("effect"); else profile["effect"] = effectFile;
+    if (isEmptyGameProfile(profile)) profiles.remove(key); else profiles[key] = profile;
+    m_gameConfig["profiles"] = profiles;
+    return save();
 }
 QStringList HomeWidgets::fpsGameKeys() const // NOLINT(readability-convert-member-functions-to-static): called from QML on the object
 {
@@ -514,10 +549,12 @@ bool HomeWidgets::setGameKeys(const QString &process, const QStringList &keys, c
         const auto encoded = encodeGameKeys(*parsed);
         profile["keys"] = encoded.value("keys"); profile["colour"] = encoded.value("colour");
     }
-    const bool empty = profile.value("keys").toList().isEmpty() && profile.value("title").toString().isEmpty() && profile.value("image").toString().isEmpty();
-    if (empty) profiles.remove(key); else profiles[key] = profile;
+    if (isEmptyGameProfile(profile)) profiles.remove(key); else profiles[key] = profile;
     m_gameConfig["profiles"] = profiles;
     return save();
+}
+std::optional<QString> HomeWidgets::gameEffectFor(const QString &process, const QString &title) const {
+    return gameEffectForRunning(m_gameConfig.value("profiles").toMap(), process, title);
 }
 std::optional<galleon::keyboard::GameKeys> HomeWidgets::gameKeysFor(const QString &process, const QString &title) const {
     return gameKeysForRunning(m_gameConfig.value("profiles").toMap(), process, title);

@@ -51,6 +51,45 @@ private Q_SLOTS:
         QVERIFY(!again.gameKeysFor("other.exe").has_value());
         QCOMPARE(again.gameConfig().value("profiles").toMap().value("doom.exe").toMap().value("colour").toString(), QStringLiteral("#ff7800"));
     }
+    void theEffectOfAGameIsWrittenToEveryExecutableAndReadBackByAnotherInstance() {
+        const QTemporaryDir dir;
+        const auto path = dir.filePath("widgets.json");
+        {
+            HomeWidgets home(nullptr, path);
+            QVERIFY(home.setGameEffectFor({"C:\\Games\\Doom.EXE", "launcher.exe"}, "ocean.keys-fx"));
+        }
+        const HomeWidgets again(nullptr, path);
+        QCOMPARE(again.gameEffectFor("doom.exe").value_or(QString()), QStringLiteral("ocean.keys-fx"));
+        QCOMPARE(again.gameEffectFor("launcher.exe").value_or(QString()), QStringLiteral("ocean.keys-fx"));
+        QVERIFY(!again.gameEffectFor("other.exe").has_value());
+        QVERIFY(!again.gameKeysFor("doom.exe").has_value()); // an effect does not give keys
+    }
+    void anEffectThatIsNotAFileNameIsRefusedAndNothingIsWritten() {
+        const QTemporaryDir dir;
+        const auto path = dir.filePath("widgets.json");
+        HomeWidgets home(nullptr, path);
+        for (const char *bad : {"../ocean.keys-fx", "/etc/passwd", "a/b.keys-fx", "active.keys-fx", "Ocean.keys-fx", "ocean"}) {
+            QVERIFY2(!home.setGameEffectFor({"doom.exe"}, QString::fromLatin1(bad)), bad);
+            QVERIFY2(!home.setGameEffect("doom.exe", QString::fromLatin1(bad)), bad);
+        }
+        QVERIFY(!home.gameEffectFor("doom.exe").has_value());
+        QVERIFY(!home.gameConfig().value("profiles").toMap().contains("doom.exe"));
+    }
+    void takingTheEffectAwayKeepsTheKeysAndTheTitleAndRemovesAnEmptyProfile() {
+        const QTemporaryDir dir;
+        HomeWidgets home(nullptr, dir.filePath("widgets.json"));
+        QVERIFY(home.setGameKeys("doom.exe", {"W", "A", "S", "D"}, {}));
+        QVERIFY(home.setGameEffect("doom.exe", "ocean.keys-fx"));
+        QVERIFY(home.gameKeysFor("doom.exe").has_value()); // the two settings do not disturb each other
+        QVERIFY(home.setGameProfile("doom.exe", "Doom", {}));
+        QCOMPARE(home.gameEffectFor("doom.exe").value_or(QString()), QStringLiteral("ocean.keys-fx")); // nor does the title
+        QVERIFY(home.setGameEffect("doom.exe", {}));
+        QVERIFY(!home.gameEffectFor("doom.exe").has_value());
+        QVERIFY(home.gameKeysFor("doom.exe").has_value());
+        QVERIFY(home.setGameEffect("only.exe", "ocean.keys-fx"));
+        QVERIFY(home.setGameEffect("only.exe", {}));
+        QVERIFY(!home.gameConfig().value("profiles").toMap().contains("only.exe")); // nothing left: the profile goes
+    }
     void changingTheTitleAndImageOfAGameKeepsItsKeysAndTheOtherWayRound() {
         const QTemporaryDir dir;
         HomeWidgets home(nullptr, dir.filePath("widgets.json"));

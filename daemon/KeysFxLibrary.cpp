@@ -26,7 +26,7 @@ using galleon::keyboard::KeysFxKeyframe;
 using galleon::keyboard::KeysFxReaction;
 using galleon::keyboard::Rgb;
 
-constexpr int MaxNameChars = 48;
+constexpr int MaxNameChars = MaxKeysFxFileStemChars;
 
 // The bytes of a file of the folder, at most one more than the limit of a file (so that a longer one is refused by the reader and never read in full).
 QByteArray readLimited(const QString &path)
@@ -69,12 +69,6 @@ KeysFxInstruction rippleOf(Rgb colour)
 }
 
 } // namespace
-
-bool isSafeKeysFxFileName(const QString &file)
-{
-    static const QRegularExpression pattern(QStringLiteral("\\A[a-z0-9][a-z0-9-]{0,%1}\\.keys-fx\\z").arg(MaxNameChars - 1));
-    return pattern.match(file).hasMatch() && file != QString::fromLatin1(ActiveKeysFxFileName);
-}
 
 QString keysFxFileNameFor(const std::string &name)
 {

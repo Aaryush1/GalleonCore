@@ -59,6 +59,7 @@ add_library(galleond_core STATIC
     AppearanceFile.h AppearanceFile.cpp
     LightingAppearanceApplier.h LightingAppearanceApplier.cpp
     KeysFxApplier.h KeysFxApplier.cpp
+    KeysFxFileName.h KeysFxFileName.cpp
     KeysFxLibrary.h KeysFxLibrary.cpp
     KeysFxEdit.h KeysFxEdit.cpp
     RingSettings.h RingSettings.cpp

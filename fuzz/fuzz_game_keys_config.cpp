@@ -33,6 +33,13 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
     const QVariantMap profiles = sanitizeGameProfiles(document.object().toVariantMap());
     for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
         const QVariantMap profile = it.value().toMap();
+        // The effect of a game is a name of the library or nothing: never a path, never kept when it is not valid, and independent of the keys.
+        const auto effect = parseGameEffect(profile);
+        if (profile.contains(QStringLiteral("effect")) && !effect)
+            __builtin_trap(); // not valid, and not removed
+        if (effect && (effect->contains(QLatin1Char('/')) || effect->contains(QLatin1Char('\\')) || effect->contains(QLatin1String(".."))
+                       || !effect->endsWith(QLatin1String(".keys-fx")) || *effect == QLatin1String("active.keys-fx")))
+            __builtin_trap();
         const auto keys = parseGameKeys(profile);
         if (!keys) {
             if (profile.contains(QStringLiteral("keys")) || profile.contains(QStringLiteral("colour")))

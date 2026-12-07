@@ -89,6 +89,7 @@ target_link_options(fuzz_pages_config PRIVATE -fsanitize=fuzzer,address,undefine
 add_executable(fuzz_game_keys_config
     fuzz_game_keys_config.cpp
     ${PROJECT_SOURCE_DIR}/daemon/GameKeysConfig.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/KeysFxFileName.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/GameKeys.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/KeyIdentity.cpp
 )
@@ -119,6 +120,7 @@ add_executable(fuzz_keys_fx_file
     fuzz_keys_fx_file.cpp
     ${PROJECT_SOURCE_DIR}/daemon/KeysFxFile.cpp
     ${PROJECT_SOURCE_DIR}/daemon/GameKeysConfig.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/KeysFxFileName.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/KeysFx.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/SvgTexture.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/SvgImage.cpp

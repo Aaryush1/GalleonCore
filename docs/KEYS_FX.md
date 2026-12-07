@@ -84,9 +84,21 @@ A game profile may name an effect. When the game starts, galleond plays that eff
 back when the game ends. **The keys of the game and the effect of the game coexist**: the keys are an overlay over the effect, as in the
 stack of layers above. Same rules as for the keys of a game: with the live lighting off nothing is lit (the game never switches the keyboard
 on); a game never switches the detection of key presses on (an effect that reacts to presses plays its reaction only if the person turned
-that detection on in Bosun). Still to decide: where the choice is stored (the game profile of `widgets.json` is the natural place) and the
-menu in the "Mode Jeu" tab. Pieces: the field and its validation, the bridge in `Wiring.cpp`, the menu (four languages), each with its tests
-and the privacy review.
+that detection on in Bosun). Pieces, one pull request each:
+
+1. **Storage and validation. Done (7 December 2026, code and tests):** the `effect` field of the game profile in `widgets.json`, next to `keys`,
+   `colour`, `title` and `image`. It is the **file name** of an effect of the library, never a path: `isSafeKeysFxFileName` (now in
+   `KeysFxFileName.h`, Qt Core only, shared with the library) is the one rule, so `..`, `/`, `\`, the name of the active copy, a
+   non-string or an over-long name are refused. A profile whose `effect` is not valid loses only that, and keeps its title, image, keys and
+   colour; an effect needs no keys and bad keys never cost the effect. `parseGameEffect`, `gameEffectForRunning` (the executable first,
+   then the first profile of the same title, as for the keys), `isEmptyGameProfile`, `HomeWidgets::setGameEffectFor` / `setGameEffect` /
+   `gameEffectFor`; the fuzz target `fuzz_game_keys_config` checks that what is kept is always a safe name. Whether the file exists is looked
+   at when the game starts (piece 2), not at storage: nothing plays yet.
+2. The bridge: when the game starts, play that effect instead of the active one, put the active one back at the end (the applier gets a
+   second source for the effect; the keys of the game stay an overlay).
+3. The menu in the "Mode Jeu" tab (four languages).
+
+Each with its tests and the privacy review.
 
 ## Rules of the `*.keys-fx` format (decided by the owner, 3 December 2026)
 
