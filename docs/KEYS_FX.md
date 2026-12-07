@@ -109,6 +109,8 @@ that detection on in Bosun). Pieces, one pull request each:
    down Bosun → `GamingPage` → `GameModePage`). The choice is a draft saved by Apply with the keys, for every executable of the game (`setGameEffectFor`);
    an effect that is no longer in the library is shown by its file name and kept until the person changes it; an effect chosen with no game in the menu
    is not saved and the page says so. Texts in four languages. Test: `test_bosun` (one, mutation checked).
+   The menu also offers the effects that come with the program and are not in the library yet (`KeysFxStore.presetNames`); choosing one saves it in the
+   library first (`addPreset`), so a game always names a library file, the only thing the daemon plays. The menu reads the folder again when it opens.
 
 Each with its tests and the privacy review.
 

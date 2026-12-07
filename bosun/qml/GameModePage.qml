@@ -133,6 +133,22 @@ Flickable {
             }
         }
     }
+    function inLibrary(name) {
+        for (const effect of libraryEffects) {
+            if (effect.name === name) return true
+        }
+        return false
+    }
+    // An effect that comes with the program: it is saved in the library, then chosen. A refusal is shown, nothing is chosen.
+    function choosePreset(index) {
+        const why = keysFx.addPreset(index)
+        effectMenuOpen = false
+        if (why !== "") {
+            keysProblem = why
+            return
+        }
+        chooseEffect(keysFx.lastFile)
+    }
     function chooseEffect(file) {
         draftEffect = file
         effectMenuOpen = false
@@ -727,7 +743,7 @@ Flickable {
                 color: page.draftEffect === "" ? "#9aa0a6" : "white"; font.pixelSize: 14
                 text: page.draftEffectLabel + "   ▾"
             }
-            MouseArea { anchors.fill: parent; onClicked: page.effectMenuOpen = !page.effectMenuOpen }
+            MouseArea { anchors.fill: parent; onClicked: { if (!page.effectMenuOpen && page.keysFx) page.keysFx.refresh(); page.effectMenuOpen = !page.effectMenuOpen } }
         }
         Column {
             visible: page.effectMenuOpen
@@ -761,10 +777,26 @@ Flickable {
                     MouseArea { anchors.fill: parent; onClicked: page.chooseEffect(effectOption.modelData.file) }
                 }
             }
-            Text {
-                visible: page.libraryEffects.length === 0
-                width: parent.width; wrapMode: Text.Wrap; color: "#9aa0a6"; font.pixelSize: 13
-                text: qsTr("No effect of yours yet: add one in Custom effects (Keyboard tab).")
+            // The effects that come with the program and are not in the library yet: choosing one saves it there first (KeysFxStore.addPreset), so the game
+            // always names a file of the library, the only thing the daemon plays.
+            Repeater {
+                model: page.keysFx ? page.keysFx.presetNames : []
+                delegate: Rectangle {
+                    id: presetOption
+                    required property int index
+                    required property string modelData
+                    objectName: "gameEffectPreset"
+                    visible: !page.inLibrary(presetOption.modelData)
+                    width: gameEffectButton.width; height: visible ? 34 : 0
+                    color: "#262a2f"
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12
+                        anchors.right: parent.right; anchors.rightMargin: 12; elide: Text.ElideRight
+                        color: "#c8ccd1"; font.pixelSize: 14
+                        text: presetOption.modelData
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: page.choosePreset(presetOption.index) }
+                }
             }
         }
         Text {
