@@ -120,6 +120,7 @@ add_executable(fuzz_keys_fx_file
     fuzz_keys_fx_file.cpp
     ${PROJECT_SOURCE_DIR}/daemon/KeysFxFile.cpp
     ${PROJECT_SOURCE_DIR}/daemon/GameKeysConfig.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/KeysFxFileName.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/KeysFx.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/SvgTexture.cpp
     ${PROJECT_SOURCE_DIR}/lib/keyboard/src/SvgImage.cpp
