@@ -1544,6 +1544,7 @@ Window {
         recording: win.backend.recording
         widgets: win.backend.homeWidgets
         daemon: win.daemon
+        keysFx: win.keysFx
     }
     ScrollRail {
         objectName: "gamingPageScrollRail"

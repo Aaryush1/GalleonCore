@@ -8,6 +8,7 @@ Flickable {
     required property var widgets
     required property var recording
     property var daemon: null
+    property var keysFx: null // the effects of the keyboard (KeysFxStore), for the effect of a game
     property bool menuOpen: false
     property bool obsSettings: false
     property string error: ""
@@ -146,6 +147,7 @@ Flickable {
             height: contentHeight
             interactive: false
             widgets: page.widgets
+            keysFx: page.keysFx
         }
 
     }
