@@ -536,6 +536,71 @@ QtObject {
         QVERIFY(!widgets.gameKeysFor("neurohell.exe"));
         QVERIFY(!widgets.gameKeysFor("neurohell-win64-shipping.exe"));
     }
+    void gameTabChoosesTheEffectOfAGameFromTheLibraryAndSavesItWithApplyAlongsideTheKeys() {
+        const QTemporaryDir dir;
+        galleond::HomeWidgets widgets(nullptr, dir.filePath("widgets.json"), true); // NOLINT(misc-const-correctness): QML calls its non-const methods
+        QVERIFY(widgets.setGameProfile("neurohell.exe", "NeuroHell", ""));
+        QVERIFY(widgets.setGameProfile("neurohell-win64-shipping.exe", "NeuroHell", ""));
+        QVERIFY(widgets.setGameProfile("cs2.exe", "Counter-Strike 2", ""));
+        const QString folder = dir.filePath("keys-fx");
+        galleon::keyboard::KeysFx effect;
+        effect.name = "Ocean";
+        effect.duration = 10.0;
+        effect.keyframes = {{0.0, {0, 0, 100}, galleon::keyboard::KeysFxBlend::Step}};
+        QString file;
+        QVERIFY(galleond::saveKeysFx(folder, effect, &file).isEmpty());
+        bosun::KeysFxStore effects(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        QQmlEngine engine;
+        QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/bosun/qml/GameModePage.qml")));
+        const std::unique_ptr<QObject> page(component.createWithInitialProperties(
+            {{"widgets", QVariant::fromValue(&widgets)}, {"keysFx", QVariant::fromValue(&effects)}}));
+        QVERIFY2(page, qPrintable(component.errorString()));
+        QQuickWindow window;
+        auto *item = qobject_cast<QQuickItem *>(page.get());
+        QVERIFY(item);
+        item->setParentItem(window.contentItem());
+        item->setSize(QSizeF(900, 700));
+        window.resize(900, 700);
+        window.show();
+        auto *fps = page->findChild<QObject *>("gameKeysFps");
+        auto *apply = page->findChild<QObject *>("applyGameKeys");
+        auto *problem = page->findChild<QObject *>("gameKeysProblem");
+        QVERIFY(fps && apply && problem);
+        // the library effects are the choices (and "no effect" is always there)
+        QCOMPARE(page->property("libraryEffects").toList().size(), 1);
+        // an effect chosen but no game in the menu: nothing is saved, and the page says so
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, file)));
+        QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
+        QVERIFY(!widgets.gameEffectFor("neurohell.exe"));
+        QVERIFY(problem->property("text").toString().contains(QStringLiteral("save this effect")));
+        // choose the game: Apply saves the effect for EVERY executable of it, and for no other game
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseGame", Q_ARG(QVariant, QStringLiteral("neurohell"))));
+        QCOMPARE(page->property("draftEffect").toString(), QString()); // none saved yet: the draft starts empty
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, file)));
+        QCOMPARE(page->property("draftEffectLabel").toString(), QStringLiteral("Ocean"));
+        QVERIFY(QMetaObject::invokeMethod(fps, "clicked"));
+        QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
+        for (const char *process : {"neurohell.exe", "neurohell-win64-shipping.exe"})
+            QCOMPARE(widgets.gameEffectFor(process).value_or(QString()), file);
+        QVERIFY(!widgets.gameEffectFor("cs2.exe"));
+        QVERIFY(widgets.gameKeysFor("neurohell.exe").has_value()); // the keys were saved with it
+        // another game starts without it, and coming back brings the saved effect back
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseGame", Q_ARG(QVariant, QStringLiteral("counter-strike 2"))));
+        QCOMPARE(page->property("draftEffect").toString(), QString());
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseGame", Q_ARG(QVariant, QStringLiteral("neurohell"))));
+        QCOMPARE(page->property("draftEffect").toString(), file);
+        // an effect that is no longer in the library is named by its file, and kept until the person changes it
+        QVERIFY(galleond::removeKeysFx(folder, file).isEmpty());
+        effects.refresh();
+        QVERIFY(page->property("draftEffectLabel").toString().contains(file));
+        QVERIFY(widgets.gameEffectFor("neurohell.exe").has_value());
+        // "no effect" then Apply takes it away from both executables and keeps the keys
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, QString())));
+        QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
+        QVERIFY(!widgets.gameEffectFor("neurohell.exe"));
+        QVERIFY(!widgets.gameEffectFor("neurohell-win64-shipping.exe"));
+        QVERIFY(widgets.gameKeysFor("neurohell.exe").has_value());
+    }
     void gameTabGivesKeysToAnInstalledGameThatWasNeverLaunchedAndTheGameFindsThemByItsTitle() {
         const QTemporaryDir dir;
         galleond::HomeWidgets widgets(nullptr, dir.filePath("widgets.json"), true); // NOLINT(misc-const-correctness): QML calls its non-const methods

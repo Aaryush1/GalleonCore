@@ -8,6 +8,7 @@ Flickable {
     property bool manualLauncherHelpOpen: false
     objectName: "gameModePage"
     required property var widgets
+    property var keysFx: null // the effects of the keyboard (KeysFxStore); null in a test without it
     property bool advanced: false
     // The confirmed capture state also covers snapshots without the process flag.
     readonly property bool captureRunning: !!widgets.captureStatus.running || widgets.captureStatus.state === "capturing"
@@ -56,6 +57,24 @@ Flickable {
     property var draftKeys: []
     property string draftColour: "#ff7800"
     property string keysProblem: ""
+    // The effect of the game (docs/KEYS_FX.md, "An effect per game"): the file name of an effect of the library, "" for none. Saved by Apply with the keys.
+    property string draftEffect: ""
+    property bool effectMenuOpen: false
+    readonly property var libraryEffects: {
+        const list = []
+        for (const effect of (keysFx ? keysFx.effects : [])) {
+            if (effect.usable) list.push(effect)
+        }
+        return list
+    }
+    // What the effect menu shows for the draft: the name of the effect, or its file when it is no longer in the library.
+    readonly property string draftEffectLabel: {
+        if (draftEffect === "") return qsTr("No effect for this game (the active effect keeps playing)")
+        for (const effect of libraryEffects) {
+            if (effect.file === draftEffect) return effect.name
+        }
+        return qsTr("Effect not found: %1").arg(draftEffect)
+    }
     // The game that the keys are for, chosen in the menu (its id, see GameKeysConfig.h), and whether the menu is open.
     property string selectedGame: ""
     property bool gameMenuOpen: false
@@ -96,16 +115,28 @@ Flickable {
         const profiles = (widgets.gameConfig || {}).profiles || {}
         draftKeys = []
         draftColour = "#ff7800"
+        draftEffect = ""
+        effectMenuOpen = false
         keysProblem = ""
         if (!selectedEntry) return
+        let keysFound = false, effectFound = false
         for (const process of processesOf(selectedEntry)) {
             const profile = profiles[process] || {}
-            if (profile.keys) {
+            if (profile.keys && !keysFound) {
                 draftKeys = profile.keys.slice()
                 draftColour = profile.colour || "#ff7800"
-                return
+                keysFound = true
+            }
+            if (profile.effect && !effectFound) {
+                draftEffect = String(profile.effect)
+                effectFound = true
             }
         }
+    }
+    function chooseEffect(file) {
+        draftEffect = file
+        effectMenuOpen = false
+        keysProblem = ""
     }
     function chooseGame(id) {
         selectedGame = id
@@ -135,24 +166,27 @@ Flickable {
     function saveKeys() {
         const entry = selectedEntry
         if (!entry) {
-            if (draftKeys.length === 0) return true
-            keysProblem = qsTr("Choose a game in the menu to save these keys.")
+            if (draftKeys.length === 0 && draftEffect === "") return true
+            keysProblem = draftKeys.length > 0 ? qsTr("Choose a game in the menu to save these keys.") : qsTr("Choose a game in the menu to save this effect.")
             return false
         }
         const profiles = (widgets.gameConfig || {}).profiles || {}
         const processes = processesOf(entry)
-        let same = true
+        let same = true, sameEffect = true
         for (const process of processes) {
             const stored = profiles[process] || {}
             if (JSON.stringify(stored.keys || []) !== JSON.stringify(draftKeys)
                 || (draftKeys.length > 0 && (stored.colour || "#ff7800") !== draftColour)) same = false
+            if ((stored.effect || "") !== draftEffect) sameEffect = false
         }
-        if (same) return true
+        if (same && sameEffect) return true
         // a game with no executable yet gets a profile with its title, which is what finds it again when it runs
         if (entry.processes.length === 0 && !widgets.setGameProfile(processes[0], entry.label, "")) { keysProblem = widgets.error; return false }
-        if (widgets.setGameKeysFor(processes, draftKeys, draftColour)) return true
-        keysProblem = widgets.error
-        return false
+        if (!widgets.setGameKeysFor(processes, draftKeys, draftColour) || !widgets.setGameEffectFor(processes, draftEffect)) {
+            keysProblem = widgets.error
+            return false
+        }
+        return true
     }
     function applyEdits() {
         // Keep pending text before backend notifications refresh the bound fields.
@@ -674,6 +708,64 @@ Flickable {
             width: Math.min(parent.width, 740)
             colors: page.litCaps
             onCapClicked: (index, lamps) => { if (index < 100) page.clickCap(index) }
+        }
+        Text { text: qsTr("Effect during the game"); color: "white"; font.pixelSize: 18; font.bold: true }
+        Text {
+            width: parent.width; wrapMode: Text.Wrap; color: "#aebac6"
+            text: qsTr("While this game runs, this effect plays instead of the active one, and the keys above stay lit over it. When the game ends, the active effect comes back. It needs the live lighting to be on (Keyboard tab). An effect that reacts to key presses still needs the key detection to be switched on there.")
+        }
+        Rectangle {
+            id: gameEffectButton
+            objectName: "gameEffectMenu"
+            width: Math.min(420, parent.width); height: 36; radius: 6
+            color: "#262a2f"; border.width: 1; border.color: page.effectMenuOpen ? "#80e5d1" : "#55ffffff"
+            Accessible.role: Accessible.ComboBox
+            Accessible.name: qsTr("Effect during the game")
+            Text {
+                anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12
+                anchors.right: parent.right; anchors.rightMargin: 12; elide: Text.ElideRight
+                color: page.draftEffect === "" ? "#9aa0a6" : "white"; font.pixelSize: 14
+                text: page.draftEffectLabel + "   ▾"
+            }
+            MouseArea { anchors.fill: parent; onClicked: page.effectMenuOpen = !page.effectMenuOpen }
+        }
+        Column {
+            visible: page.effectMenuOpen
+            width: gameEffectButton.width
+            Rectangle {
+                objectName: "gameEffectNone"
+                width: gameEffectButton.width; height: 34
+                color: page.draftEffect === "" ? "#3a3f47" : "#262a2f"
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12
+                    anchors.right: parent.right; anchors.rightMargin: 12; elide: Text.ElideRight
+                    color: "white"; font.pixelSize: 14
+                    text: qsTr("No effect for this game (the active effect keeps playing)")
+                }
+                MouseArea { anchors.fill: parent; onClicked: page.chooseEffect("") }
+            }
+            Repeater {
+                model: page.libraryEffects
+                delegate: Rectangle {
+                    id: effectOption
+                    required property var modelData
+                    objectName: "gameEffectOption"
+                    width: gameEffectButton.width; height: 34
+                    color: effectOption.modelData.file === page.draftEffect ? "#3a3f47" : "#262a2f"
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 12
+                        anchors.right: parent.right; anchors.rightMargin: 12; elide: Text.ElideRight
+                        color: "white"; font.pixelSize: 14
+                        text: effectOption.modelData.name
+                    }
+                    MouseArea { anchors.fill: parent; onClicked: page.chooseEffect(effectOption.modelData.file) }
+                }
+            }
+            Text {
+                visible: page.libraryEffects.length === 0
+                width: parent.width; wrapMode: Text.Wrap; color: "#9aa0a6"; font.pixelSize: 13
+                text: qsTr("No effect of yours yet: add one in Custom effects (Keyboard tab).")
+            }
         }
         Text {
             objectName: "gameKeysProblem"

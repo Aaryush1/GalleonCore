@@ -104,7 +104,11 @@ that detection on in Bosun). Pieces, one pull request each:
    presses on (an effect that reacts to presses plays its reaction only if the person turned that detection on). The journal names the effect, never the
    game. Tests: `test_lightingcontroller` (five, one mutation checked). The emission of `gameEffectChanged` from the game state is not unit-tested
    (nothing can fake a running game in `ScreenController` tests, as for the keys); it is to be seen on the machine.
-3. The menu in the "Mode Jeu" tab (four languages).
+3. **The menu in the "Mode Jeu" tab. Done (7 December 2026, code and tests, not seen on the machine):** under the keys of the game, a section "Effect during
+   the game" with a menu: "No effect for this game (the active effect keeps playing)" and the usable effects of the library (`KeysFxStore.effects`, passed
+   down Bosun → `GamingPage` → `GameModePage`). The choice is a draft saved by Apply with the keys, for every executable of the game (`setGameEffectFor`);
+   an effect that is no longer in the library is shown by its file name and kept until the person changes it; an effect chosen with no game in the menu
+   is not saved and the page says so. Texts in four languages. Test: `test_bosun` (one, mutation checked).
 
 Each with its tests and the privacy review.
 
