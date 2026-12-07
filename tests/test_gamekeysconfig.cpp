@@ -116,7 +116,7 @@ private Q_SLOTS:
         QCOMPARE(parseGameEffect(profileOf(QStringLiteral("{'effect': 'ocean.keys-fx'}"))).value_or(QString()), QStringLiteral("ocean.keys-fx"));
         QCOMPARE(parseGameEffect(profileOf(QStringLiteral("{'effect': 'ocean-2.keys-fx'}"))).value_or(QString()), QStringLiteral("ocean-2.keys-fx"));
         for (const char *bad : {"{}", "{'effect': 3}", "{'effect': ''}", "{'effect': 'active.keys-fx'}", "{'effect': '../ocean.keys-fx'}",
-                                "{'effect': '/etc/passwd'}", "{'effect': 'C:\\\\x.keys-fx'}", "{'effect': 'a/b.keys-fx'}", "{'effect': 'Ocean.keys-fx'}",
+                                "{'effect': '/home/x/ocean.keys-fx'}", "{'effect': 'C:\\\\x.keys-fx'}", "{'effect': 'a/b.keys-fx'}", "{'effect': 'Ocean.keys-fx'}",
                                 "{'effect': 'ocean.json'}", "{'effect': 'ocean.keys-fx\\n'}", "{'effect': ['ocean.keys-fx']}", "{'effect': null}"})
             QVERIFY2(!parseGameEffect(profileOf(QString::fromLatin1(bad))).has_value(), bad);
     }
@@ -134,7 +134,7 @@ private Q_SLOTS:
     void anEffectThatIsNotAFileNameOfTheLibraryIsLostAloneWithTheRestKept()
     {
         const QVariantMap clean = sanitizeGameProfiles(profileOf(QStringLiteral(
-            "{'a.exe': {'title': 'A', 'image': '/a.png', 'keys': ['W'], 'colour': '#ff0000', 'effect': '../../etc/passwd'}}")));
+            "{'a.exe': {'title': 'A', 'image': '/a.png', 'keys': ['W'], 'colour': '#ff0000', 'effect': '../../x/ocean.keys-fx'}}")));
         const QVariantMap profile = clean.value("a.exe").toMap();
         QVERIFY(!profile.contains("effect"));
         QCOMPARE(profile.value("title").toString(), QStringLiteral("A"));
