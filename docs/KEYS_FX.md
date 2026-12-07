@@ -94,8 +94,16 @@ that detection on in Bosun). Pieces, one pull request each:
    then the first profile of the same title, as for the keys), `isEmptyGameProfile`, `HomeWidgets::setGameEffectFor` / `setGameEffect` /
    `gameEffectFor`; the fuzz target `fuzz_game_keys_config` checks that what is kept is always a safe name. Whether the file exists is looked
    at when the game starts (piece 2), not at storage: nothing plays yet.
-2. The bridge: when the game starts, play that effect instead of the active one, put the active one back at the end (the applier gets a
-   second source for the effect; the keys of the game stay an overlay).
+2. **The bridge. Done (7 December 2026, code and tests, not seen on the keyboard):** `ScreenController::gameEffectWanted` / `gameEffectChanged`
+   (as the keys: the effect of the running game, nothing when no game runs) and `connectGameToEffect` (`Wiring.cpp`, the one place where the screen
+   side meets the keyboard side) hand it to `KeysFxApplier::setGameEffect`. The effect is read once from the library folder
+   (`loadKeysFx`: the strict reader, a safe file name only) and is then the effect that plays instead of the active one; the keys of the game stay an
+   overlay. A change of the active file during the game waits for its end, when the active file is read again (or no effect, if the file is gone). A
+   game effect that is gone, refused by the reader or refused by the lighting is the active effect again, with a warning that gives the reason and
+   never the game. Chosen while the lighting is off, it plays when the lighting is switched on; it never switches the lighting or the detection of key
+   presses on (an effect that reacts to presses plays its reaction only if the person turned that detection on). The journal names the effect, never the
+   game. Tests: `test_lightingcontroller` (five, one mutation checked). The emission of `gameEffectChanged` from the game state is not unit-tested
+   (nothing can fake a running game in `ScreenController` tests, as for the keys); it is to be seen on the machine.
 3. The menu in the "Mode Jeu" tab (four languages).
 
 Each with its tests and the privacy review.

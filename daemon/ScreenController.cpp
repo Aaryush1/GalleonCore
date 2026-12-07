@@ -121,6 +121,7 @@ ScreenController::ScreenController(galleon::StreamDeck *deck,
         const bool active = gameActive();
         if (active != m_lastGameActive) { m_lastGameActive = active; Q_EMIT gameActiveChanged(active); }
         if (const auto keys = gameKeysWanted(); keys != m_lastGameKeys) { m_lastGameKeys = keys; Q_EMIT gameKeysChanged(keys); }
+        if (const auto effect = gameEffectWanted(); effect != m_lastGameEffect) { m_lastGameEffect = effect; Q_EMIT gameEffectChanged(effect); }
         if (!m_wallpaper.isEmpty() || m_gameShown || m_homeWidgets.gameState().value("active").toBool()) draw();
     });
     connect(&m_homeWidgets, &HomeWidgets::gameArtworkChoiceCancelled, this, [this] {
@@ -160,6 +161,14 @@ std::optional<galleon::keyboard::GameKeys> ScreenController::gameKeysWanted() co
     if (!state.value(QStringLiteral("active")).toBool())
         return std::nullopt;
     return m_homeWidgets.gameKeysFor(state.value(QStringLiteral("process")).toString(), state.value(QStringLiteral("title")).toString());
+}
+
+std::optional<QString> ScreenController::gameEffectWanted() const
+{
+    const auto state = m_homeWidgets.gameState();
+    if (!state.value(QStringLiteral("active")).toBool())
+        return std::nullopt;
+    return m_homeWidgets.gameEffectFor(state.value(QStringLiteral("process")).toString(), state.value(QStringLiteral("title")).toString());
 }
 
 bool ScreenController::deckAvailable() const

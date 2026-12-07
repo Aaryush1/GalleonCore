@@ -5,8 +5,12 @@
 
 #include "ReplacedFileWatcher.h"
 
+#include <galleon/keyboard/KeysFx.h>
+
 #include <QObject>
 #include <QString>
+
+#include <optional>
 
 namespace galleond {
 
@@ -32,6 +36,13 @@ class KeysFxApplier : public QObject
 public:
     KeysFxApplier(LightingController &controller, QString path, QObject *parent = nullptr);
 
+    // The effect of the game that runs (docs/KEYS_FX.md, "An effect per game"): the file name of an effect of the LIBRARY (the folder of the active file), or nothing
+    // when no game runs or it has none. While a game effect is applied it is the effect that plays, instead of the active one: it is read once, here, and a change of
+    // the active file waits for the end of the game. Nothing, or an effect that cannot be used (a file that is gone, refused, or an effect the controller refuses), is the
+    // ACTIVE effect again, read as when the lighting is switched on. Like a file, it never switches the lighting or the detection of key presses on, and the journal
+    // names the effect (as the active one is) but never the game.
+    void setGameEffect(const std::optional<QString> &file);
+
 public Q_SLOTS:
     void onActiveChanged(bool active);
     void onFileMaybeChanged();
@@ -39,10 +50,13 @@ public Q_SLOTS:
 private:
     // True when a good file was applied; false when there is none or it is refused (`missing` says which).
     bool applyFile(bool *missing);
+    // The active file when there is one, else no effect (the rule of the lighting being switched on).
+    void applyActiveOrNone();
 
     LightingController &m_controller;
     QString m_path;
     ReplacedFileWatcher m_watcher;
+    std::optional<galleon::keyboard::KeysFx> m_gameEffect; // the effect of the running game, when it is the one that plays
 };
 
 } // namespace galleond

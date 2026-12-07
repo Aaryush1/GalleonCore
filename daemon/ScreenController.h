@@ -95,6 +95,8 @@ public:
     QObject *homeWidgets() { return &m_homeWidgets; }
     // The keys the person chose for the game that is running now (HomeWidgets::gameKeysFor), nullopt when no game runs or it has none. Pure data, read-only.
     [[nodiscard]] std::optional<galleon::keyboard::GameKeys> gameKeysWanted() const;
+    // The file name of the effect the person chose for the game that is running now (HomeWidgets::gameEffectFor), nullopt when no game runs or it has none.
+    [[nodiscard]] std::optional<QString> gameEffectWanted() const;
     [[nodiscard]] QUrl widgetUrl() const { return QUrl::fromLocalFile(m_widgetFile); }
 
     void setGamingHandler(std::function<bool()> handler) { m_showGaming = std::move(handler); }
@@ -157,6 +159,7 @@ Q_SIGNALS:
     void gameActiveChanged(bool active);
     // The keys wanted for the running game changed (a game started or ended, or its keys were edited). Carries what to light, never anything about key presses.
     void gameKeysChanged(const std::optional<galleon::keyboard::GameKeys> &keys);
+    void gameEffectChanged(const std::optional<QString> &effect);
     void gameArtworkModeChanged(bool active);
     void gameArtworkPendingChanged(bool pending);
     void gameArtworkChoiceCancelled();
@@ -187,6 +190,7 @@ private:
     bool m_gameShown = false;
     bool m_lastGameActive = false;
     std::optional<galleon::keyboard::GameKeys> m_lastGameKeys;
+    std::optional<QString> m_lastGameEffect;
     bool m_choosingWallpaper = false;
     bool m_themeChoosing = false;
     QString m_themeName;

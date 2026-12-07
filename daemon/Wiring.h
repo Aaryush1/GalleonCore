@@ -6,6 +6,7 @@
 namespace galleond {
 
 class GameKeysLighting;
+class KeysFxApplier;
 class LightingController;
 class PagesController;
 class ScreenController;
@@ -22,5 +23,7 @@ void connectGameToScreensaver(ScreenController &screen, ScreensaverController &s
 // lighting comes back. The one place where the screen side (which game runs) meets the keyboard side (the lighting); neither knows the other.
 // All three objects must outlive the connections.
 void connectGameToKeyboard(ScreenController &screen, LightingController &lighting, GameKeysLighting &gameKeys);
+// The effect the person chose for the running game is played by the applier instead of the active one, and the active one comes back when the game ends.
+void connectGameToEffect(ScreenController &screen, KeysFxApplier &applier);
 
 } // namespace galleond

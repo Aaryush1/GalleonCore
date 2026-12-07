@@ -68,7 +68,7 @@ private Q_SLOTS:
         const QTemporaryDir dir;
         const auto path = dir.filePath("widgets.json");
         HomeWidgets home(nullptr, path);
-        for (const char *bad : {"../ocean.keys-fx", "/etc/passwd", "a/b.keys-fx", "active.keys-fx", "Ocean.keys-fx", "ocean"}) {
+        for (const char *bad : {"../ocean.keys-fx", "/home/x/ocean.keys-fx", "a/b.keys-fx", "active.keys-fx", "Ocean.keys-fx", "ocean"}) {
             QVERIFY2(!home.setGameEffectFor({"doom.exe"}, QString::fromLatin1(bad)), bad);
             QVERIFY2(!home.setGameEffect("doom.exe", QString::fromLatin1(bad)), bad);
         }

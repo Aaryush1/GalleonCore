@@ -1838,6 +1838,102 @@ private Q_SLOTS:
         QVERIFY(!rig.controller->keysFx().has_value());
     }
 
+    // ---- the effect of a game (docs/KEYS_FX.md, "An effect per game"), played by the same applier
+
+    static galleon::keyboard::KeysFx namedEffect(const char *name)
+    {
+        galleon::keyboard::KeysFx effect = twoStepEffect();
+        effect.name = name;
+        return effect;
+    }
+    static QString effectNamed(const Rig &rig)
+    {
+        const auto &effect = rig.controller->keysFx();
+        return effect.has_value() ? QString::fromStdString(effect.value().name) : QString();
+    }
+
+    void theEffectOfAGamePlaysInsteadOfTheActiveOneAndTheActiveOneComesBackWhenTheGameEnds()
+    {
+        const QTemporaryDir dir;
+        writeEffectFile(dir.filePath("active.keys-fx"), namedEffect("active"));
+        writeEffectFile(dir.filePath("doom.keys-fx"), namedEffect("for the game"));
+        Rig rig;
+        KeysFxApplier applier(*rig.controller, dir.filePath("active.keys-fx"));
+        rig.hold();
+        QCOMPARE(effectNamed(rig), QStringLiteral("active"));
+        QTest::ignoreMessage(QtInfoMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the effect of the game: \"for the game\" \\(applied\\)$")));
+        applier.setGameEffect(QStringLiteral("doom.keys-fx"));
+        QCOMPARE(effectNamed(rig), QStringLiteral("for the game"));
+        QTest::ignoreMessage(QtInfoMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the keys effect file was read: \"active\"")));
+        applier.setGameEffect(std::nullopt);
+        QCOMPARE(effectNamed(rig), QStringLiteral("active"));
+    }
+
+    void aGameEffectThatIsGoneOrRefusedLeavesTheActiveEffectPlaying()
+    {
+        const QTemporaryDir dir;
+        writeEffectFile(dir.filePath("active.keys-fx"), namedEffect("active"));
+        QFile bad(dir.filePath("broken.keys-fx"));
+        QVERIFY(bad.open(QIODevice::WriteOnly));
+        bad.write("{ not an effect");
+        bad.close();
+        Rig rig;
+        KeysFxApplier applier(*rig.controller, dir.filePath("active.keys-fx"));
+        rig.hold();
+        for (const char *file : {"missing.keys-fx", "broken.keys-fx", "../active.keys-fx", "active.keys-fx"}) {
+            QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the effect of the game is not used:")));
+            QTest::ignoreMessage(QtInfoMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the keys effect file was read")));
+            applier.setGameEffect(QString::fromLatin1(file));
+            QCOMPARE(effectNamed(rig), QStringLiteral("active")); // QCOMPARE per file: the message says which one failed
+        }
+    }
+
+    void whileAGameEffectPlaysTheActiveFileWaitsForTheEndOfTheGame()
+    {
+        const QTemporaryDir dir;
+        const QString active = dir.filePath("active.keys-fx");
+        writeEffectFile(active, namedEffect("active"));
+        writeEffectFile(dir.filePath("doom.keys-fx"), namedEffect("for the game"));
+        Rig rig;
+        KeysFxApplier applier(*rig.controller, active);
+        rig.hold();
+        QTest::ignoreMessage(QtInfoMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the effect of the game")));
+        applier.setGameEffect(QStringLiteral("doom.keys-fx"));
+        writeEffectFile(active, namedEffect("new active")); // the person picks another effect in Bosun during the game
+        applier.onFileMaybeChanged();
+        QCOMPARE(effectNamed(rig), QStringLiteral("for the game"));
+        QTest::ignoreMessage(QtInfoMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the keys effect file was read: \"new active\"")));
+        applier.setGameEffect(std::nullopt);
+        QCOMPARE(effectNamed(rig), QStringLiteral("new active")); // read at the end of the game
+    }
+
+    void aGameEffectChosenWhileTheLightingIsOffPlaysWhenItIsSwitchedOnAndNeverSwitchesItOn()
+    {
+        const QTemporaryDir dir;
+        writeEffectFile(dir.filePath("active.keys-fx"), namedEffect("active"));
+        writeEffectFile(dir.filePath("doom.keys-fx"), namedEffect("for the game"));
+        Rig rig;
+        KeysFxApplier applier(*rig.controller, dir.filePath("active.keys-fx"));
+        QTest::ignoreMessage(QtInfoMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the effect of the game")));
+        applier.setGameEffect(QStringLiteral("doom.keys-fx"));
+        QVERIFY(!rig.controller->active()); // the game never switches the keyboard on
+        rig.hold();
+        QCOMPARE(effectNamed(rig), QStringLiteral("for the game")); // the file read at switch-on did not take its place
+    }
+
+    void aGameEffectThatReactsToKeyPressesDoesNotSwitchTheDetectionOn()
+    {
+        const QTemporaryDir dir;
+        writeEffectFile(dir.filePath("react.keys-fx"), redGlowEffect());
+        Rig rig;
+        KeysFxApplier applier(*rig.controller, dir.filePath("active.keys-fx"));
+        QTest::ignoreMessage(QtInfoMsg, QRegularExpression(QStringLiteral("^galleond: lighting: the effect of the game")));
+        applier.setGameEffect(QStringLiteral("react.keys-fx"));
+        rig.hold();
+        QVERIFY(rig.controller->keysFx().has_value());
+        QVERIFY(!rig.controller->keyGlow()); // only the person's choice in Bosun watches the keys
+    }
+
     void theJournalNamesTheEffectAndNothingAboutKeys()
     {
         const QTemporaryDir dir;

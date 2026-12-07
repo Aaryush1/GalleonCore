@@ -4,10 +4,12 @@
 #include "KeysFxApplier.h"
 
 #include "KeysFxFile.h"
+#include "KeysFxLibrary.h"
 #include "LightingController.h"
 
 #include <QDebug>
 #include <QFile>
+#include <QFileInfo>
 #include <QStandardPaths>
 
 #include <utility>
@@ -52,19 +54,49 @@ bool KeysFxApplier::applyFile(bool *missing)
     return applied;
 }
 
+void KeysFxApplier::applyActiveOrNone()
+{
+    bool missing = false;
+    if (!applyFile(&missing))
+        static_cast<void>(m_controller.setKeysFx(std::nullopt)); // no good file: no effect, not the one of the last time
+}
+
+void KeysFxApplier::setGameEffect(const std::optional<QString> &file)
+{
+    m_gameEffect.reset();
+    if (file) {
+        galleon::keyboard::KeysFx effect;
+        const QString why = loadKeysFx(QFileInfo(m_path).absolutePath(), *file, &effect);
+        if (!why.isEmpty()) {
+            qWarning().noquote() << "galleond: lighting: the effect of the game is not used:" << why; // the reason, never the game or the file
+        } else if (m_controller.setKeysFx(effect)) {
+            m_gameEffect = effect;
+            qInfo().noquote() << QStringLiteral("galleond: lighting: the effect of the game: \"%1\" (applied)").arg(QString::fromStdString(effect.name));
+            return;
+        } else {
+            qWarning().noquote() << "galleond: lighting: the effect of the game is refused by the lighting";
+        }
+    }
+    applyActiveOrNone(); // no game effect, or one that cannot be used: the active effect (kept while the lighting is off, read again when it is switched on)
+}
+
 void KeysFxApplier::onActiveChanged(bool active)
 {
     if (!active)
         return;
-    bool missing = false;
-    if (!applyFile(&missing))
-        static_cast<void>(m_controller.setKeysFx(std::nullopt)); // no good file: no effect, not the one of the last time
+    if (m_gameEffect) {
+        static_cast<void>(m_controller.setKeysFx(m_gameEffect)); // the game's effect comes back, not the file read at the last switch-on
+        return;
+    }
+    applyActiveOrNone();
 }
 
 void KeysFxApplier::onFileMaybeChanged()
 {
     if (!m_controller.active())
         return; // read when the lighting is switched on
+    if (m_gameEffect)
+        return; // the game's effect plays; the active file is read again when the game ends
     bool missing = false;
     if (!applyFile(&missing) && missing)
         static_cast<void>(m_controller.setKeysFx(std::nullopt)); // the file was taken away: so is the effect; a refused file leaves what is shown
