@@ -568,6 +568,28 @@ QtObject {
         QVERIFY(fps && apply && problem);
         // the library effects are the choices (and "no effect" is always there)
         QCOMPARE(page->property("libraryEffects").toList().size(), 1);
+        // the effects that come with the program are offered too, except the ones already in the library; choosing one saves it there and chooses it
+        const QStringList presets = effects.presetNames();
+        QVERIFY(presets.size() > 1);
+        const auto presetOptions = namedItems(&window, QStringLiteral("gameEffectPreset"));
+        QCOMPARE(presetOptions.size(), presets.size());
+        int offered = 0;
+        for (auto *option : presetOptions)
+            offered += option->isVisible() ? 1 : 0;
+        // the menu is closed: nothing of it shows, so open it to see which ones it offers
+        QVERIFY(page->setProperty("effectMenuOpen", true));
+        offered = 0;
+        for (auto *option : presetOptions)
+            offered += option->isVisible() ? 1 : 0;
+        QCOMPARE(offered, presets.size() - 1); // Ocean is already there
+        const int other = presets.constFirst() == QStringLiteral("Ocean") ? 1 : 0;
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "choosePreset", Q_ARG(QVariant, other)));
+        QCOMPARE(page->property("libraryEffects").toList().size(), 2);
+        QCOMPARE(page->property("draftEffectLabel").toString(), presets.at(other));
+        QCOMPARE(page->property("draftEffect").toString(), effects.lastFile());
+        QVERIFY(galleond::removeKeysFx(folder, effects.lastFile()).isEmpty());
+        effects.refresh();
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, QString())));
         // an effect chosen but no game in the menu: nothing is saved, and the page says so
         QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, file)));
         QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));
