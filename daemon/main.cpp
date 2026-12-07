@@ -1103,7 +1103,7 @@ int main(int argc, char *argv[])
     // On Linux and on Windows. The appearance of the lighting (written by the settings window): read when the lighting is switched on, and again when the file changes while it is on.
     const galleond::LightingAppearanceApplier lightingAppearance(lighting, galleond::appearancePath());
     // The effect that is played as the base of the lighting (keys-fx/active.keys-fx), read the same way, after the appearance: it moves the base over it.
-    const galleond::KeysFxApplier keysFxApplier(lighting, galleond::activeKeysFxPath());
+    galleond::KeysFxApplier keysFxApplier(lighting, galleond::activeKeysFxPath());
     // When the sky changes: the real sunrise and sunset if the sky follows the sun (off by default), else the fixed schedule of the mockup.
     const galleond::LightingSkyDay lightingSkyDay(lighting, galleond::widgetsPath());
     // The hidden green rain also falls on the keys of the keyboard, if the lighting is already on (the person switched it on): it takes the picture of the keys
@@ -1144,6 +1144,7 @@ int main(int argc, char *argv[])
         },
         [&lighting] { lighting.clearSignals(QString::fromLatin1(galleon::keyboard::GameSignalClient)); });
     galleond::connectGameToKeyboard(controller, lighting, gameKeys);
+    galleond::connectGameToEffect(controller, keysFxApplier);
     // org.galleoncore.Deck on the session bus (the name was claimed at the start):
     // SetWallpaper, ClearWallpaper, Wallpapers.
 #ifdef Q_OS_WIN

@@ -4,6 +4,7 @@
 #include "Wiring.h"
 
 #include "GameKeysLighting.h"
+#include "KeysFxApplier.h"
 #include "LightingController.h"
 #include "PagesController.h"
 #include "ScreenController.h"
@@ -27,6 +28,13 @@ void connectGameToKeyboard(ScreenController &screen, LightingController &lightin
             keys->showAgain();
     });
     keys->show(screen.gameKeysWanted());
+}
+
+void connectGameToEffect(ScreenController &screen, KeysFxApplier &applier)
+{
+    KeysFxApplier *fx = &applier;
+    QObject::connect(&screen, &ScreenController::gameEffectChanged, fx, [fx](const std::optional<QString> &file) { fx->setGameEffect(file); });
+    fx->setGameEffect(screen.gameEffectWanted());
 }
 
 void connectPagesToScreen(PagesController &pages, ScreenController &screen)
