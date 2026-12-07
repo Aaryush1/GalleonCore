@@ -3,6 +3,8 @@
 
 #include "GameKeysConfig.h"
 
+#include "KeysFxFileName.h"
+
 #include <galleon/keyboard/KeyIdentity.h>
 
 #include <QMetaType>
@@ -108,6 +110,17 @@ std::optional<GameKeys> parseGameKeys(const QVariantMap &profile)
     return keys;
 }
 
+std::optional<QString> parseGameEffect(const QVariantMap &profile)
+{
+    const QVariant value = profile.value(QStringLiteral("effect"));
+    if (value.typeId() != QMetaType::QString)
+        return std::nullopt;
+    QString file = value.toString();
+    if (!isSafeKeysFxFileName(file))
+        return std::nullopt;
+    return file;
+}
+
 QVariantMap encodeGameKeys(const GameKeys &keys)
 {
     QVariantList names;
@@ -130,9 +143,19 @@ QVariantMap sanitizeGameProfiles(QVariantMap profiles)
             profile.remove(QStringLiteral("colour"));
             it.value() = profile;
         }
+        if (profile.contains(QStringLiteral("effect")) && !parseGameEffect(profile)) {
+            profile.remove(QStringLiteral("effect")); // not a name of the library: only the effect is lost
+            it.value() = profile;
+        }
         ++it;
     }
     return profiles;
+}
+
+bool isEmptyGameProfile(const QVariantMap &profile)
+{
+    return profile.value(QStringLiteral("keys")).toList().isEmpty() && profile.value(QStringLiteral("effect")).toString().isEmpty()
+           && profile.value(QStringLiteral("title")).toString().isEmpty() && profile.value(QStringLiteral("image")).toString().isEmpty();
 }
 
 GameKeyToggle toggledGameKey(const QStringList &keys, const QString &name)
@@ -262,6 +285,23 @@ std::optional<galleon::keyboard::GameKeys> gameKeysForRunning(const QVariantMap 
             continue;
         if (const auto keys = parseGameKeys(profile))
             return keys;
+    }
+    return std::nullopt;
+}
+
+std::optional<QString> gameEffectForRunning(const QVariantMap &profiles, const QString &process, const QString &title)
+{
+    if (const auto own = parseGameEffect(profiles.value(gameProfileKey(process)).toMap()))
+        return own;
+    if (title.trimmed().isEmpty())
+        return std::nullopt;
+    const QString wanted = titleIdentity(title);
+    for (auto it = profiles.cbegin(); it != profiles.cend(); ++it) {
+        const QVariantMap profile = it.value().toMap();
+        if (titleIdentity(profile.value(QStringLiteral("title")).toString()) != wanted)
+            continue;
+        if (const auto effect = parseGameEffect(profile))
+            return effect;
     }
     return std::nullopt;
 }

@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "KeysFxFileName.h"
+
 #include <galleon/keyboard/KeysFx.h>
 
 #include <QList>
@@ -24,7 +26,6 @@ namespace galleond {
 // reads, keeps or writes anything about key presses.
 
 inline constexpr int MaxKeysFxLibraryFiles = 64; // files looked at in the folder: more are not listed
-inline constexpr const char *ActiveKeysFxFileName = "active.keys-fx";
 
 struct KeysFxEntry
 {
@@ -35,8 +36,7 @@ struct KeysFxEntry
     QString why;        // when not usable: the reason, for a person to read
 };
 
-// `<letters, digits and hyphens>.keys-fx`, 1 to 48 characters before the extension, starting with a letter or a digit, and never the name of the active copy.
-[[nodiscard]] bool isSafeKeysFxFileName(const QString &file);
+// isSafeKeysFxFileName (KeysFxFileName.h): `<letters, digits and hyphens>.keys-fx`, never the name of the active copy.
 // The file name an effect is saved under: its name in lower case with every other character made a hyphen ("Ocean 2" -> "ocean-2.keys-fx"); "effect.keys-fx" when
 // nothing is left. Always a safe name.
 [[nodiscard]] QString keysFxFileNameFor(const std::string &name);

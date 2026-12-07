@@ -111,6 +111,56 @@ private Q_SLOTS:
         QVERIFY(back.value_or(GameKeys{}) == keys);
     }
 
+    void theEffectOfAProfileIsTheFileNameOfAnEffectOfTheLibraryAndNothingElse()
+    {
+        QCOMPARE(parseGameEffect(profileOf(QStringLiteral("{'effect': 'ocean.keys-fx'}"))).value_or(QString()), QStringLiteral("ocean.keys-fx"));
+        QCOMPARE(parseGameEffect(profileOf(QStringLiteral("{'effect': 'ocean-2.keys-fx'}"))).value_or(QString()), QStringLiteral("ocean-2.keys-fx"));
+        for (const char *bad : {"{}", "{'effect': 3}", "{'effect': ''}", "{'effect': 'active.keys-fx'}", "{'effect': '../ocean.keys-fx'}",
+                                "{'effect': '/etc/passwd'}", "{'effect': 'C:\\\\x.keys-fx'}", "{'effect': 'a/b.keys-fx'}", "{'effect': 'Ocean.keys-fx'}",
+                                "{'effect': 'ocean.json'}", "{'effect': 'ocean.keys-fx\\n'}", "{'effect': ['ocean.keys-fx']}", "{'effect': null}"})
+            QVERIFY2(!parseGameEffect(profileOf(QString::fromLatin1(bad))).has_value(), bad);
+    }
+    void aGameWithAnEffectAndNoKeysKeepsItsEffect()
+    {
+        const QVariantMap clean = sanitizeGameProfiles(profileOf(QStringLiteral(
+            "{'a.exe': {'title': 'A', 'effect': 'ocean.keys-fx'},"
+            " 'b.exe': {'title': 'B', 'keys': ['Banana'], 'effect': 'embers.keys-fx'}}")));
+        QCOMPARE(parseGameEffect(clean.value("a.exe").toMap()).value_or(QString()), QStringLiteral("ocean.keys-fx"));
+        QVERIFY(!parseGameKeys(clean.value("a.exe").toMap()).has_value()); // the effect does not need keys
+        // Bad keys cost the keys, never the effect: the two settings are independent.
+        QVERIFY(!clean.value("b.exe").toMap().contains("keys"));
+        QCOMPARE(parseGameEffect(clean.value("b.exe").toMap()).value_or(QString()), QStringLiteral("embers.keys-fx"));
+    }
+    void anEffectThatIsNotAFileNameOfTheLibraryIsLostAloneWithTheRestKept()
+    {
+        const QVariantMap clean = sanitizeGameProfiles(profileOf(QStringLiteral(
+            "{'a.exe': {'title': 'A', 'image': '/a.png', 'keys': ['W'], 'colour': '#ff0000', 'effect': '../../etc/passwd'}}")));
+        const QVariantMap profile = clean.value("a.exe").toMap();
+        QVERIFY(!profile.contains("effect"));
+        QCOMPARE(profile.value("title").toString(), QStringLiteral("A"));
+        QCOMPARE(profile.value("image").toString(), QStringLiteral("/a.png"));
+        QVERIFY(parseGameKeys(profile).has_value());
+    }
+    void theEffectOfARunningGameIsFoundByItsExecutableThenByItsTitle()
+    {
+        const QVariantMap profiles = profileOf(QStringLiteral(
+            "{'launcher.exe': {'title': 'Doom Eternal', 'effect': 'embers.keys-fx'},"
+            " 'doom.exe': {'title': 'Doom Eternal'},"
+            " 'own.exe': {'title': 'Doom Eternal', 'effect': 'aurora.keys-fx'},"
+            " 'other.exe': {'title': 'Other', 'effect': 'calm.keys-fx'}}"));
+        QCOMPARE(gameEffectForRunning(profiles, "C:\\Games\\Own.EXE", "Doom Eternal").value_or(QString()), QStringLiteral("aurora.keys-fx")); // its own first
+        QCOMPARE(gameEffectForRunning(profiles, "doom.exe", "DOOM - Eternal").value_or(QString()), QStringLiteral("embers.keys-fx")); // else the same title
+        QVERIFY(!gameEffectForRunning(profiles, "unknown.exe", "").has_value()); // no title: nothing is guessed
+        QVERIFY(!gameEffectForRunning(profiles, "unknown.exe", "Not a game of the file").has_value());
+    }
+    void aProfileHoldingOnlyAnEffectIsNotEmpty()
+    {
+        QVERIFY(isEmptyGameProfile({}));
+        QVERIFY(isEmptyGameProfile(profileOf(QStringLiteral("{'keys': []}"))));
+        QVERIFY(!isEmptyGameProfile(profileOf(QStringLiteral("{'effect': 'ocean.keys-fx'}"))));
+        QVERIFY(!isEmptyGameProfile(profileOf(QStringLiteral("{'title': 'A'}"))));
+        QVERIFY(!isEmptyGameProfile(profileOf(QStringLiteral("{'keys': ['W']}"))));
+    }
     void aProfileWithBadKeysKeepsItsTitleAndImageAndLosesTheKeys()
     {
         const QVariantMap profiles = profileOf(QStringLiteral(

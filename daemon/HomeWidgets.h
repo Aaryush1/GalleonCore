@@ -105,17 +105,24 @@ public:
     // The keys and the colour of ONE game, written to every executable of it (a game has several: the launcher, the shipping build...). Nothing changes
     // when one of the profiles cannot take them.
     Q_INVOKABLE bool setGameKeysFor(const QStringList &processes, const QStringList &keys, const QString &colour);
+    // The effect of ONE game, as its keys are: the file name of an effect of the library (KeysFxFileName.h), written to every executable of the game; "" takes
+    // the effect away. A name that is not a safe one is refused and nothing changes. Whether the file exists is not looked at here (it is, when the game starts).
+    Q_INVOKABLE bool setGameEffectFor(const QStringList &processes, const QString &effectFile);
+    Q_INVOKABLE bool setGameEffect(const QString &process, const QString &effectFile);
     Q_INVOKABLE [[nodiscard]] QString gameKeyNameOfUsage(int usage) const;
     Q_INVOKABLE bool setGameKeys(const QString &process, const QStringList &keys, const QString &colour);
     // The keys of a game as they are saved, or nothing. For galleond only: the settings are never given to another program.
     // The keys of a game that runs: those of its executable, else those of a profile with the same title (a game given keys before its first launch).
     [[nodiscard]] std::optional<galleon::keyboard::GameKeys> gameKeysFor(const QString &process, const QString &title = {}) const;
+    // The effect of a game that runs, found as its keys are (gameEffectForRunning); the file name only. For galleond only.
+    [[nodiscard]] std::optional<QString> gameEffectFor(const QString &process, const QString &title = {}) const;
     Q_INVOKABLE bool reset();
     Q_INVOKABLE bool apply();
 Q_SIGNALS:
     void changed();
     void gameArtworkChoiceCancelled();
 private:
+    [[nodiscard]] bool roomForGameProfiles(const QStringList &processes);
     void refresh();
     void load();
     bool save();

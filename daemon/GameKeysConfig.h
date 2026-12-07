@@ -14,7 +14,11 @@
 
 // The keys that the game mode lights for a game, as they are stored in the game profile of widgets.json (next to its title and image):
 //
-//   "profiles": { "game.exe": { "title": "...", "image": "...", "keys": ["W", "A", "S", "D"], "colour": "#ff7800" } }
+//   "profiles": { "game.exe": { "title": "...", "image": "...", "keys": ["W", "A", "S", "D"], "colour": "#ff7800", "effect": "ocean.keys-fx" } }
+//
+// `effect` is the file name of an effect of the library (KeysFxLibrary.h) that is played while the game runs, instead of the active one (docs/KEYS_FX.md,
+// "An effect per game"). It is a NAME only, never a path: it must be a name as isSafeKeysFxFileName accepts, so that no path can be built from it.
+// It is independent of `keys`: a game may have one, the other or both. Whether the file exists is looked at when the game starts, not here.
 //
 // Reading and writing only, pure: the model and its checks are lib/keyboard/GameKeys.h. widgets.json is a file that a person can edit and that can be
 // damaged, so what is read here is untrusted data: a profile whose `keys` or `colour` is not valid keeps its title and image, and loses its keys, never
@@ -40,12 +44,19 @@ inline constexpr int MaxInstalledGameTitles = 500;
 // `keys`, or for anything that is not valid: a key list is never half-read. Pure.
 [[nodiscard]] std::optional<galleon::keyboard::GameKeys> parseGameKeys(const QVariantMap &profile);
 
+// The effect of a game from its profile: `effect` is a string that isSafeKeysFxFileName accepts. nullopt for none, or for anything else (a path, a name with a
+// "/", "..", the name of the active copy, a number...). Never half-read. Pure.
+[[nodiscard]] std::optional<QString> parseGameEffect(const QVariantMap &profile);
+
 // {"keys": [...], "colour": "#rrggbb"} for the profile: the names in their own form and the colour in lower case. The keys must pass check().
 [[nodiscard]] QVariantMap encodeGameKeys(const galleon::keyboard::GameKeys &keys);
 
 // The profiles of a file as they may be used: an entry that is not a map is dropped, and a profile whose `keys` or `colour` is not valid loses both
-// (a `colour` with no usable `keys` is nothing). Titles and images are left as they are. Pure.
+// (a `colour` with no usable `keys` is nothing), and one whose `effect` is not valid loses only that. Titles and images are left as they are. Pure.
 [[nodiscard]] QVariantMap sanitizeGameProfiles(QVariantMap profiles);
+
+// A profile that holds nothing worth keeping (no keys, no effect, no title, no image) is removed from the file instead of being written empty. Pure.
+[[nodiscard]] bool isEmptyGameProfile(const QVariantMap &profile);
 
 // What a click on a key of the drawing does to the list of keys of a game: the key is taken away when it is in the list, else added at the end. The names
 // are those of KeyIdentity.h and the list keeps them in their own form. `problem` says why nothing changed (not a key, or the list already holds
@@ -86,5 +97,9 @@ struct GameMenuEntry
 // The profile that holds the keys for a running game: the profile of its executable when that has keys, else the first profile (in key order) with the
 // same title, whatever the capitals, that has valid keys. nullopt when there is none. Pure.
 [[nodiscard]] std::optional<galleon::keyboard::GameKeys> gameKeysForRunning(const QVariantMap &profiles, const QString &process, const QString &title);
+
+// The effect of a game that runs, found as its keys are: the profile of its executable when that has an effect, else the first profile (in key order) with the
+// same title that has one. nullopt when there is none. Pure.
+[[nodiscard]] std::optional<QString> gameEffectForRunning(const QVariantMap &profiles, const QString &process, const QString &title);
 
 } // namespace galleond
