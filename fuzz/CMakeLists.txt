@@ -98,6 +98,15 @@ target_link_libraries(fuzz_game_keys_config PRIVATE Qt6::Core)
 target_compile_options(fuzz_game_keys_config PRIVATE -fsanitize=fuzzer,address,undefined)
 target_link_options(fuzz_game_keys_config PRIVATE -fsanitize=fuzzer,address,undefined)
 
+# The colours of the keyboard that follow the screensaver's video: the image comes from a decoder, so it is untrusted. Pure code, compiled directly into the fuzzer.
+add_executable(fuzz_screensaver_leds
+    fuzz_screensaver_leds.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/ScreensaverLeds.cpp
+)
+target_include_directories(fuzz_screensaver_leds PRIVATE ${PROJECT_SOURCE_DIR}/lib/keyboard/include ${PROJECT_SOURCE_DIR}/daemon)
+target_compile_options(fuzz_screensaver_leds PRIVATE -fsanitize=fuzzer,address,undefined)
+target_link_options(fuzz_screensaver_leds PRIVATE -fsanitize=fuzzer,address,undefined)
+
 # The theme file reader: the stored-zip container and the theme validator, which
 # runs the pages file parser on the manifest.
 add_executable(fuzz_theme_package
