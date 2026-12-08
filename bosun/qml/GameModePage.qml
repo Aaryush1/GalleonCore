@@ -61,6 +61,26 @@ Flickable {
     // The effect of the game (docs/KEYS_FX.md, "An effect per game"): the file name of an effect of the library, "" for none. Saved by Apply with the keys.
     property string draftEffect: ""
     property bool effectMenuOpen: false
+    // The PREVIEW of that effect on the drawing (KeysFxPreviewer: read-only, a separate object from everything real, docs/KEYS_FX.md): what the keyboard will show while the game
+    // runs, drawn from the library file only. It is never sent, and the keyboard changes only when the game really starts. Only the background is drawn: the reactions answer key
+    // presses, which a preview never observes.
+    property var keysFxPreviewer: null // null in a test without it
+    property double previewStartedAt: 0
+    property real previewClock: 0
+    readonly property bool previewing: keysFxPreviewer !== null && keysFxPreviewer.loaded && page.visible
+    onDraftEffectChanged: {
+        if (keysFxPreviewer) keysFxPreviewer.show(draftEffect)
+        previewStartedAt = Date.now()
+        previewClock = 0
+    }
+    Timer { // the effect moves as it does on the keys (eight images a second)
+        objectName: "gameEffectPreviewClock"
+        interval: 125; repeat: true; running: page.previewing
+        onTriggered: page.previewClock = (Date.now() - page.previewStartedAt) / 1000
+    }
+    // The lamp -> colour of the effect at this moment, "no colour" (dark) when nothing is previewed.
+    readonly property var effectLamps: !previewing ? ({})
+        : (keysFxPreviewer.usesTextures ? gameMap.paintLeds(keysFxPreviewer.ledColoursAt(previewClock)) : gameMap.paint(keysFxPreviewer.colourAt(previewClock)))
     readonly property var libraryEffects: {
         const list = []
         for (const effect of (keysFx ? keysFx.effects : [])) {
@@ -111,6 +131,8 @@ Flickable {
         }
         return lit
     }
+    // What the drawing shows: the keys of the game over the effect of the game, as the keyboard does when the game runs (the keys of the game stay lit over the effect).
+    readonly property var shownLamps: Object.assign({}, effectLamps, litCaps)
     // The keys saved for the game: those of its first executable that has some.
     function loadDraft() {
         const profiles = (widgets.gameConfig || {}).profiles || {}
@@ -723,11 +745,17 @@ Flickable {
             id: gameMap
             objectName: "gameKeysMap"
             width: Math.min(parent.width, 740)
-            colors: page.litCaps
+            colors: page.shownLamps
             themeName: page.module ? page.module.name : ""
             themeColor: page.module ? page.module.color : "#9aa0a6"
             tileSource: page.module ? page.module.tileSource : null
             onCapClicked: (index, lamps) => { if (index < 100) page.clickCap(index) }
+        }
+        Text {
+            objectName: "gameEffectPreviewNote"
+            visible: page.previewing
+            width: parent.width; wrapMode: Text.Wrap; color: "#9aa0a6"; font.pixelSize: 13
+            text: qsTr("The drawing previews this effect with the keys of the game over it. The keyboard itself changes only when the game starts.")
         }
         Text { text: qsTr("Effect during the game"); color: "white"; font.pixelSize: 18; font.bold: true }
         Text {

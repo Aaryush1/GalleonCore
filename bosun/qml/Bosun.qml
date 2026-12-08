@@ -28,6 +28,7 @@ Window {
     property var nightState: null // whether the lights are off until morning, and until when (NightStateStore); null in a test without it
     property var themeOffer: null // a theme that arrives as a file and waits for the answer (ThemeOffer); null in a test without it
     property var keysFx: null // the keyboard effects (KeysFxStore); null in a test without it
+    property var keysFxPreviewer: null // the read-only preview of an effect, for the drawing of a game (KeysFxPreviewer); null in a test without it
     property var keysFxEditor: null // the editor of one keyboard effect (KeysFxEditor); null in a test without it
     property var keyGlow: null // the choice "the keys glow under your fingers" (KeyGlowStore); null in a test without it
     property var keySignals: null // the choice "other programs may light single keys" (KeySignalsStore); null in a test without it
@@ -1556,6 +1557,7 @@ Window {
         daemon: win.daemon
         keysFx: win.keysFx
         module: win.moduleShown
+        keysFxPreviewer: win.keysFxPreviewer
     }
     ScrollRail {
         objectName: "gamingPageScrollRail"

@@ -10,6 +10,7 @@
 #include "KeyCalibration.h"
 #include "KeyGlowStore.h"
 #include "KeysFxEditor.h"
+#include "KeysFxPreviewer.h"
 #include "KeysFxStore.h"
 #include "ThemeOffer.h"
 #include "KeySignalsStore.h"
@@ -550,10 +551,11 @@ QtObject {
         QString file;
         QVERIFY(galleond::saveKeysFx(folder, effect, &file).isEmpty());
         bosun::KeysFxStore effects(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        bosun::KeysFxPreviewer previewer(folder); // NOLINT(misc-const-correctness): the QML calls its non-const methods
         QQmlEngine engine;
         QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/bosun/qml/GameModePage.qml")));
         const std::unique_ptr<QObject> page(component.createWithInitialProperties(
-            {{"widgets", QVariant::fromValue(&widgets)}, {"keysFx", QVariant::fromValue(&effects)}}));
+            {{"widgets", QVariant::fromValue(&widgets)}, {"keysFx", QVariant::fromValue(&effects)}, {"keysFxPreviewer", QVariant::fromValue(&previewer)}}));
         QVERIFY2(page, qPrintable(component.errorString()));
         QQuickWindow window;
         auto *item = qobject_cast<QQuickItem *>(page.get());
@@ -590,6 +592,35 @@ QtObject {
         QVERIFY(galleond::removeKeysFx(folder, effects.lastFile()).isEmpty());
         effects.refresh();
         QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, QString())));
+        // the drawing PREVIEWS the effect that is chosen, with the keys of the game over it, and nothing real changes
+        QVERIFY(!previewer.loaded());
+        QVERIFY(page->property("effectLamps").toMap().isEmpty());
+        QVERIFY(page->setProperty("draftKeys", QVariantList{QStringLiteral("W")}));
+        const QVariantMap onlyTheKeys = page->property("shownLamps").toMap();
+        QVERIFY(!onlyTheKeys.isEmpty());
+        for (const QVariant &colour : onlyTheKeys)
+            QCOMPARE(colour.toString(), QStringLiteral("#ff7800")); // no effect: only the keys of the game are lit
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, file)));
+        QVERIFY(previewer.loaded());
+        QCOMPARE(previewer.file(), file);
+        QVERIFY(page->property("previewing").toBool());
+        QVERIFY(!page->property("effectLamps").toMap().isEmpty());
+        const QVariantMap shown = page->property("shownLamps").toMap();
+        QVERIFY(shown.size() > onlyTheKeys.size()); // the effect lights the other keys
+        int gameKeys = 0;
+        int effectKeys = 0;
+        for (const QVariant &colour : shown) {
+            gameKeys += colour.toString() == QStringLiteral("#ff7800") ? 1 : 0;
+            effectKeys += colour.toString() == QStringLiteral("#000064") ? 1 : 0;
+        }
+        QCOMPARE(gameKeys, onlyTheKeys.size()); // the keys of the game stay lit over the effect
+        QVERIFY(effectKeys > 0);
+        QVERIFY(!widgets.gameEffectFor("neurohell.exe")); // looking is not saving
+        QVERIFY(!QFile::exists(QDir(folder).filePath("active.keys-fx"))); // and it is not played: that is galleond's file
+        QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, QString())));
+        QVERIFY(!previewer.loaded()); // no effect for the game: nothing previewed
+        QVERIFY(page->property("effectLamps").toMap().isEmpty());
+        QVERIFY(page->setProperty("draftKeys", QVariantList{}));
         // an effect chosen but no game in the menu: nothing is saved, and the page says so
         QVERIFY(QMetaObject::invokeMethod(page.get(), "chooseEffect", Q_ARG(QVariant, file)));
         QVERIFY(QMetaObject::invokeMethod(apply, "clicked"));

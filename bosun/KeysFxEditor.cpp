@@ -3,6 +3,8 @@
 
 #include "KeysFxEditor.h"
 
+#include "KeysFxSampling.h"
+
 #include <GameKeysConfig.h>
 #include <KeysFxEdit.h>
 #include <KeysFxLibrary.h>
@@ -199,7 +201,7 @@ QString KeysFxEditor::setRipple(bool on, const QString &colour, int speed, int w
 
 QString KeysFxEditor::colourAt(double seconds) const
 {
-    return galleond::gameColourText(galleon::keyboard::keysFxColourAt(m_effect, seconds));
+    return keysFxColourText(m_effect, seconds);
 }
 
 QVariantList KeysFxEditor::textures() const
@@ -252,18 +254,7 @@ const std::vector<galleon::keyboard::KeysFxLedColours> &KeysFxEditor::looks() co
 
 QVariantMap KeysFxEditor::ledColoursAt(double seconds) const
 {
-    QVariantMap colours;
-    const auto &pictures = looks();
-    if (pictures.empty())
-        return colours;
-    const auto at = galleon::keyboard::keysFxLedColoursAt(m_effect, pictures, seconds);
-    for (const auto &position : galleond::builtInLedPositions()) {
-        if (position.led >= at.size())
-            continue;
-        const auto &c = at.at(position.led);
-        colours.insert(QString::number(position.led), galleond::gameColourText(c));
-    }
-    return colours;
+    return keysFxLedColourMap(m_effect, looks(), seconds);
 }
 
 QString KeysFxEditor::save()

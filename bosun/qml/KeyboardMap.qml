@@ -43,6 +43,36 @@ Item {
     Accessible.role: Accessible.Graphic
     Accessible.name: qsTr("The keyboard and the Stream Deck module, drawn from their measurements")
 
+    // A colour for every lamp, the light strip included, as the keyboard would show it.
+    function paint(value) {
+        const lit = ({})
+        if (value === "#000000")
+            return lit
+        for (const lamp of board.allLamps)
+            lit[lamp] = value
+        for (const section of board.map.strip.sections)
+            lit[section.lamp] = value
+        return lit
+    }
+
+    // Each cap takes the colour of its LED, and each section of the light strip that of its own.
+    function paintLeds(scene) {
+        const lit = ({})
+        for (const cap of board.map.caps) {
+            const value = cap.led !== undefined ? scene[cap.led] : undefined
+            if (value !== undefined && value !== "#000000") {
+                for (const lamp of cap.lamps)
+                    lit[lamp] = value
+            }
+        }
+        for (const section of board.map.strip.sections) {
+            const value = scene[section.led]
+            if (value !== undefined && value !== "#000000")
+                lit[section.lamp] = value
+        }
+        return lit
+    }
+
     // A colour for every lamp, going round the hue circle from left to right across the keyboard (a preview of a
     // lighting that looks like the ones of the Web Hub).
     function rainbow() {

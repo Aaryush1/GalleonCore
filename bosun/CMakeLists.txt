@@ -22,6 +22,8 @@ add_library(bosun_core STATIC
     FileHandoff.h FileHandoff.cpp
     ThemeOffer.h ThemeOffer.cpp
     KeysFxEditor.h KeysFxEditor.cpp
+    KeysFxSampling.h KeysFxSampling.cpp
+    KeysFxPreviewer.h KeysFxPreviewer.cpp
     KeySignalRequest.h KeySignalRequest.cpp
     DaemonStatusKeys.cpp
     DaemonStatus.h
