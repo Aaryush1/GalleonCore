@@ -180,5 +180,106 @@ var neutral = Scene.Neutral(Rgb.Hex("#ffffff"), 500);
 Expect("neutral: teal base, no F-keys, dial off, glow kept", neutral.Base == Rgb.Hex("#115e59") && neutral.FKeys.All(z => z is null)
     && neutral.LeftDial.Effect == Effect.Off && neutral.FadeMs == 500);
 
+// ---- Keyboard off (settings.json): the helper leaves the keyboard alone, dials and mouse go on ----
+// Parsing. Absent = today's behaviour. A file that exists but cannot be understood fails SAFE: keyboard off (see SettingsFile.Parse).
+bool Ext(string? text) => SettingsFile.Parse(text).Keyboard == KeyboardOwner.External;
+Expect("settings: absent file means driven (today's behaviour)", SettingsFile.Parse(null).Keyboard == KeyboardOwner.Driven);
+Expect("settings: keyboard on means driven", !Ext("{\"keyboard\":\"on\"}"));
+Expect("settings: keyboard off means external", Ext("{\"keyboard\":\"off\"}"));
+Expect("settings: case and spaces tolerated, surrounding spaces", Ext("{ \"keyboard\" : \" OFF \" }") && !Ext("{\"keyboard\":\"On\"}"));
+Expect("settings: a valid object without keyboard means driven; other fields are ignored", !Ext("{}") && !Ext("{\"future\":1}") && Ext("{\"future\":1,\"keyboard\":\"off\"}"));
+Expect("settings: malformed JSON fails safe to external", Ext("{\"keyboard\":\"on\"") && Ext("keyboard=on") && Ext("") && Ext("   ") && Ext("{\"keyboard\":\"on\",}"));
+Expect("settings: not an object fails safe to external", Ext("[]") && Ext("\"on\"") && Ext("true") && Ext("null"));
+Expect("settings: wrong type or unknown value fails safe to external", Ext("{\"keyboard\":true}") && Ext("{\"keyboard\":false}") && Ext("{\"keyboard\":null}") && Ext("{\"keyboard\":1}")
+    && Ext("{\"keyboard\":\"yes\"}") && Ext("{\"keyboard\":\"\"}") && Ext("{\"keyboard\":[\"on\"]}"));
+Expect("settings: oversized file fails safe to external", Ext("{\"keyboard\":\"on\",\"pad\":\"" + new string('x', SettingsFile.MaxBytes) + "\"}"));
+Expect("settings: every failure says why", SettingsFile.Parse("nope").Why.Contains("keyboard left alone") && SettingsFile.Parse("{\"keyboard\":\"off\"}").Why.Length > 0);
+
+// Loading from disk, in a scratch folder under the temp directory (never %APPDATA%).
+var tmp = Path.Combine(Path.GetTempPath(), "desklights-tests-" + Guid.NewGuid().ToString("N"));
+try
+{
+    Directory.CreateDirectory(tmp);
+    Expect("settings: missing file is driven", SettingsFile.Load(Path.Combine(tmp, "settings.json")).Keyboard == KeyboardOwner.Driven);
+    Expect("settings: missing folder is driven", SettingsFile.Load(Path.Combine(tmp, "nope", "settings.json")).Keyboard == KeyboardOwner.Driven);
+    var f = Path.Combine(tmp, "settings.json");
+    File.WriteAllText(f, "{\"keyboard\":\"off\"}");
+    Expect("settings: file with off is external", SettingsFile.Load(f).Keyboard == KeyboardOwner.External);
+    File.WriteAllText(f, "{\"keyboard\":\"on\"}", new System.Text.UTF8Encoding(true));
+    Expect("settings: file with on (and a UTF-8 BOM) is driven", SettingsFile.Load(f).Keyboard == KeyboardOwner.Driven);
+    File.WriteAllText(f, "{oops");
+    Expect("settings: malformed file is external", SettingsFile.Load(f).Keyboard == KeyboardOwner.External);
+    File.WriteAllBytes(f, []);
+    Expect("settings: empty file is external", SettingsFile.Load(f).Keyboard == KeyboardOwner.External);
+    using (new FileStream(f, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        Expect("settings: a file that exists but cannot be read is external", SettingsFile.Load(f, tries: 2, retryMs: 10).Keyboard == KeyboardOwner.External);
+    Expect("settings: default path is under %APPDATA%\\DeskLights", SettingsFile.DefaultPath().EndsWith(Path.Combine("DeskLights", "settings.json")));
+}
+finally { try { Directory.Delete(tmp, true); } catch { } }
+
+// The keyboard path. Counters stand in for Guard, Raw Input and the HID link: keyboard off must never call them.
+int guardCalls = 0, typingCalls = 0, connectCalls = 0, notes = 0, connectedCb = 0;
+KeyboardSide Side(KeyboardOwner m) => new(m, () => guardCalls++, () => { typingCalls++; return new Typing(); }, () => { connectCalls++; throw new IOException("no keyboard in the test"); }, _ => notes++);
+// Control: driven mode does start all three (the connect delegate fails, so there is no Keyboard object and no device is touched).
+using (var cts = new CancellationTokenSource())
+{
+    var driven = Side(KeyboardOwner.Driven);
+    driven.StartGuard(); driven.StartTyping(); driven.StartConnecting(cts.Token, () => connectedCb++);
+    for (int i = 0; i < 100 && connectCalls == 0; i++) Thread.Sleep(20);
+    cts.Cancel();
+    Expect("driven: guard, typing glow and the keyboard link are all started", guardCalls == 1 && typingCalls == 1 && connectCalls >= 1);
+    Expect("driven: no keyboard yet reads as absent, and does not say external", !driven.External && driven.State == "absent");
+    driven.Dispose();
+    Expect("driven: disposing releases the typing glow", Typing.Disposed == 1);
+}
+guardCalls = typingCalls = connectCalls = notes = 0; Typing.Disposed = 0;
+using (var cts = new CancellationTokenSource())
+{
+    var ext = Side(KeyboardOwner.External);
+    ext.StartGuard(); ext.StartTyping(); ext.StartConnecting(cts.Token, () => connectedCb++);
+    Thread.Sleep(150);
+    int frames = 0;
+    ext.Show(() => { frames++; return new byte[440]; }, TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+    ext.Show(() => { frames++; return new byte[440]; }, TimeSpan.FromSeconds(9)).GetAwaiter().GetResult();
+    cts.Cancel();
+    Expect("keyboard off: Guard is never started", guardCalls == 0);
+    Expect("keyboard off: Raw Input / typing glow is never registered", typingCalls == 0);
+    Expect("keyboard off: the keyboard link is never opened, and never retried", connectCalls == 0 && ext.Kb is null);
+    Expect("keyboard off: no frame is ever built or sent (nothing is written, nothing to release)", frames == 0);
+    Expect("keyboard off: it says so in the log and nothing else", notes == 1);
+    Expect("keyboard off: status keys is external", ext.External && ext.State == "external");
+    Expect("keyboard off: keys never ask for the 20 fps cadence", !ext.KeysAnimating(bk, noPresses, t0) && !ext.KeysAnimating(scene, press, t0)
+        && Side(KeyboardOwner.Driven).KeysAnimating(bk, noPresses, t0));
+    ext.Dispose();
+    Expect("keyboard off: disposing touches nothing", Typing.Disposed == 0 && connectedCb == 0);
+}
+
+// Status line with keys:"external": same nine fields as always.
+using (var st = System.Text.Json.JsonDocument.Parse(Protocol.Status("external", "ours", "ours", 12, null, 42, false)))
+{
+    var r = st.RootElement;
+    Expect("status: keys external, other fields as today", r.GetProperty("keys").GetString() == "external" && r.GetProperty("dials").GetString() == "ours"
+        && r.GetProperty("mouse").GetString() == "ours" && r.GetProperty("seq").GetInt64() == 12 && r.GetProperty("idleSeconds").GetInt32() == 42
+        && r.GetProperty("locked").ValueKind == System.Text.Json.JsonValueKind.False && r.EnumerateObject().Count() == 9);
+}
+
+// Scenes are validated exactly as before and still drive the dials and the mouse; the keyboard fields are parsed, then ignored.
+var full = Protocol.Parse(SceneJson(extra: $",\"rightDial\":{{\"color\":\"#f59e0b\",\"effect\":\"breathe\"}},\"copilot\":{{\"color\":\"#ef4444\",\"effect\":\"pulse\"}}," +
+    $"\"strip\":{strip16},\"keysLevel\":0.4,\"mouse\":{{\"color\":\"#ff0000\",\"effect\":\"steady\"}}")).scene!;
+var extSide = Side(KeyboardOwner.External);
+Expect("keyboard off: a full scene still parses", full.Strip is not null && full.Copilot is not null && full.FKeys[0] is not null && full.FadeMs == 350);
+Expect("keyboard off: left dial, right dial and mouse render as today", Renderer.Dial(full.LeftDial, full, t0) == amber
+    && Renderer.Dial(full.RightDial, full, TimeSpan.FromSeconds(10)) == Renderer.Scale(amber, 0.2) && Renderer.Dial(full.Mouse!, full, t0) == Rgb.Hex("#ff0000"));
+Expect("keyboard off: a breathing dial still asks for the fast cadence, a pulsing key does not", Renderer.DevicesAnimating(full, t0) && !extSide.KeysAnimating(full, noPresses, t0));
+Expect("keyboard off: a bad scene is still rejected whole", Rejects(SceneJson(fkeys: $"[{Nulls}]")) && Rejects(SceneJson(extra: ",\"keysLevel\":5")) && Rejects(SceneJson(extra: ",\"bogus\":1")));
+Expect("keyboard off: hello and heartbeat still accepted", Protocol.Parse("{\"type\":\"hello\",\"protocol\":2}").kind == Protocol.Kind.Hello && Protocol.Parse("{\"type\":\"heartbeat\"}").kind == Protocol.Kind.Heartbeat);
+Expect("keyboard off: the stale fallback still darkens the left dial and drops the mouse", Renderer.Dial(neutral.LeftDial, neutral, t0) == Rgb.Black && neutral.Mouse is null && neutral.RightDial.Effect == Effect.Off);
+
 Console.WriteLine(fail == 0 ? "DESKLIGHTS SELFTEST PASSED" : $"DESKLIGHTS SELFTEST FAILED: {fail}");
 return fail == 0 ? 0 : 1;
+
+sealed class Typing : IDisposable
+{
+    public static int Disposed;
+    public void Dispose() => Disposed++;
+}

@@ -1,5 +1,6 @@
 // Desk lights helper ("the hands"): started by Windows at login, it shows the plugin's scene on the Galleon's keys
 // (GalleonLink) and dials (Dynamic Lighting), and draws the typing glow itself. See lab/DESK-LIGHTS-PROTOCOL.md.
+// With settings.json {"keyboard":"off"} the keyboard side (Guard, Raw Input, GalleonLink) never starts: see KeyboardSide.
 // Safety comes from GalleonLink.Keyboard (release on exit/suspend/sign-out, yield to Web Hub, reconnect, 20 fps cap)
 // plus Guard, which releases the keys if this process dies without doing it.
 using System.Diagnostics;
@@ -22,8 +23,6 @@ using var stop = new CancellationTokenSource();
 Microsoft.Win32.SystemEvents.SessionEnding += (_, _) => stop.Cancel();
 AppDomain.CurrentDomain.ProcessExit += (_, _) => stop.Cancel();
 
-StartGuard();
-
 var clock = Stopwatch.StartNew();
 var gate = new object();
 var scene = Scene.Initial;
@@ -34,10 +33,22 @@ string? lastError = null;
 var presses = new Dictionary<byte, TimeSpan>();
 using var wake = new SemaphoreSlim(0);
 
+// The keyboard side (Guard, Raw Input typing glow, GalleonLink) sits behind the setting. With keyboard off none of it starts.
+var settings = SettingsFile.Load(SettingsFile.DefaultPath());
+log.Note($"keyboard mode: {(settings.Keyboard == KeyboardOwner.External ? "off (external)" : "driven")} ({settings.Why})");
+var side = new KeyboardSide(settings.Keyboard, StartGuard,
+    () =>
+    {
+        var raw = new RawKeys((usage, _) => { lock (gate) presses[usage] = clock.Elapsed; wake.Release(); });
+        log.Note(raw.Failed ?? "typing glow: listening for key presses (Raw Input)");
+        return raw;
+    },
+    () => Keyboard.Connect(log), log.Note);
+side.StartGuard();
+
 using var dials = new Dials(log);
 using var mouse = new Mouse(log);
 using var presence = new Presence();
-Keyboard? kb = null;
 PipeServer? pipe = null;
 string lastStatus = "";
 
@@ -45,7 +56,7 @@ string lastStatus = "";
 // the status was sent for another reason. A status goes out at once on lock/unlock and when idle crosses 600 s.
 (string line, string key) Status()
 {
-    var keys = kb is null ? "absent" : kb.Frozen ? "frozen" : !kb.Connected ? "unplugged" : kb.Yielded ? "yielded" : "live";
+    var keys = side.State;
     var idle = Presence.IdleSeconds();
     lock (gate)
     {
@@ -97,21 +108,9 @@ mouse.Changed += () => PushStatus();
 presence.Changed += () => { log.Note($"session {(presence.Locked ? "locked" : "unlocked")}"); PushStatus(); wake.Release(); };
 dials.Start();
 
-using var keys = new RawKeys((usage, _) => { lock (gate) presses[usage] = clock.Elapsed; wake.Release(); });
-log.Note(keys.Failed ?? "typing glow: listening for key presses (Raw Input)");
+side.StartTyping();
+side.StartConnecting(stop.Token, () => { PushStatus(); wake.Release(); });
 
-// Keyboard: connect, and keep trying while it's absent (not plugged in at login).
-_ = Task.Run(async () =>
-{
-    while (!stop.IsCancellationRequested && kb is null)
-    {
-        try { kb = await Keyboard.Connect(log); log.Note("keyboard connected"); PushStatus(); wake.Release(); }
-        catch (IOException e) { log.Note($"keyboard: {e.Message}; retrying in 10 s"); await Task.Delay(10_000, stop.Token).ContinueWith(_ => { }); }
-    }
-});
-
-byte[]? lastFrame = null;
-var lastSent = TimeSpan.MinValue;
 var lastStatusTick = TimeSpan.Zero;
 try
 {
@@ -134,26 +133,18 @@ try
         dials.Set(Renderer.Dial(s.LeftDial, s, now), Renderer.Dial(s.RightDial, s, now));
         mouse.Set(s.Mouse is { } mz ? Renderer.Dial(mz, s, now) : null);
 
-        if (kb is { } k)
-        {
-            var frame = Renderer.KeyFrame(s, p, now);
-            // Send on change, and at least once a second so the keys come back by themselves after a yield or replug.
-            if ((lastFrame is null || !frame.AsSpan().SequenceEqual(lastFrame) || now - lastSent > TimeSpan.FromSeconds(1)) && await k.Show(frame))
-            {
-                lastFrame = frame; lastSent = now;
-            }
-        }
+        await side.Show(() => Renderer.KeyFrame(s, p, now), now);
 
         if (now - lastStatusTick > TimeSpan.FromSeconds(30)) { lastStatusTick = now; PushStatus(force: true); } else PushStatus();
 
-        var animating = Renderer.KeysAnimating(s, p, now) || Renderer.DevicesAnimating(s, now);
+        var animating = side.KeysAnimating(s, p, now) || Renderer.DevicesAnimating(s, now);
         await wake.WaitAsync(animating ? TimeSpan.FromMilliseconds(50) : TimeSpan.FromMilliseconds(500), stop.Token).ContinueWith(_ => { });
     }
 }
 finally
 {
-    log.Note("stopping: releasing the keys and dials");
-    kb?.Dispose();
+    log.Note(side.External ? "stopping: releasing the dials and mouse (keyboard is external, nothing to release)" : "stopping: releasing the keys and dials");
+    side.Dispose();
     dials.Dispose();
     mouse.Dispose();
 }

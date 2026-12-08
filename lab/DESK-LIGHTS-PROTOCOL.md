@@ -37,7 +37,7 @@ The Stream Deck plugin (`streamdeck-info`, the brain) tells the helper (`lab/too
 {"type":"status","keys":"live","dials":"ours","seq":12,"error":null}
 ```
 
-- `keys`: `live`, `yielded` (Web Hub or another host has the keyboard), `unplugged`, `frozen` (the freeze policy tripped; needs a replug) or `absent` (no keyboard found).
+- `keys`: `live`, `yielded` (Web Hub or another host has the keyboard), `unplugged`, `frozen` (the freeze policy tripped; needs a replug), `absent` (no keyboard found) or `external` (the helper is in keyboard-off mode, below).
 - `dials`: `ours`, `not-ours` (Windows gave Dynamic Lighting control to another app, or our package isn't the background controller) or `absent`.
 - `seq`: the last scene applied, or `null`.
 - `error`: the last rejected line's reason, or `null`.
@@ -84,3 +84,13 @@ Validation stays all or nothing, and unknown top-level fields are still rejected
 - Cadence: a status is sent at once on connect, on any change of the other fields, immediately on lock/unlock, and immediately when `idleSeconds` crosses 600 in either direction. Otherwise every 30 s. So `idleSeconds` may lag up to 30 s behind reality (the crossing of 600 s itself is reported within about half a second). The plugin should treat `idleSeconds >= 600` or `locked` as away.
 
 **Helper → plugin events (v2):** `{"type":"key","usage":58}` is **not** sent. Key codes never leave the helper.
+
+## Keyboard-off mode (2026-12-08; helper side of moving the keyboard to GalleonCore's daemon)
+
+A setting makes the helper leave the keyboard completely alone, so another program (galleond) can be the only writer. Everything else is unchanged.
+
+- **Setting:** `%APPDATA%\DeskLights\settings.json`, JSON, read once at helper start. `{"keyboard":"off"}` = keyboard off; `{"keyboard":"on"}` or no file or no `keyboard` key = driven, exactly as above. Other keys are ignored. **A change needs a helper restart.**
+- **Fails safe:** a file that exists but is not valid JSON, not an object, empty, over 4 KiB, unreadable, or has a `keyboard` value other than `"on"`/`"off"` counts as **off**. Two programs on the keyboard is the failure the switch prevents; a wrongly dark keyboard is visible and harmless. The log says which case applied.
+- **With keyboard off the helper never:** opens the keyboard HID device, starts `Guard`, registers Raw Input (no typing glow), sends a Bragi command, or builds a key frame. There is nothing to release on exit.
+- **It still:** accepts `hello`, `heartbeat` and `scene` lines with the same all-or-nothing validation. A scene still has to carry `base`, `fkeys`, `typing` and the rest, and is rejected whole if wrong; `base`, `fkeys`, `copilot`, `strip`, `keysLevel` and `typing` are validated and then ignored. It drives `leftDial`, `rightDial` and `mouse` as above, keeps the 30 s stale fallback for those zones, and keeps the status cadence.
+- **Status:** `keys` is `"external"` (new value) and stays so whatever the keyboard is doing. The other fields (`dials`, `mouse`, `seq`, `error`, `idleSeconds`, `locked`) are as before.

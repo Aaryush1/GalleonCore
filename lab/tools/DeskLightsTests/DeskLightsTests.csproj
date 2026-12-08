@@ -9,6 +9,8 @@
   <ItemGroup>
     <Compile Include="..\DeskLights\Scene.cs" Link="Scene.cs" />
     <Compile Include="..\DeskLights\Renderer.cs" Link="Renderer.cs" />
+    <Compile Include="..\DeskLights\Settings.cs" Link="Settings.cs" />
+    <Compile Include="..\DeskLights\KeyboardSide.cs" Link="KeyboardSide.cs" />
     <ProjectReference Include="..\GalleonLink\GalleonLink.csproj" />
   </ItemGroup>
 </Project>
