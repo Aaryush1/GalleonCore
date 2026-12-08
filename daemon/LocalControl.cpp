@@ -134,7 +134,7 @@ std::optional<LocalCommand> parseKeySignal(const QJsonObject &object, const QStr
     const QJsonValue seconds = object.value(QStringLiteral("seconds"));
     if (!red || !green || !blue || !effect.isString() || !seconds.isDouble())
         return std::nullopt;
-    if (effect.toString() != QStringLiteral("steady") && effect.toString() != QStringLiteral("pulse"))
+    if (effect.toString() != QStringLiteral("steady") && effect.toString() != QStringLiteral("pulse") && effect.toString() != QStringLiteral("breathe"))
         return std::nullopt;
     const double length = seconds.toDouble();
     if (!(length >= 1.0) || length > LongestSignalSeconds) // also refuses NaN

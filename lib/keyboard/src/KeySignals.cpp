@@ -15,14 +15,25 @@ constexpr std::uint8_t scaled(std::uint8_t channel, double share)
     return static_cast<std::uint8_t>(std::clamp(std::lround(static_cast<double>(channel) * share), 0L, 255L));
 }
 
+// One breath of a cosine: 1 at the start, `lowest` half a period later, 1 again after a period. Smooth everywhere, so no jump where one cycle meets the next.
+double cosineBreath(double seconds, double period, double lowest)
+{
+    if (!std::isfinite(seconds) || seconds < 0)
+        return 1.0;
+    const double breath = 0.5 + 0.5 * std::cos(2.0 * std::numbers::pi * seconds / period); // 1 at the start, 0 half a period later
+    return lowest + (1.0 - lowest) * breath;
+}
+
 } // namespace
 
 double pulseShare(double seconds)
 {
-    if (!std::isfinite(seconds) || seconds < 0)
-        return 1.0;
-    const double breath = 0.5 + 0.5 * std::cos(2.0 * std::numbers::pi * seconds / PulsePeriodSeconds); // 1 at the start, 0 half a period later
-    return PulseLowestShare + (1.0 - PulseLowestShare) * breath;
+    return cosineBreath(seconds, PulsePeriodSeconds, PulseLowestShare);
+}
+
+double breatheShare(double seconds)
+{
+    return cosineBreath(seconds, BreathePeriodSeconds, BreatheLowestShare);
 }
 
 bool isValidClientName(const std::string &name)
@@ -103,7 +114,11 @@ std::vector<LedColor> SignalBoard::overlay(double now) const
     std::vector<LedColor> colours;
     colours.reserve(winners.size());
     for (const Entry *entry : winners) {
-        const double share = entry->effect == SignalEffect::Pulse ? pulseShare(now - entry->start) : 1.0;
+        double share = 1.0;
+        if (entry->effect == SignalEffect::Pulse)
+            share = pulseShare(now - entry->start);
+        else if (entry->effect == SignalEffect::Breathe)
+            share = breatheShare(now - entry->start);
         colours.push_back({entry->led, scaled(entry->colour.red, share), scaled(entry->colour.green, share), scaled(entry->colour.blue, share)});
     }
     return colours;

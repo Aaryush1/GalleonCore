@@ -8,6 +8,8 @@
 #include <QTest>
 
 #include <cmath>
+#include <limits>
+#include <numbers>
 
 using namespace galleon::keyboard;
 
@@ -32,6 +34,102 @@ class TestKeySignals : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    void aBreatheStartsFullSinksToAFifthHalfAPeriodLaterAndIsBackAfterFourSeconds()
+    {
+        QCOMPARE(BreathePeriodSeconds, 4.0);
+        QCOMPARE(BreatheLowestShare, 0.2);
+        QCOMPARE(breatheShare(0.0), 1.0);
+        QVERIFY(std::fabs(breatheShare(2.0) - 0.2) < 1e-9);
+        QVERIFY(std::fabs(breatheShare(4.0) - 1.0) < 1e-9);
+        QVERIFY(std::fabs(breatheShare(7 * 4.0) - 1.0) < 1e-9);
+        QVERIFY(std::fabs(breatheShare(7 * 4.0 + 2.0) - 0.2) < 1e-9);
+        for (int step = 0; step < 2000; ++step) {
+            const double t = step * 0.01;
+            QVERIFY(breatheShare(t) >= 0.2 - 1e-12);
+            QVERIFY(breatheShare(t) <= 1.0 + 1e-12);
+        }
+        QCOMPARE(breatheShare(-1.0), 1.0); // no time yet, or not a time: full, as for a pulse
+        QCOMPARE(breatheShare(std::nan("")), 1.0);
+        QCOMPARE(breatheShare(std::numeric_limits<double>::infinity()), 1.0);
+    }
+
+    void aBreatheHasNoJumpAnywhereNotEvenWhereOneCycleMeetsTheNext()
+    {
+        // The steepest slope of the curve is 0.8 * pi / 4 = 0.63 of the colour a second, so a millisecond may move it by 0.00063 and no more.
+        double previous = breatheShare(0.0);
+        for (int ms = 1; ms <= 12000; ++ms) {
+            const double now = breatheShare(ms / 1000.0);
+            QVERIFY2(std::fabs(now - previous) < 0.0007, qPrintable(QString::number(ms)));
+            previous = now;
+        }
+        QVERIFY(std::fabs(breatheShare(3.9999) - breatheShare(4.0001)) < 0.0001); // the meeting of two cycles
+        QVERIFY(std::fabs(breatheShare(7.9999) - breatheShare(8.0001)) < 0.0001);
+        for (int step = 0; step < 80; ++step) { // the same every cycle
+            const double t = step * 0.05;
+            QVERIFY(std::fabs(breatheShare(t) - breatheShare(t + 4.0)) < 1e-9);
+        }
+        for (int step = 0; step < 39; ++step) { // down in the first half, up in the second: one breath, no wobble
+            const double t = step * 0.05;
+            QVERIFY(breatheShare(t + 0.05) < breatheShare(t));
+        }
+        for (int step = 0; step < 39; ++step) {
+            const double t = 2.0 + step * 0.05;
+            QVERIFY(breatheShare(t + 0.05) > breatheShare(t));
+        }
+    }
+
+    void aBreatheIsSlowerThanAPulse()
+    {
+        QVERIFY(BreathePeriodSeconds > PulsePeriodSeconds);
+        QVERIFY(breatheShare(PulsePeriodSeconds / 2) > 0.6); // where a pulse is at its lowest, a breathe has hardly started to sink
+        QVERIFY(std::fabs(pulseShare(PulsePeriodSeconds / 2) - PulseLowestShare) < 1e-9);
+    }
+
+    void aBreatheSignalShowsItsColourBreathingOverFourSeconds()
+    {
+        SignalBoard board;
+        QCOMPARE(board.set("helper", 60, Amber, SignalEffect::Breathe, 100.0, 60.0), SignalBoard::Result::Ok);
+        QCOMPARE(colourOf(board.overlay(100.0), 60).red, std::uint8_t{255}); // full when it was asked for
+        const LedColor middle = colourOf(board.overlay(101.0), 60); // a quarter of a cycle: 60 % of the colour
+        QCOMPARE(middle.red, std::uint8_t{153});
+        QCOMPARE(middle.green, std::uint8_t{96});
+        QCOMPARE(middle.blue, std::uint8_t{0});
+        const LedColor low = colourOf(board.overlay(102.0), 60); // two seconds: a fifth
+        QCOMPARE(low.red, std::uint8_t{51});
+        QCOMPARE(low.green, std::uint8_t{32});
+        QCOMPARE(colourOf(board.overlay(104.0), 60).red, std::uint8_t{255}); // back to full after four seconds
+        QCOMPARE(colourOf(board.overlay(104.0), 60).green, std::uint8_t{160});
+        QVERIFY(board.overlay(160.0).empty()); // and it ends like any signal
+    }
+
+    void askingAgainForABreatheRestartsItsBreath()
+    {
+        SignalBoard board;
+        QCOMPARE(board.set("helper", 60, Amber, SignalEffect::Breathe, 0.0, 60.0), SignalBoard::Result::Ok);
+        QCOMPARE(colourOf(board.overlay(2.0), 60).red, std::uint8_t{51}); // at the bottom
+        QCOMPARE(board.set("helper", 60, Amber, SignalEffect::Breathe, 2.0, 60.0), SignalBoard::Result::Ok);
+        QCOMPARE(colourOf(board.overlay(2.0), 60).red, std::uint8_t{255}); // full again from the new start
+    }
+
+    void aPulseIsExactlyWhatItWasBeforeBreatheExisted()
+    {
+        QCOMPARE(PulsePeriodSeconds, 1.6);
+        QCOMPARE(PulseLowestShare, 0.2);
+        for (int step = 0; step < 270; ++step) {
+            const double t = step * 0.037;
+            const double expected = 0.2 + (1.0 - 0.2) * (0.5 + 0.5 * std::cos(2.0 * std::numbers::pi * t / 1.6));
+            QVERIFY2(std::fabs(pulseShare(t) - expected) < 1e-12, qPrintable(QString::number(t)));
+        }
+        SignalBoard board;
+        QCOMPARE(board.set("helper", 60, Amber, SignalEffect::Pulse, 100.0, 60.0), SignalBoard::Result::Ok);
+        QCOMPARE(colourOf(board.overlay(100.4), 60).red, std::uint8_t{153}); // a quarter of 1.6 s: 60 %
+        QCOMPARE(colourOf(board.overlay(100.8), 60).red, std::uint8_t{51});  // half of it: a fifth
+        QCOMPARE(colourOf(board.overlay(101.6), 60).red, std::uint8_t{255}); // a whole period: full
+        QCOMPARE(board.set("steady", 61, Amber, SignalEffect::Steady, 100.0, 60.0), SignalBoard::Result::Ok);
+        for (const double t : {100.0, 100.4, 100.8, 102.0, 130.0})
+            QCOMPARE(colourOf(board.overlay(t), 61).red, std::uint8_t{255}); // a steady one never moves
+    }
+
     void aPulseStartsFullBreathesDownToAFifthAndComesBack()
     {
         QCOMPARE(pulseShare(0.0), 1.0);

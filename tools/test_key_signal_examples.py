@@ -38,6 +38,17 @@ class KeySignalExampleTests(unittest.TestCase):
                          'Setze die Farbe in doppelte Anführungszeichen', 'Pon el color entre comillas dobles'):
             self.assertIn(sentence, html)
 
+    def test_the_three_effects_are_named_wherever_an_effect_is_named(self):
+        """steady, pulse and breathe: the interface table in all four languages of the pipe page, the doc, the tool's help and the places that check the word."""
+        html = (ROOT / 'site/key-signals.html').read_text(encoding='utf-8')
+        self.assertEqual(html.count('<code>breathe</code>'), 4, 'the Set table of each of the four languages names breathe')
+        self.assertEqual(html.count('<code>pulse</code>'), 4)
+        doc = (ROOT / 'docs/KEY_SIGNALS.md').read_text(encoding='utf-8')
+        self.assertIn('`steady`, `pulse` or `breathe`', doc)
+        self.assertIn('--effect steady\|pulse\|breathe', doc)
+        for name in ('tools/key-signal/KeySignalArgs.cpp', 'daemon/LocalControl.cpp', 'daemon/KeySignalsService.cpp', 'tools/windows/key-signal.ps1'):
+            self.assertIn('breathe', (ROOT / name).read_text(encoding='utf-8'), name)
+
     def test_the_check_itself_finds_a_bare_colour_and_lets_a_quoted_or_a_pattern_through(self):
         self.assertEqual(bare_colours('galleon-key-signal --key F3 --color #ff7800 --seconds 60'), ['--color #ff7800'])
         self.assertEqual(bare_colours('--color   #E53935'), ['--color   #E53935'])

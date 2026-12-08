@@ -77,6 +77,16 @@ std::optional<QStringList> keyNames(const QString &text, QString *error)
 
 } // namespace
 
+QString effectName(Effect effect)
+{
+    switch (effect) {
+    case Effect::Pulse: return QStringLiteral("pulse");
+    case Effect::Breathe: return QStringLiteral("breathe");
+    case Effect::Steady: break;
+    }
+    return QStringLiteral("steady");
+}
+
 QString usage(bool windows)
 {
     QString text = QStringLiteral(
@@ -89,7 +99,7 @@ QString usage(bool windows)
         "  --key NAME        the key, by its place on a QWERTY keyboard (F3, Left Control, W for the key engraved Z on an AZERTY one);\n"
         "                    several keys together, separated by commas (F3,F4,F5), up to 16, all with the same colour, effect and time\n"
         "  --color #rrggbb   its colour, in double quotes (a bare # starts a comment in bash and PowerShell); or --red, --green and --blue, each 0 to 255 (all three)\n"
-        "  --effect steady|pulse   steady (default) or breathing (a cycle of about 1.6 s)\n"
+        "  --effect steady|pulse|breathe   steady (default), pulsing fast (a cycle of about 1.6 s) or breathing slowly (a cycle of 4 s)\n"
         "  --seconds N       how long, 1 to 86400 (required)\n"
         "  --help            this text\n");
     if (windows) {
@@ -218,9 +228,12 @@ ParseResult parseArguments(const QStringList &args, bool windows)
         result.blue = *blue;
     }
     if (const auto effect = values.find(QStringLiteral("--effect")); effect != values.end()) {
-        if (effect->second != QStringLiteral("steady") && effect->second != QStringLiteral("pulse"))
-            return failure(QStringLiteral("--effect is steady or pulse"));
-        result.pulse = effect->second == QStringLiteral("pulse");
+        if (effect->second == QStringLiteral("pulse"))
+            result.effect = Effect::Pulse;
+        else if (effect->second == QStringLiteral("breathe"))
+            result.effect = Effect::Breathe;
+        else if (effect->second != QStringLiteral("steady"))
+            return failure(QStringLiteral("--effect is steady, pulse or breathe"));
     }
     const auto seconds = values.find(QStringLiteral("--seconds"));
     if (seconds == values.end())

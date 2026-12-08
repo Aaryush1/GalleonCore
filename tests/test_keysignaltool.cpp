@@ -99,7 +99,7 @@ private Q_SLOTS:
             QCOMPARE(a.red, 255);
             QCOMPARE(a.green, 120);
             QCOMPARE(a.blue, 0);
-            QVERIFY(a.pulse);
+            QCOMPARE(a.effect, Effect::Pulse);
             QCOMPARE(a.seconds, 600);
         }
     }
@@ -110,7 +110,7 @@ private Q_SLOTS:
         QVERIFY2(parsed.arguments.has_value(), qPrintable(parsed.error));
         QCOMPARE(argsOf(parsed).keys, (QStringList{"F3", "F4", "F5"})); // in the order named
         QCOMPARE(argsOf(parsed).green, 120);
-        QVERIFY(argsOf(parsed).pulse);
+        QCOMPARE(argsOf(parsed).effect, Effect::Pulse);
         QCOMPARE(argsOf(parsed).seconds, 90);
     }
 
@@ -192,11 +192,54 @@ private Q_SLOTS:
         }
     }
 
+    void theThreeEffectWordsAreReadAndNamedBack_data()
+    {
+        QTest::addColumn<QString>("word");
+        QTest::addColumn<int>("effect");
+        QTest::newRow("steady") << "steady" << static_cast<int>(Effect::Steady);
+        QTest::newRow("pulse") << "pulse" << static_cast<int>(Effect::Pulse);
+        QTest::newRow("breathe") << "breathe" << static_cast<int>(Effect::Breathe);
+    }
+    void theThreeEffectWordsAreReadAndNamedBack()
+    {
+        QFETCH(const QString, word);
+        QFETCH(const int, effect);
+        const auto parsed = parseArguments({"--key", "F3", "--color", "#ffffff", "--effect", word, "--seconds", "5"}, false);
+        QVERIFY2(parsed.arguments.has_value(), qPrintable(parsed.error));
+        QCOMPARE(static_cast<int>(argsOf(parsed).effect), effect);
+        QCOMPARE(effectName(argsOf(parsed).effect), word);
+    }
+
+    void anEffectThatIsNotOneOfTheThreeWordsIsRefusedWithAReasonNamingThem()
+    {
+        const auto equals = parseArguments({"--key=F3", "--color=#ffffff", "--effect=breathe", "--seconds=5"}, false); // the "--option=value" form too
+        QVERIFY2(equals.arguments.has_value(), qPrintable(equals.error));
+        QCOMPARE(argsOf(equals).effect, Effect::Breathe);
+        for (const char *word : {"Breathe", "breath", "breathing", "slow", ""}) {
+            const auto refused = parseArguments({"--key", "F3", "--color", "#ffffff", "--effect", word, "--seconds", "5"}, false);
+            QVERIFY2(!refused.arguments.has_value(), word);
+            QVERIFY(!refused.error.isEmpty());
+        }
+        const auto refused = parseArguments({"--key", "F3", "--color", "#ffffff", "--effect", "rainbow", "--seconds", "5"}, false);
+        QVERIFY(refused.error.contains(QStringLiteral("breathe"))); // the reason names the three words
+        QVERIFY(refused.error.contains(QStringLiteral("pulse")));
+        QVERIFY(refused.error.contains(QStringLiteral("steady")));
+    }
+
+    void theHelpNamesTheThreeEffects()
+    {
+        for (const bool windows : {false, true}) {
+            const QString text = usage(windows);
+            QVERIFY(text.contains(QStringLiteral("--effect steady|pulse|breathe")));
+            QVERIFY(text.contains(QStringLiteral("4 s")));
+        }
+    }
+
     void theEffectIsSteadyByDefault()
     {
         const auto parsed = parseArguments({"--key", "F3", "--color", "#ffffff", "--seconds", "5"}, false);
         QVERIFY(parsed.arguments.has_value());
-        QVERIFY(!argsOf(parsed).pulse);
+        QCOMPARE(argsOf(parsed).effect, Effect::Steady);
     }
 
     void aCommandLineThatIsNotWholeIsRefusedWithAReason_data()
@@ -299,6 +342,20 @@ private Q_SLOTS:
         const auto clearAll = parseArguments({"--clear-all"}, true);
         QCOMPARE(commandOf(argsOf(clearAll)).action, galleond::LocalAction::KeySignalClearAll);
         QCOMPARE(commandOf(argsOf(clearAll)).client, QStringLiteral("galleon-key-signal"));
+    }
+
+    void aBreatheReachesTheEndpointAsTheWordBreatheAndPulseStaysPulse()
+    {
+        for (const char *word : {"breathe", "pulse", "steady"}) {
+            const auto light = parseArguments({"--key", "F3", "--color", "#ff7800", "--effect", word, "--seconds", "600"}, true);
+            QVERIFY(light.arguments.has_value());
+            const galleond::LocalCommand command = commandOf(argsOf(light));
+            QCOMPARE(command.effect, QString::fromLatin1(word));
+            // What the server of galleond parses back: the same request, whole.
+            const auto reparsed = galleond::parseLocalCommand(galleond::encodeLocalCommand(command));
+            QVERIFY2(reparsed.has_value(), word);
+            QCOMPARE(reparsed.value_or(galleond::LocalCommand{}).effect, QString::fromLatin1(word));
+        }
     }
 
     void aCallWithSeveralKeysIsOneRequestForEachInTheOrderNamedAndClearAllIsOne()

@@ -16,7 +16,7 @@ class KeySignalsService;
 // `org.galleoncore.KeySignals`. Only these three methods, and nothing else: no property, no signal, no getter. The sender of a call is the unique name the bus
 // gives it, so a program's signals are its own and a program that leaves the bus has them taken away.
 //
-//   Set(key s, red i, green i, blue i, effect s, seconds d) -> s    "" when accepted, else why not. effect: "steady" or "pulse"; seconds: 1 to 86400
+//   Set(key s, red i, green i, blue i, effect s, seconds d) -> s    "" when accepted, else why not. effect: "steady", "pulse" or "breathe"; seconds: 1 to 86400
 //   Clear(key s) -> b                                               takes away this program's signal on that key
 //   ClearAll() -> b                                                 takes away every signal of this program
 //

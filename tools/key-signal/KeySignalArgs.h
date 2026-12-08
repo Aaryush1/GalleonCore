@@ -13,6 +13,12 @@ namespace keysignal {
 // What galleon-key-signal was asked to do. Pure: the arguments are read and checked here, nothing is sent (docs/KEY_SIGNALS.md describes the requests).
 enum class Verb : unsigned char { Light, Clear, ClearAll, Help };
 
+// How the key is lit: as it is, breathing fast ("urgent") or breathing slowly ("waiting for you, no hurry"). KeySignals.h has the timing of each.
+enum class Effect : unsigned char { Steady, Pulse, Breathe };
+
+// The word galleond is asked for: "steady", "pulse" or "breathe" (the same as --effect takes).
+[[nodiscard]] QString effectName(Effect effect);
+
 struct Arguments
 {
     Verb verb = Verb::Light;
@@ -22,7 +28,7 @@ struct Arguments
     int red = 0;
     int green = 0;
     int blue = 0;
-    bool pulse = false;
+    Effect effect = Effect::Steady;
     int seconds = 0; // 1 to 86400
     // Windows only: the endpoint cannot tell programs apart, so a signal belongs to a name that the program gives itself (docs/KEY_SIGNALS.md).
     QString client = QStringLiteral("galleon-key-signal");

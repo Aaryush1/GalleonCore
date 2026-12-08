@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-// "Signals": a program other than galleond asks for ONE key to be lit, in a colour, steady or pulsing, for a limited time ("F3 pulses amber until
+// "Signals": a program other than galleond asks for ONE key to be lit, in a colour, steady, pulsing or breathing, for a limited time ("F3 pulses amber until
 // cleared"), and galleond is still the only writer of the keyboard. Asked for by Aaryush1 on #111, whose own helper writes the keyboard today and so
 // cannot run beside galleond. This file is the pure model: the board of what is asked, and how it is drawn over a frame. Nothing is sent, read or
 // saved here, and the time is an argument.
@@ -28,7 +28,8 @@ namespace galleon::keyboard {
 
 enum class SignalEffect : std::uint8_t {
     Steady, // the colour as it is
-    Pulse   // the colour breathes between full and a fifth of it, one breath every PulsePeriodSeconds, from full at the moment it was asked for
+    Pulse,  // the colour breathes between full and a fifth of it, one breath every PulsePeriodSeconds, from full at the moment it was asked for
+    Breathe // the same movement, slowly: one breath every BreathePeriodSeconds, for "waiting for you, no hurry" (Pulse is for "urgent")
 };
 
 inline constexpr int MaxSignalClients = 8;
@@ -39,9 +40,14 @@ inline constexpr double MinSignalSeconds = 1.0;
 inline constexpr double MaxSignalSeconds = 24.0 * 60.0 * 60.0;
 inline constexpr double PulsePeriodSeconds = 1.6;
 inline constexpr double PulseLowestShare = 0.2;
+inline constexpr double BreathePeriodSeconds = 4.0;
+inline constexpr double BreatheLowestShare = 0.2;
 
 // How much of the colour a pulse shows `seconds` after it was asked for: 1 at the start, PulseLowestShare half a period later, back to 1 after a period. Pure.
 [[nodiscard]] double pulseShare(double seconds);
+
+// The same for a breathe: 1 at the start, BreatheLowestShare two seconds later, back to 1 after BreathePeriodSeconds. Pure.
+[[nodiscard]] double breatheShare(double seconds);
 
 // A name that identifies a client: 1 to MaxClientNameBytes bytes, printable ASCII only (no control character, no byte beyond 0x7E). Pure.
 [[nodiscard]] bool isValidClientName(const std::string &name);

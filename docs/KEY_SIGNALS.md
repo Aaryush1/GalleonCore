@@ -13,11 +13,19 @@ galleond can light single keys for other programs, so that an assistant, a calen
 
 ## What a program can and cannot do
 
-- It **sends** a colour for one key, for a time it chooses (1 second to 24 hours, mandatory). That is all.
+- It **sends** a colour for one key, for a time it chooses (1 second to 24 hours, mandatory), steady or moving (see "Effects"). That is all.
 - It **never receives** anything about the keyboard: not which keys are pressed, not what is lit, not a list of its own signals. There is no event, no property and no signal on this interface (AGENTS.md, "Security and privacy by design").
 - Its signals are its own (they belong to its D-Bus connection): it cannot take away another program's, and they are taken away when it leaves the bus, when the person switches the choice off, or when the live lighting stops.
 - They are drawn over the person's lighting at the brightness in force: dark during "lights off until morning". They are also drawn over the glow of the keys under the fingers (`docs/KEY_GLOW.md`), so what a program asked to show stays visible; that glow is a separate choice, in another file, and a program can neither switch it on nor learn anything about it.
 - Limits: 8 programs, 16 signals per program, 64 in all, 20 requests per second together. A refused request returns a sentence saying why.
+
+## Effects
+
+- `steady`: the colour as it is.
+- `pulse`: the colour breathes between its full value and a fifth of it, one cycle about every 1.6 s. For something urgent.
+- `breathe`: the same movement, slowly: one cycle every 4 s, between 20 % and 100 % of the colour. For something that waits for the person and is not urgent. Like `pulse` it starts at full colour when the signal is asked for, and asking again for the same key restarts it.
+
+All three are drawn over the lighting at its brightness, like any signal. Nothing here changes the frame rate of the keyboard: galleond already looks every 50 ms and only sends a frame that differs from the last one.
 
 ## Interface
 
@@ -25,7 +33,7 @@ Session bus, service `org.galleoncore.Deck`, object `/org/galleoncore/KeySignals
 
 | Method | Arguments | Returns |
 | --- | --- | --- |
-| `Set` | `key` s, `red` i, `green` i, `blue` i (0 to 255), `effect` s (`steady` or `pulse`), `seconds` d (1 to 86400) | `""` when accepted, else why not |
+| `Set` | `key` s, `red` i, `green` i, `blue` i (0 to 255), `effect` s (`steady`, `pulse` or `breathe`), `seconds` d (1 to 86400) | `""` when accepted, else why not |
 | `Clear` | `key` s | true if this program had a signal on that key |
 | `ClearAll` | | true if this program had any signal |
 
@@ -33,7 +41,7 @@ Session bus, service `org.galleoncore.Deck`, object `/org/galleoncore/KeySignals
 
 **The program has to stay on the bus.** A signal belongs to the connection that asked for it and goes when that connection closes. So a command that makes one call and exits (`busctl`, `gdbus`, `dbus-send`) lights nothing that lasts: its signal ends as soon as the command does. A client for this interface must keep its connection open for as long as the signals should last, and close it (or call `Clear` / `ClearAll`) to take them away. The seconds you give are the longest they can last, not a promise that they stay if the program leaves.
 
-To try a signal by hand there is the command-line tool below, and Bosun has a **"Try a signal" panel** (Keyboard tab, live lighting): click a key on the drawing, choose a colour, steady or pulse, and a time (10 s, 1 min, 10 min, 1 h), then "Light the key". It sends the same request as another program (on Linux through this D-Bus interface, so the signal goes when Bosun is closed; on Windows through the local endpoint as the client `bosun`). It still needs the box "Other programs may light keys" to be ticked and the live lighting to be on, and galleond's refusal, if any, is shown in its own words (on Windows nothing comes back).
+To try a signal by hand there is the command-line tool below, and Bosun has a **"Try a signal" panel** (Keyboard tab, live lighting): click a key on the drawing, choose a colour, steady or pulse (`breathe` is not in the panel yet: use the tool or the requests), and a time (10 s, 1 min, 10 min, 1 h), then "Light the key". It sends the same request as another program (on Linux through this D-Bus interface, so the signal goes when Bosun is closed; on Windows through the local endpoint as the client `bosun`). It still needs the box "Other programs may light keys" to be ticked and the live lighting to be on, and galleond's refusal, if any, is shown in its own words (on Windows nothing comes back).
 
 ## The command-line tool: `galleon-key-signal`
 
@@ -49,7 +57,7 @@ galleon-key-signal --key F3,F4,F5 --color "#ff7800" --seconds 60
 | --- | --- |
 | `--key NAME` | The key by its place on a QWERTY keyboard (`F3`, `Left Control`; `W` is the key engraved Z on an AZERTY keyboard). A key whose light was not measured is refused. **Several keys** are given together, separated by commas (`F3,F4,F5`; the plain spaces around a name are ignored), all with the same colour, effect and time. At most 16 (what galleond keeps for one program), none empty, none twice. |
 | `--color "#rrggbb"` | Its colour, **in double quotes**: a bare `#` starts a comment in bash and in PowerShell, and the command is cut there (`--color needs a value`). Double quotes work in bash, PowerShell and `cmd.exe`. Or `--red`, `--green` and `--blue`, each 0 to 255, all three. Not both forms. |
-| `--effect steady\|pulse` | Steady (default) or breathing (about 1.6 s a cycle). |
+| `--effect steady\|pulse\|breathe` | Steady (default), pulsing (about 1.6 s a cycle, urgent) or breathing slowly (4 s a cycle, 20 % to 100 %, "waiting for you"). |
 | `--seconds N` | How long, 1 to 86400. **Required**: a signal always has an end. |
 | `--help` | The usage. |
 | `--clear`, `--clear-all`, `--client NAME` | **Windows only** (below). |

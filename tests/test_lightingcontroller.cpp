@@ -1173,6 +1173,39 @@ private Q_SLOTS:
         QCOMPARE(service.set(":1.7", "F2", 1, 2, 3, "pulse", 60), QString());
     }
 
+    void breatheIsTakenAsAnEffectAndTheRefusalNamesAllThreeWords()
+    {
+        std::atomic<bool> allowed{true};
+        Rig rig;
+        galleond::KeySignalsService service(*rig.controller, [&allowed] { return allowed.load(); });
+        rig.hold();
+        QCOMPARE(service.set(":1.7", "F2", 1, 2, 3, "breathe", 60), QString());
+        QVERIFY(!service.set(":1.7", "F2", 1, 2, 3, "Breathe", 60).isEmpty()); // exactly the three words
+        QVERIFY(!service.set(":1.7", "F2", 1, 2, 3, "breathing", 60).isEmpty());
+        const QString refusal = service.set(":1.7", "F2", 1, 2, 3, "rainbow", 60);
+        QVERIFY(refusal.contains(QStringLiteral("steady")));
+        QVERIFY(refusal.contains(QStringLiteral("pulse")));
+        QVERIFY(refusal.contains(QStringLiteral("breathe")));
+        QCOMPARE(service.set(":1.7", "F3", 1, 2, 3, "steady", 60), QString());
+    }
+
+    void aBreatheAskedOfTheServiceBreathesOnTheKeyboardOverFourSeconds()
+    {
+        std::atomic<bool> allowed{true};
+        Rig rig;
+        galleond::KeySignalsService service(*rig.controller, [&allowed] { return allowed.load(); });
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.hold();
+        rig.advance(300);
+        QCOMPARE(service.set(":1.7", "F2", 200, 100, 50, "breathe", 600), QString());
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{200, 100, 50}), 3000); // F2 is LED 59: full when it was asked for
+        rig.advance(2000); // half a cycle of 4 s: a fifth of the colour (a pulse would be at 60 % here, a steady signal at full)
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{40, 20, 10}), 3000);
+        QCOMPARE(ledColour(rig.frame(), 58), (std::vector<std::uint8_t>{100, 200, 40})); // F1 is as it was
+        rig.advance(2000); // a whole cycle: full again (a pulse would be at its lowest)
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 59) == std::vector<std::uint8_t>{200, 100, 50}), 3000);
+    }
+
     // ---- the same service reached through the local endpoint of Windows (no reply there) ----
 
     void aProgramOnTheLocalEndpointLightsAKeyOnlyWhenAllowedAndItsClearTakesItAway()
