@@ -405,8 +405,14 @@ really shows. The plan, in three pieces, with the decision of the owner:
    tab, the Mode Jeu tab (`GamingPage` → `GameModePage`) and the effect editor (`KeysFxPanel` → `KeysFxColours` → `KeysFxPreview`). Before, only the keyboard
    tab drew the module's theme; the other two showed an empty module. The lit keys of the Mode Jeu drawing (the keys of the game) and the effect editor
    (the effect being edited) remain what they are: previews of what is edited, not of the real state. Test: `test_bosun`, one test comparing the three.
-3. **The exception of the game profiles** (to do): the drawing of the game being edited shows the effects of its own profile on the keyboard, while the module
-   stays the one of the single source of truth, in step with the other drawings.
+3. **The exception of the game profiles** (done, 8 December 2026: code and tests, not seen on a desktop): the drawing of the game being edited in the Mode Jeu
+   tab shows the effect chosen for the game on the keyboard (its background, moving as it does on the keys), with the keys of the game over it as the daemon does,
+   while the module stays the one of the single source of truth, in step with the other drawings. The effect is drawn by `KeysFxPreviewer`, a **read-only object
+   separate from the real state**: it reads a library file with the strict reader and answers its colours at a moment; it writes no file (never `active.keys-fx`),
+   plays nothing and has no way to reach galleond. `tools/test_preview_isolation.py` checks that its sources include and call nothing that writes or sends.
+   `test_keysfxpreviewer` checks that showing writes nothing and that a refused file shows nothing; a `test_bosun` test checks that choosing an effect for the
+   drawing saves nothing and plays nothing. Only the background is drawn: the reactions (glow, ripple) answer key presses, which a preview never observes.
+   The sampling of an effect (`KeysFxSampling`) is shared with the effect editor, so the two drawings agree.
 
 Rule for 3: the **preview of a game profile is a separate object from the real state, never written into it**, and nothing of it can reach the keyboard until
 the game really runs: the code of the preview has no path to a D-Bus call or to the local IPC, and a test checks that previewing sends no command.
