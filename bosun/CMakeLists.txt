@@ -18,6 +18,7 @@ add_library(bosun_core STATIC
     LightingRestoreStore.h LightingRestoreStore.cpp
     KeySignalsStore.h KeySignalsStore.cpp
     KeyGlowStore.h KeyGlowStore.cpp
+    ScreensaverFollowStore.h ScreensaverFollowStore.cpp
     KeysFxStore.h KeysFxStore.cpp
     FileHandoff.h FileHandoff.cpp
     ThemeOffer.h ThemeOffer.cpp

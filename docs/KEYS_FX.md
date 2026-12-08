@@ -438,4 +438,7 @@ Plan in three pieces, one pull request each:
    gives the previous appearance and effect back. The choice is `screensaver-follow.json` (`{"version":1,"allow":false,"variation":15}`), read like any file from disk
    (strict, 256 bytes at most, missing or damaged means off); galleond only reads it, Bosun will write it. Following never switches the live lighting on. Tests:
    `test_lightingcontroller` (follower and `followColours`), `test_screensaverfollowaccess`; fuzz target `fuzz_screensaver_follow`.
-3. **In Bosun** (to do): the switch, the amount of variation, and the preview in the drawing of the keyboard.
+3. **In Bosun** (done, setting only): in the Screensavers tab, a section "The keyboard follows the screensaver" with its state always shown (a switch, off by default) and
+   the amount of variation (none, a little, more: 0, 15 or 35 percent), written at each change to `screensaver-follow.json` by `ScreensaverFollowStore` (the file galleond
+   reads). The section is shown only where the live lighting exists. Tests: `test_screensaverfollowstore`, and two in `test_bosun`. The preview in the drawing of the
+   keyboard is not done: to see the result, play a screensaver with the live lighting on.
