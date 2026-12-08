@@ -192,20 +192,27 @@ private Q_SLOTS:
         }
     }
 
-    void theEffectIsSteadyPulseOrBreatheAndNothingElse()
+    void theThreeEffectWordsAreReadAndNamedBack_data()
     {
-        const struct
-        {
-            const char *word;
-            Effect effect;
-        } known[] = {{"steady", Effect::Steady}, {"pulse", Effect::Pulse}, {"breathe", Effect::Breathe}};
-        for (const auto &one : known) {
-            const auto parsed = parseArguments({"--key", "F3", "--color", "#ffffff", "--effect", one.word, "--seconds", "5"}, false);
-            QVERIFY2(parsed.arguments.has_value(), qPrintable(parsed.error));
-            QCOMPARE(argsOf(parsed).effect, one.effect);
-            QCOMPARE(effectName(argsOf(parsed).effect), QString::fromLatin1(one.word));
-        }
-        const auto equals = parseArguments({"--key=F3", "--color=#ffffff", "--effect=breathe", "--seconds=5"}, false);
+        QTest::addColumn<QString>("word");
+        QTest::addColumn<int>("effect");
+        QTest::newRow("steady") << "steady" << static_cast<int>(Effect::Steady);
+        QTest::newRow("pulse") << "pulse" << static_cast<int>(Effect::Pulse);
+        QTest::newRow("breathe") << "breathe" << static_cast<int>(Effect::Breathe);
+    }
+    void theThreeEffectWordsAreReadAndNamedBack()
+    {
+        QFETCH(const QString, word);
+        QFETCH(const int, effect);
+        const auto parsed = parseArguments({"--key", "F3", "--color", "#ffffff", "--effect", word, "--seconds", "5"}, false);
+        QVERIFY2(parsed.arguments.has_value(), qPrintable(parsed.error));
+        QCOMPARE(static_cast<int>(argsOf(parsed).effect), effect);
+        QCOMPARE(effectName(argsOf(parsed).effect), word);
+    }
+
+    void anEffectThatIsNotOneOfTheThreeWordsIsRefusedWithAReasonNamingThem()
+    {
+        const auto equals = parseArguments({"--key=F3", "--color=#ffffff", "--effect=breathe", "--seconds=5"}, false); // the "--option=value" form too
         QVERIFY2(equals.arguments.has_value(), qPrintable(equals.error));
         QCOMPARE(argsOf(equals).effect, Effect::Breathe);
         for (const char *word : {"Breathe", "breath", "breathing", "slow", ""}) {

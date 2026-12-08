@@ -16,7 +16,7 @@ constexpr std::uint8_t scaled(std::uint8_t channel, double share)
 }
 
 // One breath of a cosine: 1 at the start, `lowest` half a period later, 1 again after a period. Smooth everywhere, so no jump where one cycle meets the next.
-double breathShare(double seconds, double period, double lowest)
+double cosineBreath(double seconds, double period, double lowest)
 {
     if (!std::isfinite(seconds) || seconds < 0)
         return 1.0;
@@ -28,12 +28,12 @@ double breathShare(double seconds, double period, double lowest)
 
 double pulseShare(double seconds)
 {
-    return breathShare(seconds, PulsePeriodSeconds, PulseLowestShare);
+    return cosineBreath(seconds, PulsePeriodSeconds, PulseLowestShare);
 }
 
 double breatheShare(double seconds)
 {
-    return breathShare(seconds, BreathePeriodSeconds, BreatheLowestShare);
+    return cosineBreath(seconds, BreathePeriodSeconds, BreatheLowestShare);
 }
 
 bool isValidClientName(const std::string &name)
