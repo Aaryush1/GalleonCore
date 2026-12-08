@@ -70,6 +70,7 @@ add_library(galleond_core STATIC
     MatrixRing.h MatrixRing.cpp
     RingSettingsApplier.h RingSettingsApplier.cpp
     LedPositions.h LedPositions.cpp
+    ScreensaverLeds.h ScreensaverLeds.cpp
     WeatherPlace.h WeatherPlace.cpp
     SkySun.h SkySun.cpp
     InputActivity.h InputActivity.cpp KeyPressSource.h

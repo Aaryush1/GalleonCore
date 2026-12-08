@@ -416,3 +416,21 @@ really shows. The plan, in three pieces, with the decision of the owner:
 
 Rule for 3: the **preview of a game profile is a separate object from the real state, never written into it**, and nothing of it can reach the keyboard until
 the game really runs: the code of the preview has no path to a D-Bus call or to the local IPC, and a test checks that previewing sends no command.
+
+## The keyboard that follows the screensaver (8 December 2026, piece 1: the pure part)
+
+Idea of the owner (24 November, decided 8 December): while the module plays its screensaver video, the keyboard takes its colours from the same video, so the two
+look like one. Decisions: the colours come **by zones** (each LED takes the average colour of the zone of the image around it); the whole keyboard, the light bar
+included; some **random drift** so that a loop is never exactly the same twice; the frames are limited to what the keyboard can take (8 a second for now: that is what
+the live lighting draws; the maximum of the keyboard was not measured); when the screensaver stops, the keyboard goes back to what it showed before. It is off by
+default and visible in Bosun, it never runs when the live lighting is off, and it observes nothing about key presses: the colours come from the image alone.
+
+Plan in three pieces, one pull request each:
+1. **The pure part** (done: code and tests, nothing is connected yet): `daemon/ScreensaverLeds`. `zoneColours` stretches the image over the box of the LED places
+   (`data/devices/galleon-100-sd-led-positions.json`) and gives each LED the average of the zone around it (14 mm); `LedSmoother` glides towards the new colours (no
+   flicker) and drifts each LED around its colour with a deterministic noise (the same seed gives the same drift; a dark LED stays dark); `RateGate` lets at most so
+   many images through a second. The image comes from a decoder and is **untrusted**: its size is checked against its bytes and a limit (2048 pixels a side) before
+   anything is read. Time is an argument, so it is tested without waiting. Tests: `test_screensaverleds` (20, mutations caught); fuzz target `fuzz_screensaver_leds`.
+2. **In galleond** (to do): the screensaver controller hands the frame it already decodes (at most 8 a second) to the lighting through `Wiring.cpp`, the only place
+   where the Stream Deck side and the keyboard side meet; the keyboard side never calls the Stream Deck side.
+3. **In Bosun** (to do): the switch, the amount of variation, and the preview in the drawing of the keyboard.
