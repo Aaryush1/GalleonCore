@@ -1,0 +1,186 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Paul Woisard -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title data-localized="text" data-en="User guide · GalleonCore" data-fr="Guide d’utilisation · GalleonCore" data-de="Benutzerhandbuch · GalleonCore" data-es="Guía de uso · GalleonCore">User guide · GalleonCore</title>
+  <meta name="description" content="How to use Bosun, the settings application of GalleonCore: each tab explained." data-localized="content" data-en="How to use Bosun, the settings application of GalleonCore: each tab explained." data-fr="Comment utiliser Bosun, l’application de réglages de GalleonCore : chaque onglet expliqué." data-de="So benutzen Sie Bosun, die Einstellungs-App von GalleonCore: jeder Reiter erklärt." data-es="Cómo usar Bosun, la aplicación de ajustes de GalleonCore: cada pestaña explicada.">
+  <link rel="canonical" href="https://galleoncore.xyz/guide.html">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="legal.css">
+  <script src="privacy-consent.js" defer></script>
+</head>
+<body class="legal-page">
+  <div class="legal-wrap">
+    <header class="legal-head">
+      <a href="index.html"><img src="logo.svg" alt=""> GalleonCore</a>
+      <select class="lang-toggle" data-legal-lang-select aria-label="Language / Langue / Sprache / Idioma"><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option></select>
+    </header>
+    <main>
+      <article lang="en">
+        <h1>User guide</h1>
+        <p>Bosun is the settings window of GalleonCore. It edits what the keys of the Stream Deck module show and do, the wallpaper and the screensaver of its screen, the rings of the dials and the lighting of the keyboard. Every change is saved at once. Bosun never talks to the keyboard itself: the background service <code>galleond</code> does, which is why a bar at the bottom of the window says whether it is running (“Start it” starts it). This guide is a first version: it covers the window and the main tabs, and it grows with the software. The pictures were taken from a fresh installation, with the default themes.</p>
+        <p><em>This guide is being written: sections and pictures will be added tab by tab.</em></p>
+        <h2>In this guide</h2>
+        <ul>
+          <li><a href="#window-en">The window</a></li>
+          <li><a href="#theme-tabs-en">A theme tab: the keys of the module</a></li>
+          <li><a href="#keyboard-en">Keyboard</a></li>
+          <li><a href="#wallpapers-en">Wallpapers</a></li>
+          <li><a href="#widgets-en">Widgets</a></li>
+          <li><a href="#gaming-en">Gaming</a></li>
+          <li><a href="#screensavers-en">Screensavers</a></li>
+          <li><a href="#dials-en">Dials</a></li>
+        </ul>
+        <h2 id="window-en">The window</h2>
+        <p>Across the top are the tabs: first one tab per theme (the pages of keys of the module), then “+” to add a theme, then the fixed tabs Keyboard, Wallpapers, Widgets, Gaming, Screensavers and Dials. The language button at the top right switches the window between English, French, German and Spanish (or follows the system). The bar at the bottom says whether galleond is running, shows the firmware of the module, and has the “Start it” and “Updates” buttons.</p>
+        <h2 id="theme-tabs-en">A theme tab: the keys of the module</h2>
+        <p><img class="guide-shot" src="screenshots/guide/theme-tab.png" width="1240" height="740" loading="lazy" alt="Bosun, a theme tab showing its twelve keys and the settings of the tab"></p>
+        <p>Each theme tab shows the 12 keys of one page, as the module shows them. Click a key to choose what it does and shows; a key can open an application, send a media command or lead to another page. On the right, “This tab” sets the name and colour of the theme, moves or removes the tab, adds a “plus” page (12 more keys, reached from a “More” key) and chooses a wallpaper for this tab. “Share this tab” makes a <code>.gctheme</code> file with its keys and pictures to give to someone else.</p>
+        <h2 id="keyboard-en">Keyboard</h2>
+        <p><img class="guide-shot" src="screenshots/guide/keyboard.png" width="1240" height="740" loading="lazy" alt="Bosun, the Keyboard tab with its three modes and the brightness slider"></p>
+        <p>The lighting of the Corsair keyboard, in three modes listed on the left. <strong>Corsair mode (Legacy)</strong> leaves the lighting to the keyboard and the Corsair Web Hub; here you only set the keyboard’s own brightness, either with a manual slider in steps of 10 % or with a curve over 24 hours that galleond follows. <strong>GalleonCore mode</strong> is the live lighting: colours, a glow under the keys you press, ripples, and the switches that let programs light single keys. <strong>Custom effects</strong> lists the effects of <code>.keys-fx</code> files, lets you play, edit and export them. In the live lighting, nothing is written to the keyboard’s memory.</p>
+        <h2 id="wallpapers-en">Wallpapers</h2>
+        <p><img class="guide-shot" src="screenshots/guide/wallpapers.png" width="1240" height="740" loading="lazy" alt="Bosun, the Wallpapers tab with the catalogue of pictures"></p>
+        <p>The picture shown on the module’s screen when no track plays. Pick a category at the top to filter the catalogue, then click a picture: it is used at once when galleond runs, and again at the next start. The catalogue shown here is the one that comes with GalleonCore; your own pictures can be added from the same tab.</p>
+        <h2 id="widgets-en">Widgets</h2>
+        <p>The layout editor for the readings shown on the module (clock, system readings and similar). Arrange them in the tab; readings are collected live on your computer and may be unavailable on some systems.</p>
+        <h2 id="gaming-en">Gaming</h2>
+        <p><img class="guide-shot" src="screenshots/guide/gaming.png" width="1240" height="740" loading="lazy" alt="Bosun, the Gaming tab: recording software and game mode"></p>
+        <p>Two parts. <strong>Games and recording</strong> chooses the recording software: Automatic uses the Game Bar on Windows and OBS on Linux (for OBS, enable its WebSocket server and enter the port and password here; they stay on this computer). <strong>Game mode</strong> shows the artwork of the game that is running on the module, with FPS and CPU/GPU gauges when a capture is available. Gaming keys appear in the key selector only while a game is detected. The module’s screensaver stays off while a capture is active.</p>
+        <h2 id="screensavers-en">Screensavers</h2>
+        <p><img class="guide-shot" src="screenshots/guide/screensavers.png" width="1240" height="740" loading="lazy" alt="Bosun, the Screensavers tab with the keyboard-follows setting and the night mode"></p>
+        <p>A video spread over the module’s screen and keys after a time without use. Choose the delay (“Starts after”), the images per second (the module shows about 20 at most, screen and keys together) and whether it may start while a track plays. Two sections at the top: <strong>The keyboard follows the screensaver</strong> (off by default) makes each key and the light bar of the keyboard take the colour of the part of the picture around them, a little different from one key to the next; the variation can be none, a little or more, it only works while the live lighting is on, never during the night, and the keyboard goes back to what it showed when the screensaver stops. It only uses the colours of the video and reads nothing about the keys you press. <strong>Lights off until morning</strong> turns the module, the rings of the dials and (with the live lighting on) the keyboard dark until the time you choose, and galleond brings everything back by itself.</p>
+        <h2 id="dials-en">Dials</h2>
+        <p><img class="guide-shot" src="screenshots/guide/dials.png" width="1240" height="740" loading="lazy" alt="Bosun, the Dials tab with the level of the rings and their colours"></p>
+        <p>The two rings of light around the dials. The left one shows the colour of the theme and the right one is white for the player, unless you choose other colours below. “Lit” or “Out” switches the rings, and the level slider sets how strongly the colours are shown. When the right dial chooses the wallpaper its ring turns magenta, at the level set here but never under 30 %. With the rings out or at 0 %, nothing lights them.</p>
+      </article>
+      <article lang="fr">
+        <h1>Guide d’utilisation</h1>
+        <p>Bosun est la fenêtre de réglages de GalleonCore. Elle modifie ce que les touches du module Stream Deck affichent et font, le fond d’écran et l’économiseur d’écran du module, les anneaux des molettes et l’éclairage du clavier. Chaque changement est enregistré aussitôt. Bosun ne parle jamais au clavier lui-même : c’est le service <code>galleond</code> qui le fait, d’où la barre en bas de la fenêtre qui indique s’il fonctionne (« Start it » le démarre). Ce guide est une première version : il couvre la fenêtre et les principaux onglets, et il s’étoffera avec le logiciel. Les images viennent d’une installation neuve, avec les thèmes par défaut.</p>
+        <p><em>Ce guide est en cours d’écriture : des sections et des images seront ajoutées onglet par onglet.</em></p>
+        <h2>Dans ce guide</h2>
+        <ul>
+          <li><a href="#window-fr">La fenêtre</a></li>
+          <li><a href="#theme-tabs-fr">Un onglet de thème : les touches du module</a></li>
+          <li><a href="#keyboard-fr">Keyboard</a></li>
+          <li><a href="#wallpapers-fr">Wallpapers</a></li>
+          <li><a href="#widgets-fr">Widgets</a></li>
+          <li><a href="#gaming-fr">Gaming</a></li>
+          <li><a href="#screensavers-fr">Screensavers</a></li>
+          <li><a href="#dials-fr">Dials</a></li>
+        </ul>
+        <h2 id="window-fr">La fenêtre</h2>
+        <p>En haut, les onglets : d’abord un onglet par thème (les pages de touches du module), puis « + » pour ajouter un thème, puis les onglets fixes Keyboard, Wallpapers, Widgets, Gaming, Screensavers et Dials. Le bouton de langue en haut à droite fait passer la fenêtre de l’anglais au français, à l’allemand ou à l’espagnol (ou suit le système). La barre du bas indique si galleond fonctionne, affiche le micrologiciel du module et porte les boutons « Start it » et « Updates ».</p>
+        <h2 id="theme-tabs-fr">Un onglet de thème : les touches du module</h2>
+        <p><img class="guide-shot" src="screenshots/guide/theme-tab.png" width="1240" height="740" loading="lazy" alt="Bosun, un onglet de thème avec ses douze touches et les réglages de l’onglet"></p>
+        <p>Chaque onglet de thème montre les 12 touches d’une page, telles que le module les affiche. Cliquez sur une touche pour choisir ce qu’elle fait et affiche : elle peut ouvrir une application, envoyer une commande multimédia ou mener à une autre page. À droite, « This tab » règle le nom et la couleur du thème, déplace ou supprime l’onglet, ajoute une page « plus » (12 touches de plus, atteintes depuis une touche « Plus ») et choisit un fond d’écran pour cet onglet. « Share this tab » crée un fichier <code>.gctheme</code> avec ses touches et ses images, à donner à quelqu’un d’autre.</p>
+        <h2 id="keyboard-fr">Keyboard</h2>
+        <p><img class="guide-shot" src="screenshots/guide/keyboard.png" width="1240" height="740" loading="lazy" alt="Bosun, l’onglet Keyboard avec ses trois modes et le curseur de luminosité"></p>
+        <p>L’éclairage du clavier Corsair, en trois modes listés à gauche. <strong>Corsair mode (Legacy)</strong> laisse l’éclairage au clavier et au Corsair Web Hub ; vous ne réglez ici que la luminosité propre du clavier, avec un curseur manuel par pas de 10 % ou une courbe sur 24 heures que galleond suit. <strong>GalleonCore mode</strong> est l’éclairage en direct : couleurs, lueur sous les touches pressées, ondes, et les interrupteurs qui permettent à des programmes d’allumer des touches isolées. <strong>Custom effects</strong> liste les effets des fichiers <code>.keys-fx</code> et permet de les jouer, de les modifier et de les exporter. Dans l’éclairage en direct, rien n’est écrit dans la mémoire du clavier.</p>
+        <h2 id="wallpapers-fr">Wallpapers</h2>
+        <p><img class="guide-shot" src="screenshots/guide/wallpapers.png" width="1240" height="740" loading="lazy" alt="Bosun, l’onglet Wallpapers avec le catalogue d’images"></p>
+        <p>L’image affichée sur l’écran du module quand aucune piste n’est en lecture. Choisissez une catégorie en haut pour filtrer le catalogue, puis cliquez sur une image : elle est utilisée aussitôt si galleond fonctionne, et de nouveau au prochain démarrage. Le catalogue montré ici est celui livré avec GalleonCore ; vos propres images peuvent être ajoutées depuis le même onglet.</p>
+        <h2 id="widgets-fr">Widgets</h2>
+        <p>L’éditeur de la disposition des mesures affichées sur le module (horloge, relevés du système et similaires). Disposez-les dans l’onglet ; les relevés sont collectés en direct sur votre ordinateur et peuvent être indisponibles sur certains systèmes.</p>
+        <h2 id="gaming-fr">Gaming</h2>
+        <p><img class="guide-shot" src="screenshots/guide/gaming.png" width="1240" height="740" loading="lazy" alt="Bosun, l’onglet Gaming : logiciel d’enregistrement et mode jeu"></p>
+        <p>Deux parties. <strong>Games and recording</strong> choisit le logiciel d’enregistrement : Automatic utilise la Game Bar sous Windows et OBS sous Linux (pour OBS, activez son serveur WebSocket et saisissez ici le port et le mot de passe ; ils restent sur cet ordinateur). <strong>Game mode</strong> affiche sur le module l’illustration du jeu en cours, avec des jauges FPS et CPU/GPU quand une capture est disponible. Les touches de jeu n’apparaissent dans le sélecteur de touches que lorsqu’un jeu est détecté. L’économiseur d’écran du module reste éteint pendant une capture.</p>
+        <h2 id="screensavers-fr">Screensavers</h2>
+        <p><img class="guide-shot" src="screenshots/guide/screensavers.png" width="1240" height="740" loading="lazy" alt="Bosun, l’onglet Screensavers avec le réglage du clavier qui suit et le mode nuit"></p>
+        <p>Une vidéo étalée sur l’écran et les touches du module après un temps sans utilisation. Choisissez le délai (« Starts after »), le nombre d’images par seconde (le module en affiche une vingtaine au plus, écran et touches ensemble) et si elle peut démarrer pendant la lecture d’une piste. Deux sections en haut : <strong>The keyboard follows the screensaver</strong> (désactivé par défaut) fait prendre à chaque touche et à la barre lumineuse du clavier la couleur de la partie de l’image qui les entoure, un peu différente d’une touche à l’autre ; la variation peut être nulle, faible ou plus forte, cela ne marche que si l’éclairage en direct est activé, jamais pendant la nuit, et le clavier retrouve ce qu’il affichait quand l’économiseur s’arrête. Seules les couleurs de la vidéo sont utilisées : rien n’est lu sur les touches que vous pressez. <strong>Lights off until morning</strong> éteint le module, les anneaux des molettes et (éclairage en direct activé) le clavier jusqu’à l’heure choisie, et galleond remet tout de lui-même.</p>
+        <h2 id="dials-fr">Dials</h2>
+        <p><img class="guide-shot" src="screenshots/guide/dials.png" width="1240" height="740" loading="lazy" alt="Bosun, l’onglet Dials avec le niveau des anneaux et leurs couleurs"></p>
+        <p>Les deux anneaux de lumière autour des molettes. Celui de gauche montre la couleur du thème et celui de droite est blanc pour le lecteur, sauf si vous choisissez d’autres couleurs plus bas. « Lit » ou « Out » allume ou éteint les anneaux, et le curseur de niveau règle l’intensité des couleurs. Quand la molette de droite choisit le fond d’écran, son anneau devient magenta, au niveau réglé ici mais jamais sous 30 %. Anneaux éteints ou à 0 %, rien ne les allume.</p>
+      </article>
+      <article lang="de">
+        <h1>Benutzerhandbuch</h1>
+        <p>Bosun ist das Einstellungsfenster von GalleonCore. Es ändert, was die Tasten des Stream-Deck-Moduls anzeigen und tun, den Hintergrund und den Bildschirmschoner des Modulbildschirms, die Ringe der Drehregler und die Beleuchtung der Tastatur. Jede Änderung wird sofort gespeichert. Bosun spricht nie selbst mit der Tastatur: Das übernimmt der Hintergrunddienst <code>galleond</code>; deshalb zeigt eine Leiste unten im Fenster, ob er läuft („Start it“ startet ihn). Dieses Handbuch ist eine erste Version: Es behandelt das Fenster und die wichtigsten Reiter und wächst mit der Software. Die Bilder stammen von einer frischen Installation mit den Standardthemen.</p>
+        <p><em>Dieses Handbuch entsteht noch: Abschnitte und Bilder kommen Reiter für Reiter hinzu.</em></p>
+        <h2>In diesem Handbuch</h2>
+        <ul>
+          <li><a href="#window-de">Das Fenster</a></li>
+          <li><a href="#theme-tabs-de">Ein Themenreiter: die Tasten des Moduls</a></li>
+          <li><a href="#keyboard-de">Keyboard</a></li>
+          <li><a href="#wallpapers-de">Wallpapers</a></li>
+          <li><a href="#widgets-de">Widgets</a></li>
+          <li><a href="#gaming-de">Gaming</a></li>
+          <li><a href="#screensavers-de">Screensavers</a></li>
+          <li><a href="#dials-de">Dials</a></li>
+        </ul>
+        <h2 id="window-de">Das Fenster</h2>
+        <p>Oben stehen die Reiter: zuerst ein Reiter je Thema (die Tastenseiten des Moduls), dann „+“, um ein Thema hinzuzufügen, dann die festen Reiter Keyboard, Wallpapers, Widgets, Gaming, Screensavers und Dials. Die Sprachschaltfläche oben rechts schaltet das Fenster zwischen Englisch, Französisch, Deutsch und Spanisch um (oder folgt dem System). Die Leiste unten zeigt, ob galleond läuft, die Firmware des Moduls und die Schaltflächen „Start it“ und „Updates“.</p>
+        <h2 id="theme-tabs-de">Ein Themenreiter: die Tasten des Moduls</h2>
+        <p><img class="guide-shot" src="screenshots/guide/theme-tab.png" width="1240" height="740" loading="lazy" alt="Bosun, ein Themenreiter mit zwölf Tasten und den Reiter-Einstellungen"></p>
+        <p>Jeder Themenreiter zeigt die 12 Tasten einer Seite, so wie das Modul sie darstellt. Klicken Sie eine Taste an, um zu wählen, was sie tut und zeigt; sie kann eine Anwendung öffnen, einen Medienbefehl senden oder zu einer anderen Seite führen. Rechts legt „This tab“ Namen und Farbe des Themas fest, verschiebt oder entfernt den Reiter, fügt eine „Plus“-Seite hinzu (12 weitere Tasten, erreichbar über eine „More“-Taste) und wählt einen Hintergrund für diesen Reiter. „Share this tab“ erzeugt eine <code>.gctheme</code>-Datei mit seinen Tasten und Bildern zum Weitergeben.</p>
+        <h2 id="keyboard-de">Keyboard</h2>
+        <p><img class="guide-shot" src="screenshots/guide/keyboard.png" width="1240" height="740" loading="lazy" alt="Bosun, der Reiter Keyboard mit drei Modi und dem Helligkeitsregler"></p>
+        <p>Die Beleuchtung der Corsair-Tastatur in drei Modi, links aufgelistet. <strong>Corsair mode (Legacy)</strong> überlässt die Beleuchtung der Tastatur und dem Corsair Web Hub; hier stellen Sie nur die eigene Helligkeit der Tastatur ein, mit einem manuellen Regler in 10-%-Schritten oder mit einer 24-Stunden-Kurve, der galleond folgt. <strong>GalleonCore mode</strong> ist die Live-Beleuchtung: Farben, ein Leuchten unter den gedrückten Tasten, Wellen und die Schalter, mit denen Programme einzelne Tasten beleuchten dürfen. <strong>Custom effects</strong> listet die Effekte aus <code>.keys-fx</code>-Dateien und lässt sie abspielen, bearbeiten und exportieren. In der Live-Beleuchtung wird nichts in den Speicher der Tastatur geschrieben.</p>
+        <h2 id="wallpapers-de">Wallpapers</h2>
+        <p><img class="guide-shot" src="screenshots/guide/wallpapers.png" width="1240" height="740" loading="lazy" alt="Bosun, der Reiter Wallpapers mit dem Bilderkatalog"></p>
+        <p>Das Bild auf dem Bildschirm des Moduls, wenn kein Titel läuft. Wählen Sie oben eine Kategorie, um den Katalog zu filtern, und klicken Sie dann ein Bild an: Es wird sofort verwendet, wenn galleond läuft, und beim nächsten Start erneut. Der hier gezeigte Katalog wird mit GalleonCore geliefert; eigene Bilder lassen sich im selben Reiter hinzufügen.</p>
+        <h2 id="widgets-de">Widgets</h2>
+        <p>Der Layout-Editor für die Anzeigen auf dem Modul (Uhr, Systemwerte und Ähnliches). Ordnen Sie sie im Reiter an; die Werte werden live auf Ihrem Computer erfasst und sind auf manchen Systemen nicht verfügbar.</p>
+        <h2 id="gaming-de">Gaming</h2>
+        <p><img class="guide-shot" src="screenshots/guide/gaming.png" width="1240" height="740" loading="lazy" alt="Bosun, der Reiter Gaming: Aufnahmesoftware und Spielmodus"></p>
+        <p>Zwei Teile. <strong>Games and recording</strong> wählt die Aufnahmesoftware: Automatic nutzt unter Windows die Game Bar und unter Linux OBS (für OBS aktivieren Sie dessen WebSocket-Server und geben hier Port und Passwort ein; sie bleiben auf diesem Computer). <strong>Game mode</strong> zeigt auf dem Modul das Artwork des laufenden Spiels, mit FPS- und CPU/GPU-Anzeigen, wenn eine Aufzeichnung vorliegt. Spieltasten erscheinen im Tastenwähler nur, solange ein Spiel erkannt wird. Der Bildschirmschoner des Moduls bleibt während einer Aufzeichnung aus.</p>
+        <h2 id="screensavers-de">Screensavers</h2>
+        <p><img class="guide-shot" src="screenshots/guide/screensavers.png" width="1240" height="740" loading="lazy" alt="Bosun, der Reiter Screensavers mit der Tastatur-folgt-Einstellung und dem Nachtmodus"></p>
+        <p>Ein Video über Bildschirm und Tasten des Moduls nach einer Zeit ohne Benutzung. Wählen Sie die Verzögerung („Starts after“), die Bilder pro Sekunde (das Modul zeigt höchstens etwa 20, Bildschirm und Tasten zusammen) und ob er starten darf, während ein Titel läuft. Zwei Abschnitte oben: <strong>The keyboard follows the screensaver</strong> (standardmäßig aus) lässt jede Taste und die Lichtleiste der Tastatur die Farbe des Bildteils in ihrer Umgebung annehmen, von Taste zu Taste leicht verschieden; die Abweichung kann keine, gering oder stärker sein, es wirkt nur bei eingeschalteter Live-Beleuchtung, nie in der Nacht, und die Tastatur zeigt wieder, was sie vorher zeigte, wenn der Bildschirmschoner endet. Es werden nur die Farben des Videos verwendet: Über die Tasten, die Sie drücken, wird nichts gelesen. <strong>Lights off until morning</strong> dunkelt Modul, Drehregler-Ringe und (bei Live-Beleuchtung) die Tastatur bis zur gewählten Uhrzeit ab; galleond stellt alles selbst wieder her.</p>
+        <h2 id="dials-de">Dials</h2>
+        <p><img class="guide-shot" src="screenshots/guide/dials.png" width="1240" height="740" loading="lazy" alt="Bosun, der Reiter Dials mit dem Pegel der Ringe und ihren Farben"></p>
+        <p>Die beiden Lichtringe um die Drehregler. Der linke zeigt die Farbe des Themas, der rechte ist weiß für den Player, solange Sie unten keine anderen Farben wählen. „Lit“ oder „Out“ schaltet die Ringe, und der Pegelregler bestimmt, wie stark die Farben gezeigt werden. Wählt der rechte Regler den Hintergrund, wird sein Ring magenta, mit dem hier eingestellten Pegel, aber nie unter 30 %. Bei ausgeschalteten Ringen oder bei 0 % leuchtet nichts.</p>
+      </article>
+      <article lang="es">
+        <h1>Guía de uso</h1>
+        <p>Bosun es la ventana de ajustes de GalleonCore. Cambia lo que muestran y hacen las teclas del módulo Stream Deck, el fondo y el protector de pantalla del módulo, los anillos de los diales y la iluminación del teclado. Cada cambio se guarda al instante. Bosun nunca habla con el teclado por sí mismo: lo hace el servicio <code>galleond</code>, por eso una barra al pie de la ventana indica si está en marcha («Start it» lo inicia). Esta guía es una primera versión: cubre la ventana y las pestañas principales, y crecerá con el programa. Las imágenes proceden de una instalación nueva, con los temas por defecto.</p>
+        <p><em>Esta guía se está escribiendo: se añadirán secciones e imágenes pestaña por pestaña.</em></p>
+        <h2>En esta guía</h2>
+        <ul>
+          <li><a href="#window-es">La ventana</a></li>
+          <li><a href="#theme-tabs-es">Una pestaña de tema: las teclas del módulo</a></li>
+          <li><a href="#keyboard-es">Keyboard</a></li>
+          <li><a href="#wallpapers-es">Wallpapers</a></li>
+          <li><a href="#widgets-es">Widgets</a></li>
+          <li><a href="#gaming-es">Gaming</a></li>
+          <li><a href="#screensavers-es">Screensavers</a></li>
+          <li><a href="#dials-es">Dials</a></li>
+        </ul>
+        <h2 id="window-es">La ventana</h2>
+        <p>Arriba están las pestañas: primero una por tema (las páginas de teclas del módulo), luego «+» para añadir un tema y después las pestañas fijas Keyboard, Wallpapers, Widgets, Gaming, Screensavers y Dials. El botón de idioma de arriba a la derecha cambia la ventana entre inglés, francés, alemán y español (o sigue al sistema). La barra inferior indica si galleond está en marcha, muestra el firmware del módulo y tiene los botones «Start it» y «Updates».</p>
+        <h2 id="theme-tabs-es">Una pestaña de tema: las teclas del módulo</h2>
+        <p><img class="guide-shot" src="screenshots/guide/theme-tab.png" width="1240" height="740" loading="lazy" alt="Bosun, una pestaña de tema con sus doce teclas y los ajustes de la pestaña"></p>
+        <p>Cada pestaña de tema muestra las 12 teclas de una página, tal como las muestra el módulo. Haga clic en una tecla para elegir qué hace y qué muestra; puede abrir una aplicación, enviar una orden multimedia o llevar a otra página. A la derecha, «This tab» fija el nombre y el color del tema, mueve o elimina la pestaña, añade una página «plus» (12 teclas más, a las que se llega desde una tecla «More») y elige un fondo para esta pestaña. «Share this tab» crea un archivo <code>.gctheme</code> con sus teclas e imágenes para dárselo a otra persona.</p>
+        <h2 id="keyboard-es">Keyboard</h2>
+        <p><img class="guide-shot" src="screenshots/guide/keyboard.png" width="1240" height="740" loading="lazy" alt="Bosun, la pestaña Keyboard con sus tres modos y el control de brillo"></p>
+        <p>La iluminación del teclado Corsair, en tres modos listados a la izquierda. <strong>Corsair mode (Legacy)</strong> deja la iluminación al teclado y a Corsair Web Hub; aquí solo ajusta el brillo propio del teclado, con un control manual en pasos del 10 % o con una curva de 24 horas que galleond sigue. <strong>GalleonCore mode</strong> es la iluminación en directo: colores, un brillo bajo las teclas pulsadas, ondas y los interruptores que permiten a los programas iluminar teclas sueltas. <strong>Custom effects</strong> lista los efectos de los archivos <code>.keys-fx</code> y permite reproducirlos, editarlos y exportarlos. En la iluminación en directo no se escribe nada en la memoria del teclado.</p>
+        <h2 id="wallpapers-es">Wallpapers</h2>
+        <p><img class="guide-shot" src="screenshots/guide/wallpapers.png" width="1240" height="740" loading="lazy" alt="Bosun, la pestaña Wallpapers con el catálogo de imágenes"></p>
+        <p>La imagen que se muestra en la pantalla del módulo cuando no suena ninguna pista. Elija una categoría arriba para filtrar el catálogo y haga clic en una imagen: se usa al instante si galleond está en marcha y de nuevo en el próximo inicio. El catálogo mostrado aquí es el que se entrega con GalleonCore; sus propias imágenes se pueden añadir desde la misma pestaña.</p>
+        <h2 id="widgets-es">Widgets</h2>
+        <p>El editor de la disposición de las lecturas que muestra el módulo (reloj, datos del sistema y similares). Colóquelas en la pestaña; las lecturas se recogen en directo en su equipo y pueden no estar disponibles en algunos sistemas.</p>
+        <h2 id="gaming-es">Gaming</h2>
+        <p><img class="guide-shot" src="screenshots/guide/gaming.png" width="1240" height="740" loading="lazy" alt="Bosun, la pestaña Gaming: software de grabación y modo juego"></p>
+        <p>Dos partes. <strong>Games and recording</strong> elige el software de grabación: Automatic usa la Game Bar en Windows y OBS en Linux (para OBS, active su servidor WebSocket e indique aquí el puerto y la contraseña; se quedan en este equipo). <strong>Game mode</strong> muestra en el módulo la ilustración del juego en curso, con indicadores de FPS y CPU/GPU cuando hay una captura. Las teclas de juego solo aparecen en el selector de teclas mientras se detecta un juego. El protector de pantalla del módulo permanece apagado durante una captura.</p>
+        <h2 id="screensavers-es">Screensavers</h2>
+        <p><img class="guide-shot" src="screenshots/guide/screensavers.png" width="1240" height="740" loading="lazy" alt="Bosun, la pestaña Screensavers con el ajuste del teclado que sigue y el modo noche"></p>
+        <p>Un vídeo extendido sobre la pantalla y las teclas del módulo tras un tiempo sin uso. Elija el retraso («Starts after»), las imágenes por segundo (el módulo muestra unas 20 como máximo, pantalla y teclas juntas) y si puede empezar mientras suena una pista. Dos secciones arriba: <strong>The keyboard follows the screensaver</strong> (desactivado por defecto) hace que cada tecla y la barra de luz del teclado tomen el color de la parte de la imagen que las rodea, algo distinto de una tecla a otra; la variación puede ser ninguna, poca o más, solo actúa con la iluminación en directo activada, nunca durante la noche, y el teclado vuelve a lo que mostraba cuando el protector se detiene. Solo se usan los colores del vídeo: no se lee nada de las teclas que pulsa. <strong>Lights off until morning</strong> apaga el módulo, los anillos de los diales y (con la iluminación en directo) el teclado hasta la hora elegida, y galleond lo restablece todo por sí mismo.</p>
+        <h2 id="dials-es">Dials</h2>
+        <p><img class="guide-shot" src="screenshots/guide/dials.png" width="1240" height="740" loading="lazy" alt="Bosun, la pestaña Dials con el nivel de los anillos y sus colores"></p>
+        <p>Los dos anillos de luz alrededor de los diales. El izquierdo muestra el color del tema y el derecho es blanco para el reproductor, salvo que elija otros colores más abajo. «Lit» u «Out» enciende o apaga los anillos, y el control de nivel fija la intensidad de los colores. Cuando el dial derecho elige el fondo, su anillo se vuelve magenta, al nivel fijado aquí pero nunca por debajo del 30 %. Con los anillos apagados o al 0 %, nada los ilumina.</p>
+      </article>
+    </main>
+    <footer class="legal-links">
+      <a href="index.html"><span lang="en">Home</span><span lang="fr">Accueil</span><span lang="de">Startseite</span><span lang="es">Inicio</span></a>
+      <a href="privacy.html"><span lang="en">Privacy</span><span lang="fr">Confidentialité</span><span lang="de">Datenschutz</span><span lang="es">Privacidad</span></a>
+      <a href="terms.html"><span lang="en">Terms of use</span><span lang="fr">CGU</span><span lang="de">Nutzungsbedingungen</span><span lang="es">Condiciones de uso</span></a>
+      <button type="button" data-open-privacy-choices><span lang="en">Privacy choices</span><span lang="fr">Choix de confidentialité</span><span lang="de">Datenschutzeinstellungen</span><span lang="es">Opciones de privacidad</span></button>
+    </footer>
+  </div>
+</body>
+</html>

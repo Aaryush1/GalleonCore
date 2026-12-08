@@ -59,3 +59,4 @@ body.legal-page { margin: 0; background: var(--page); color: var(--ink); font: 1
 .legal-page table.spec th, .legal-page table.spec td { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
 .legal-page a.button { display: inline-block; padding: 9px 16px; border: 2px solid currentColor; border-radius: 6px; color: inherit; font-weight: 600; text-decoration: none; }
 .legal-page a.button:hover, .legal-page a.button:focus-visible { background: var(--ink); color: var(--page); }
+.legal-page img.guide-shot { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
