@@ -9,6 +9,7 @@
 #include "PagesController.h"
 #include "ScreenController.h"
 #include "ScreensaverController.h"
+#include "ScreensaverFollower.h"
 
 namespace galleond {
 
@@ -35,6 +36,12 @@ void connectGameToEffect(ScreenController &screen, KeysFxApplier &applier)
     KeysFxApplier *fx = &applier;
     QObject::connect(&screen, &ScreenController::gameEffectChanged, fx, [fx](const std::optional<QString> &file) { fx->setGameEffect(file); });
     fx->setGameEffect(screen.gameEffectWanted());
+}
+
+void connectScreensaverToKeyboard(ScreensaverController &screensaver, ScreensaverFollower &follower)
+{
+    QObject::connect(&screensaver, &ScreensaverController::frameShown, &follower, &ScreensaverFollower::onFrame);
+    QObject::connect(&screensaver, &ScreensaverController::activeChanged, &follower, &ScreensaverFollower::setScreensaverActive);
 }
 
 void connectPagesToScreen(PagesController &pages, ScreenController &screen)

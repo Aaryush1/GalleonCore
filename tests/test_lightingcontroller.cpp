@@ -10,6 +10,8 @@
 #include "BrightnessCurve.h"
 #include "LightingAppearanceApplier.h"
 #include "KeysFxApplier.h"
+#include "ScreensaverFollower.h"
+#include "LedPositions.h"
 #include "SvgSamples.h"
 #include "KeysFxFile.h"
 #include "KeySignalsAccess.h"
@@ -213,6 +215,28 @@ struct Rig
         QTRY_VERIFY_WITH_TIMEOUT(controller->state() == QStringLiteral("listening"), 3000);
         advance(4000);
         QTRY_VERIFY_WITH_TIMEOUT(controller->state() == QStringLiteral("holding"), 3000);
+    }
+};
+
+// The follower: the keyboard side of the screensaver, fed by pictures and the start and end of the screensaver, with a clock and a choice of the test's own.
+struct FollowerRig
+{
+    Rig rig;
+    double seconds = 0.0;
+    galleond::ScreensaverFollowChoice choice{.allow = true, .variation = 0};
+    std::unique_ptr<galleond::ScreensaverFollower> follower;
+    FollowerRig()
+    {
+        follower = std::make_unique<galleond::ScreensaverFollower>(
+            *rig.controller, galleond::builtInLedPositions(), [this] { return choice; }, 1U, [this] { return seconds; });
+    }
+    static QByteArray picture(int width, int height, galleon::keyboard::Rgb colour)
+    {
+        QByteArray bytes;
+        bytes.reserve(static_cast<qsizetype>(width) * height * 3);
+        for (int i = 0; i < width * height; ++i)
+            bytes.append(static_cast<char>(colour.red)).append(static_cast<char>(colour.green)).append(static_cast<char>(colour.blue));
+        return bytes;
     }
 };
 
@@ -1836,6 +1860,135 @@ private Q_SLOTS:
         QVERIFY(QFile::remove(path));
         applier.onFileMaybeChanged();
         QVERIFY(!rig.controller->keysFx().has_value());
+    }
+
+    // ---- the keyboard that follows a picture (docs/KEYS_FX.md, "The keyboard that follows the screensaver")
+
+    static galleon::keyboard::KeysFxLedColours colourEverywhere(galleon::keyboard::Rgb colour)
+    {
+        galleon::keyboard::KeysFxLedColours colours;
+        colours.fill(colour);
+        return colours;
+    }
+    static bool ledShows(Rig &rig, int led, const std::vector<std::uint8_t> &colour)
+    {
+        return ledColour(rig.frame(), led) == colour;
+    }
+
+    void theKeyboardShowsThePictureItFollowsAndTheAppearanceComesBackWhenItStops()
+    {
+        Rig rig;
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.hold();
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(rig, 58, {100, 200, 40}), 3000);
+        rig.advance(300);
+        QVERIFY(rig.controller->followColours(colourEverywhere({10, 20, 30})));
+        QVERIFY(rig.controller->following());
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(rig, 58, {10, 20, 30}), 3000);
+        rig.advance(300);
+        rig.controller->stopFollowing();
+        QVERIFY(!rig.controller->following());
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(rig, 58, {100, 200, 40}), 3000);
+    }
+
+    void followingNeverSwitchesTheLightingOnAndShowsNothingAtNight()
+    {
+        Rig rig;
+        QVERIFY(!rig.controller->followColours(colourEverywhere({10, 20, 30}))); // off: nothing is switched on for it
+        QCOMPARE(rig.journal.count("opener"), 0);
+        QVERIFY(!rig.controller->following());
+        rig.hold();
+        rig.controller->setNight(true);
+        QVERIFY(!rig.controller->followColours(colourEverywhere({10, 20, 30}))); // the night is black whatever a picture says
+        QVERIFY(!rig.controller->following());
+    }
+
+    void stoppingTheFollowingLeavesAToolsSceneAlone()
+    {
+        Rig rig;
+        rig.hold();
+        QVERIFY(rig.controller->SetLed(58, 1, 2, 3)); // a tool asked for the keys
+        rig.controller->stopFollowing();              // nothing was following: the tool's scene stays
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(rig, 58, {1, 2, 3}), 3000);
+        rig.advance(300);
+        QVERIFY(rig.controller->followColours(colourEverywhere({10, 20, 30})));
+        QVERIFY(rig.controller->SetLed(58, 4, 5, 6)); // a tool takes the keys from the following
+        QVERIFY(!rig.controller->following());
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(rig, 58, {4, 5, 6}), 3000);
+    }
+
+    void theEffectThatWasPlayingKeepsPlayingAfterTheFollowing()
+    {
+        const QTemporaryDir dir;
+        writeEffectFile(dir.filePath("active.keys-fx"), namedEffect("active"));
+        Rig rig;
+        const KeysFxApplier applier(*rig.controller, dir.filePath("active.keys-fx"));
+        rig.hold();
+        QCOMPARE(effectNamed(rig), QStringLiteral("active"));
+        QVERIFY(rig.controller->followColours(colourEverywhere({10, 20, 30})));
+        rig.controller->stopFollowing();
+        QCOMPARE(effectNamed(rig), QStringLiteral("active")); // following does not touch which effect is chosen
+    }
+
+    void theKeyboardFollowsTheScreensaverOnlyWhenThePersonChoseIt()
+    {
+        FollowerRig f;
+        f.choice.allow = false; // the default: off
+        f.rig.hold();
+        f.follower->setScreensaverActive(true);
+        f.follower->onFrame(FollowerRig::picture(72, 38, {10, 20, 30}), 72, 38);
+        QVERIFY(!f.rig.controller->following());
+        QVERIFY(!f.follower->following());
+        QTest::qWait(100);
+        QVERIFY(!ledShows(f.rig, 58, {10, 20, 30}));
+    }
+
+    void thePicturesOfTheVideoReachTheKeysWhileItPlaysAndTheKeysAreGivenBackWhenItEnds()
+    {
+        FollowerRig f;
+        QVERIFY(f.rig.controller->setAppearance(colourAppearance()));
+        f.rig.hold();
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(f.rig, 58, {100, 200, 40}), 3000);
+        QVERIFY(std::ranges::any_of(galleond::builtInLedPositions(), [](const auto &p) { return p.led == 58; }));
+        f.rig.advance(300);
+        f.follower->setScreensaverActive(true);
+        QVERIFY(f.follower->following());
+        f.follower->onFrame(FollowerRig::picture(72, 38, {10, 20, 30}), 72, 38);
+        QVERIFY(f.rig.controller->following());
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(f.rig, 58, {10, 20, 30}), 3000);
+        f.rig.advance(300);
+        f.follower->setScreensaverActive(false);
+        QVERIFY(!f.rig.controller->following());
+        QVERIFY(!f.follower->following());
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(f.rig, 58, {100, 200, 40}), 3000);
+    }
+
+    void aPictureThatComesTooSoonIsDroppedAndAPictureThatDoesNotFitIsNeverShown()
+    {
+        FollowerRig f;
+        f.rig.hold();
+        f.follower->setScreensaverActive(true);
+        f.follower->onFrame(FollowerRig::picture(72, 38, {10, 20, 30}), 72, 38);
+        QTRY_VERIFY_WITH_TIMEOUT(ledShows(f.rig, 58, {10, 20, 30}), 3000);
+        f.rig.advance(300);
+        f.seconds = 0.01; // 10 ms later: more than 8 a second
+        f.follower->onFrame(FollowerRig::picture(72, 38, {200, 0, 0}), 72, 38);
+        QTest::qWait(100);
+        QVERIFY(ledShows(f.rig, 58, {10, 20, 30})); // dropped
+        f.seconds = 0.5;
+        f.follower->onFrame(FollowerRig::picture(72, 38, {200, 0, 0}).left(100), 72, 38); // the bytes do not fit the size
+        f.follower->onFrame(FollowerRig::picture(72, 38, {200, 0, 0}), 0, 38);
+        QTest::qWait(100);
+        QVERIFY(ledShows(f.rig, 58, {10, 20, 30})); // refused: nothing changed
+    }
+
+    void theFollowerDoesNothingWhileTheLightingIsOffAndNeverSwitchesItOn()
+    {
+        FollowerRig f;
+        f.follower->setScreensaverActive(true);
+        f.follower->onFrame(FollowerRig::picture(72, 38, {10, 20, 30}), 72, 38);
+        QCOMPARE(f.rig.journal.count("opener"), 0);
+        QVERIFY(!f.rig.controller->following());
     }
 
     // ---- the effect of a game (docs/KEYS_FX.md, "An effect per game"), played by the same applier

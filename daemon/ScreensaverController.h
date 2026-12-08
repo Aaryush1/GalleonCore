@@ -88,6 +88,8 @@ Q_SIGNALS:
     // True when the screensaver starts, false when it ends: the other
     // controllers stop drawing and draw again.
     void activeChanged(bool active);
+    // The picture that was just shown on the module (RGB888 of the whole canvas), for whoever follows it: the keyboard (Wiring.cpp). The bytes are shared, not copied.
+    void frameShown(const QByteArray &rgb, int width, int height);
 
 private:
     void onIdle();

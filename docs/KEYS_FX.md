@@ -431,6 +431,11 @@ Plan in three pieces, one pull request each:
    flicker) and drifts each LED around its colour with a deterministic noise (the same seed gives the same drift; a dark LED stays dark); `RateGate` lets at most so
    many images through a second. The image comes from a decoder and is **untrusted**: its size is checked against its bytes and a limit (2048 pixels a side) before
    anything is read. Time is an argument, so it is tested without waiting. Tests: `test_screensaverleds` (20, mutations caught); fuzz target `fuzz_screensaver_leds`.
-2. **In galleond** (to do): the screensaver controller hands the frame it already decodes (at most 8 a second) to the lighting through `Wiring.cpp`, the only place
-   where the Stream Deck side and the keyboard side meet; the keyboard side never calls the Stream Deck side.
+2. **In galleond** (done: code and tests; nothing in Bosun yet, so it stays off): `ScreensaverController` announces each frame it already decodes (`frameShown`);
+   `ScreensaverFollower` (keyboard side) lets at most 8 a second through, takes the zone colours, smooths them and hands them to `LightingController::followColours`,
+   which shows them as the base picture under the key signals and glow (the same "tool scene" slot as a tool, so night still silences it). `Wiring.cpp` is the only
+   place where the Stream Deck side and the keyboard side meet; the keyboard side never calls the Stream Deck side. When the screensaver stops, `stopFollowing`
+   gives the previous appearance and effect back. The choice is `screensaver-follow.json` (`{"version":1,"allow":false,"variation":15}`), read like any file from disk
+   (strict, 256 bytes at most, missing or damaged means off); galleond only reads it, Bosun will write it. Following never switches the live lighting on. Tests:
+   `test_lightingcontroller` (follower and `followColours`), `test_screensaverfollowaccess`; fuzz target `fuzz_screensaver_follow`.
 3. **In Bosun** (to do): the switch, the amount of variation, and the preview in the drawing of the keyboard.

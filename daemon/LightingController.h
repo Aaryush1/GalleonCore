@@ -186,6 +186,13 @@ public:
     // reactive glow runs, and the glow still only runs when the person chose it in Bosun (KeyGlowDriver.h).
     bool setKeysFx(std::optional<galleon::keyboard::KeysFx> effect);
     [[nodiscard]] const std::optional<galleon::keyboard::KeysFx> &keysFx() const { return m_keysFx; }
+    // The keyboard FOLLOWS a picture (the screensaver video, ScreensaverFollower.h): one colour per LED, shown as the base of the lighting under the signals and the glow, as
+    // a tool's scene is, until stopFollowing. Only while the live lighting is on (nothing is switched on for it) and never at night. False when it was not shown. It is
+    // output only: nothing here reads a key. A tool's scene or a new appearance ends the following (they asked for the keys).
+    bool followColours(const galleon::keyboard::KeysFxLedColours &colours);
+    // Ends the following: the appearance and the effect that were playing come back. Does nothing when the keyboard was not following (a tool's scene is left alone).
+    void stopFollowing();
+    [[nodiscard]] bool following() const { return m_following; }
     // The LED of a key, from the key map built into galleond (a key whose light was not measured has none): what the glow needs to turn a usage into a LED.
     [[nodiscard]] std::optional<std::uint16_t> ledForUsage(galleon::keyboard::HidUsage usage) const { return m_keyMap.ledForKey(usage); }
     // For tests: the key map used to find the LED of a key (the measured one built into galleond by default).
@@ -213,6 +220,8 @@ Q_SIGNALS:
 
 private:
     bool showScene(const galleon::keyboard::LiveScene &scene);
+    bool showSceneOf(const galleon::keyboard::LiveScene &scene);
+    void dropTool(); // what a tool, or the following, showed is let go
     void startWorker();
     void sendSignals();
     [[nodiscard]] double signalSeconds() const;
@@ -253,7 +262,8 @@ private:
     bool m_night = false;  // the keys are dark until the night ends
     std::function<double()> m_dayHours = [] { return systemDayHours(); };
     std::function<galleon::keyboard::SkyDay()> m_skyDay = [] { return galleon::keyboard::SkyDay{}; };
-    std::optional<galleon::keyboard::LiveScene> m_tool; // what a tool shows over it, if one does
+    std::optional<galleon::keyboard::LiveScene> m_tool; // what a tool shows over it, if one does (or the following)
+    bool m_following = false; // m_tool is the picture the keyboard follows, not a tool's scene
     std::vector<galleon::keyboard::LedPosition> m_positions;
     galleon::keyboard::SignalBoard m_signals; // only here; the worker gets copies
     galleon::keyboard::Rgb m_glowColour = galleon::keyboard::DefaultGlowColour;
