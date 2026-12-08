@@ -375,8 +375,7 @@ private Q_SLOTS:
         auto fakeModule = std::make_unique<FakeTransport>();
         const FakeTransport *moduleTransport = fakeModule.get();
         const galleon::StreamDeck module(std::move(fakeModule));
-        const QDateTime now(QDate(2026, 11, 22), QTime(23, 0));
-        NightController night(nullptr, dir.filePath("night-mode.json"), [&now] { return now; });
+        NightController night(nullptr, dir.filePath("night-mode.json"), [] { return QDateTime(QDate(2026, 11, 22), QTime(23, 0)); });
         QObject::connect(&night, &NightController::activeChanged, rig.controller.get(), [&rig](bool active) { rig.controller->setNight(active); });
         QVERIFY(rig.controller->setAppearance(colourAppearance()));
         rig.hold();
