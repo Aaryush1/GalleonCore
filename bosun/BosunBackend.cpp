@@ -4,6 +4,7 @@
 #include <InitialPages.h>
 
 #include "BosunBackend.h"
+#include "ShownState.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -1076,3 +1077,12 @@ QPixmap TileProvider::renderTile(const QString &id, QSize *size) const
 }
 
 } // namespace bosun
+
+QVariantMap bosun::BosunBackend::shownState(const QString &lightingState, bool effectActive, int themeCount, int lastTheme)
+{
+    const ShownState shown = bosun::shownState({lightingState, effectActive, themeCount, lastTheme});
+    return {{QStringLiteral("source"), sourceName(shown.source)},
+            {QStringLiteral("lightingOn"), shown.lightingOn},
+            {QStringLiteral("keysShowDrawing"), shown.keysShowDrawing},
+            {QStringLiteral("themeIndex"), shown.themeIndex}};
+}

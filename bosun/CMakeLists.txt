@@ -5,6 +5,7 @@
 add_library(bosun_core STATIC
     LanguageSettings.h LanguageSettings.cpp
     PackageIdentity.h PackageIdentity.cpp
+    ShownState.h ShownState.cpp
     PackageUpdates.h PackageUpdates.cpp
     UpdateChecker.h UpdateChecker.cpp
     UpdateRelease.h UpdateRelease.cpp

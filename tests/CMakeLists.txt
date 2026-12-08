@@ -213,6 +213,9 @@ galleond_add_test(test_keysfxfile)
 galleond_add_test(test_keysfxlibrary)
 galleond_add_test(test_keysfxedit)
 
+galleon_add_test(test_shownstate)
+target_link_libraries(test_shownstate PRIVATE bosun_core)
+
 galleon_add_test(test_updatechecker)
 target_link_libraries(test_updatechecker PRIVATE bosun_core)
 

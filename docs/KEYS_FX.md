@@ -389,3 +389,20 @@ shown-is-what-is-added, four pictures with their times and fades kept), `test_ke
 test (`test-setup.ps1`) checks the registry keys on Windows. A real effect of four pictures (the "OnTheBeach" file of the owner) was checked by hand: accepted,
 added, and read back equal (four pictures, four colours, 8 s, a fade at each colour, repeating).
 
+
+## One state for every drawing (7 December 2026, piece 1 of 3)
+
+Several drawings of the keyboard and the module in Bosun (the keyboard tab, the Mode Jeu tab, the effect editor) each worked out alone what the keyboard
+really shows. The plan, in three pieces, with the decision of the owner:
+
+1. **One source of truth** (done: code and tests, nothing changes on screen). `bosun/ShownState.h`: a pure function `shownState` takes the lighting state of
+   galleond, whether a custom effect is chosen, and the theme count and last theme looked at, and answers *who drives the keys* (`corsair`, `appearance`,
+   `effect`), whether galleond really holds the keys (`keysShowDrawing`, true only in the state `holding`) and which theme the module shows. `Bosun.qml` reads
+   it through `BosunBackend::shownState` (a thin wrapper) for the three mode entries, the drawing of the keyboard tab and the module's theme. It reads no
+   file, asks no daemon and sends nothing.
+2. **Every drawing follows it** (to do): all the miniatures of the keyboard in Bosun read this one state.
+3. **The exception of the game profiles** (to do): the drawing of the game being edited shows the effects of its own profile on the keyboard, while the module
+   stays the one of the single source of truth, in step with the other drawings.
+
+Rule for 3: the **preview of a game profile is a separate object from the real state, never written into it**, and nothing of it can reach the keyboard until
+the game really runs: the code of the preview has no path to a D-Bus call or to the local IPC, and a test checks that previewing sends no command.

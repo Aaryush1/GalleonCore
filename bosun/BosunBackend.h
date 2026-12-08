@@ -110,6 +110,9 @@ public:
     // order they are met, leaving out the pages of the themes (they have their own tab) and `page`
     // itself. Empty for a page that leads nowhere.
     Q_INVOKABLE [[nodiscard]] QStringList subPagesOf(const QString &page) const;
+    // What the keyboard and the module really show (ShownState.h), as {source, lightingOn, keysShowDrawing, themeIndex}: a thin wrapper, so that
+    // every drawing of the window asks the same pure function. Reads nothing, sends nothing.
+    Q_INVOKABLE [[nodiscard]] static QVariantMap shownState(const QString &lightingState, bool effectActive, int themeCount, int lastTheme);
     [[nodiscard]] static QVariantList mediaCommands();
     [[nodiscard]] static QStringList keypadKeys();
     // The installed applications, [{name, id, icon}] by name (read from the menu on the first call).
