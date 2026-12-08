@@ -278,6 +278,26 @@ private slots:
         QVERIFY(parseLocalCommand(changed(R"("seconds":60)", R"("seconds":1)")).has_value());
     }
 
+    void aKeySignalTakesExactlyTheThreeEffectWords()
+    {
+        const QString good = QStringLiteral(R"({"action":"key-signal","client":"a","key":"F3","red":1,"green":2,"blue":3,"effect":"steady","seconds":60})");
+        for (const char *word : {"steady", "pulse", "breathe"}) {
+            QString text = good;
+            text.replace(QStringLiteral(R"("effect":"steady")"), QStringLiteral(R"("effect":"%1")").arg(QLatin1String(word)));
+            const auto parsed = parseLocalCommand(text.toUtf8());
+            QVERIFY2(parsed.has_value(), word);
+            const LocalCommand command = parsed.value_or(LocalCommand{});
+            QCOMPARE(command.action, LocalAction::KeySignal);
+            QCOMPARE(command.effect, QString::fromLatin1(word));
+            QCOMPARE(parseLocalCommand(encodeLocalCommand(command)).value_or(LocalCommand{}).effect, QString::fromLatin1(word)); // and back
+        }
+        for (const char *word : {"Breathe", "BREATHE", "breath", "breathing", "breathe ", " breathe", "", "pulse,breathe", "slow"}) {
+            QString text = good;
+            text.replace(QStringLiteral(R"("effect":"steady")"), QStringLiteral(R"("effect":"%1")").arg(QLatin1String(word)));
+            QVERIFY2(!parseLocalCommand(text.toUtf8()).has_value(), word);
+        }
+    }
+
     void clearingAKeySignalCarriesOnlyWhoAsksAndTheKey()
     {
         QVERIFY(parseLocalCommand(R"({"action":"key-signal-clear","client":"a","key":"F3"})").has_value());

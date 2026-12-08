@@ -20,7 +20,7 @@ param(
     [Parameter(Mandatory = $true, ParameterSetName = 'Set')][ValidateRange(0, 255)][int]$Red,
     [Parameter(Mandatory = $true, ParameterSetName = 'Set')][ValidateRange(0, 255)][int]$Green,
     [Parameter(Mandatory = $true, ParameterSetName = 'Set')][ValidateRange(0, 255)][int]$Blue,
-    [Parameter(ParameterSetName = 'Set')][ValidateSet('steady', 'pulse')][string]$Effect = 'steady',
+    [Parameter(ParameterSetName = 'Set')][ValidateSet('steady', 'pulse', 'breathe')][string]$Effect = 'steady',
     [Parameter(Mandatory = $true, ParameterSetName = 'Set')][ValidateRange(1, 86400)][double]$Seconds,
     [Parameter(Mandatory = $true, ParameterSetName = 'Clear')][switch]$Clear,
     [Parameter(Mandatory = $true, ParameterSetName = 'ClearAll')][switch]$ClearAll

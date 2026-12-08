@@ -52,8 +52,10 @@ QString KeySignalsService::set(const QString &sender, const QString &key, int re
     SignalEffect kind = SignalEffect::Steady;
     if (effect == QLatin1String("pulse"))
         kind = SignalEffect::Pulse;
+    else if (effect == QLatin1String("breathe"))
+        kind = SignalEffect::Breathe;
     else if (effect != QLatin1String("steady"))
-        return tr(R"(The effect is "steady" or "pulse".)");
+        return tr(R"(The effect is "steady", "pulse" or "breathe".)");
     if (!m_senders.contains(sender) && m_senders.size() >= MaxTrackedSenders)
         return tr("Too many programs have signals already.");
     const QString refusal = m_lighting.setSignal(sender, key, red, green, blue, kind, seconds);

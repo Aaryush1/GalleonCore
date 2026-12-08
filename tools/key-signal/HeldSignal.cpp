@@ -32,7 +32,7 @@ QString HeldSignal::light(const Arguments &arguments)
         return QStringLiteral("this object already holds signals"); // one call at a time: what is held would be lost track of
     for (const QString &key : arguments.keys) {
         QDBusMessage message = QDBusMessage::createMethodCall(m_service, signalsPath(), signalsInterface(), QStringLiteral("Set"));
-        message << key << arguments.red << arguments.green << arguments.blue << (arguments.pulse ? QStringLiteral("pulse") : QStringLiteral("steady"))
+        message << key << arguments.red << arguments.green << arguments.blue << effectName(arguments.effect)
                 << static_cast<double>(arguments.seconds);
         // BlockWithGui keeps the event loop running while it waits: a service of this same process (the tests') can answer.
         const QDBusMessage reply = m_bus.call(message, QDBus::BlockWithGui, CallTimeoutMs);

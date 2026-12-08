@@ -42,7 +42,7 @@ public:
     // `lighting` must outlive this object. `clock` is for tests.
     KeySignalsService(LightingController &lighting, Allowed allowed, Clock clock = {}, QObject *parent = nullptr);
 
-    // "" when accepted, else why not, for a person to read. `effect` is "steady" or "pulse".
+    // "" when accepted, else why not, for a person to read. `effect` is "steady", "pulse" or "breathe".
     QString set(const QString &sender, const QString &key, int red, int green, int blue, const QString &effect, double seconds);
     // False when there was nothing of this program's to take away (or it is not allowed to ask).
     bool clear(const QString &sender, const QString &key);

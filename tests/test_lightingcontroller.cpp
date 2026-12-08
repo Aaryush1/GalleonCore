@@ -1143,6 +1143,22 @@ private Q_SLOTS:
         QCOMPARE(service.set(":1.7", "F2", 1, 2, 3, "pulse", 60), QString());
     }
 
+    void breatheIsTakenAsAnEffectAndTheRefusalNamesAllThreeWords()
+    {
+        std::atomic<bool> allowed{true};
+        Rig rig;
+        galleond::KeySignalsService service(*rig.controller, [&allowed] { return allowed.load(); });
+        rig.hold();
+        QCOMPARE(service.set(":1.7", "F2", 1, 2, 3, "breathe", 60), QString());
+        QVERIFY(!service.set(":1.7", "F2", 1, 2, 3, "Breathe", 60).isEmpty()); // exactly the three words
+        QVERIFY(!service.set(":1.7", "F2", 1, 2, 3, "breathing", 60).isEmpty());
+        const QString refusal = service.set(":1.7", "F2", 1, 2, 3, "rainbow", 60);
+        QVERIFY(refusal.contains(QStringLiteral("steady")));
+        QVERIFY(refusal.contains(QStringLiteral("pulse")));
+        QVERIFY(refusal.contains(QStringLiteral("breathe")));
+        QCOMPARE(service.set(":1.7", "F3", 1, 2, 3, "steady", 60), QString());
+    }
+
     // ---- the same service reached through the local endpoint of Windows (no reply there) ----
 
     void aProgramOnTheLocalEndpointLightsAKeyOnlyWhenAllowedAndItsClearTakesItAway()

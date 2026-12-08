@@ -23,7 +23,7 @@ QList<galleond::LocalCommand> commandsOf(const Arguments &arguments)
         base.red = arguments.red;
         base.green = arguments.green;
         base.blue = arguments.blue;
-        base.effect = arguments.pulse ? QStringLiteral("pulse") : QStringLiteral("steady");
+        base.effect = effectName(arguments.effect);
         base.seconds = arguments.seconds;
         break;
     }

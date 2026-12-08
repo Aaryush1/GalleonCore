@@ -27,7 +27,7 @@ struct LocalCommand
     QList<int> ledValues{}; // NOLINT(readability-redundant-member-init): braced initializers elsewhere leave it out. LightingLeds: one colour PER LED, as groups of four numbers (LED 0 to 145, red, green, blue), 1 to 146 groups
     int led = 0;        // LightingLed: ONE lit LED, 0 to 145 (the live frame), with red/green/blue; every other LED is black
     // KeySignal, KeySignalClear, KeySignalClearAll (other programs lighting single keys, KeySignalsService.h): who asks (the name it gives itself, 1 to 64 plain
-    // characters), the key by its name ("F3", "Left Control": the shape is checked here, the name by the service), the effect ("steady" or "pulse") and how
+    // characters), the key by its name ("F3", "Left Control": the shape is checked here, the name by the service), the effect ("steady", "pulse" or "breathe") and how
     // long (1 to 86400 seconds), with red/green/blue. A signal is the program's own by that name: this endpoint cannot tell programs apart, so nothing here is
     // a defence between programs of the same person; the end of every signal is mandatory, and the person's choice in Bosun comes first.
     QString client{}; // NOLINT(readability-redundant-member-init)
