@@ -18,6 +18,7 @@
 #include <QScopeGuard>
 
 #include <memory>
+#include <utility>
 
 using namespace galleond;
 using galleon::StreamDeck;
@@ -228,6 +229,47 @@ private Q_SLOTS:
         QVERIFY(!f.controller->StepProfile(-1));
         QCOMPARE(f.controller->Profiles(), (QStringList{"default", "gaming"}));
         QCOMPARE(f.controller->ActiveProfile(), QStringLiteral("gaming"));
+    }
+
+    // galleond --keyboard-only gives the controller no deck: it never looks for the module, never draws, and the wallpaper requests (D-Bus, the local endpoint)
+    // are refused without changing what was saved. The fake transport counts every attempt to open the deck.
+    void withoutAModuleNothingIsLookedForDrawnOrSaved()
+    {
+        Fixture f(false);
+        f.controller.reset(); // this one was given the deck
+        const auto saved = [] {
+            const QSettings settings(QStringLiteral("galleoncore"), QStringLiteral("galleond"));
+            QStringList keys = settings.allKeys();
+            keys.sort();
+            return std::pair(keys, settings.value(QStringLiteral("wallpaper")));
+        };
+        const auto before = saved();
+        ScreenController controller(nullptr, f.wallpaperRenderer.get(), WallpaperCatalog(f.dir.filePath("wall")),
+                                    widgetsDir() + "/WallpaperClock.qml", &f.media, f.nowPlayingRenderer.get());
+        controller.setDeckCheckIntervalMs(10);
+        QVERIFY(!controller.deckAvailable());
+        QVERIFY(!controller.SetWallpaper(f.wallpaper())); // it is in the catalog, and refused all the same
+        QVERIFY(controller.wallpaper().isEmpty());
+        controller.ClearWallpaper();
+        controller.restore();
+        f.media.set(MediaController::State::Playing, Fixture::track());
+        QVERIFY(!controller.ShowGaming()); // the pages do not exist: their requests are refused too
+        QVERIFY(!controller.ShowTheme(QStringLiteral("home")));
+        QVERIFY(!controller.SetProfile(QStringLiteral("other")));
+        QVERIFY(!controller.TestScreensaver(QStringLiteral("video.mp4")));
+        QTest::qWait(200);
+        QCOMPARE(f.transport->openAttempts, 0);
+        QVERIFY(f.transport->writes.empty());
+        QVERIFY(f.transport->featureReports.empty());
+        QVERIFY(saved() == before);
+    }
+
+    // The test above can only fail if the deck would be looked for: the same controller given the deck does look for it.
+    void aControllerGivenTheDeckLooksForItEveryFewSeconds()
+    {
+        Fixture f(false);
+        f.controller->setDeckCheckIntervalMs(10);
+        QTRY_VERIFY_WITH_TIMEOUT(f.transport->openAttempts > 0, 3000);
     }
 
     void aPersonalWallpaperImportedAfterStartupCanBeApplied()

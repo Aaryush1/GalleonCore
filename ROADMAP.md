@@ -322,6 +322,13 @@ Voir [le fonctionnement et les limites](docs/UPDATES.md).
 
 ## 1. Implémenté et testé
 
+### Option `galleond --keyboard-only` — clavier seul, sans le module Stream Deck — 8 décembre 2026
+
+Pour laisser l'application Elgato Stream Deck (Windows) garder le module pendant que `galleond` ne s'occupe que du clavier. Avec l'option, `galleond` n'ouvre, n'écrit et ne maintient jamais le module : pas de recherche toutes les 5 s, pas de keep-alive, pas de pages, d'écran, de veille vidéo, de pluie verte ni d'anneaux des molettes ; `NightController` et `ScreenController` ne reçoivent aucun module (pointeur nul) et le module n'est jamais ouvert (`openImmediately` faux). Le côté clavier est inchangé : éclairage live, apparences, ciel, lueur des touches, signaux de touches, luminosité du clavier, touches du mode Jeu, et « lumières éteintes jusqu'au matin » qui n'assombrit alors que le clavier. Les demandes qui concernent le module (fond d'écran, pages, thèmes, profils, test de veille) sont refusées sans rien enregistrer. L'option est refusée avec `--test-keys`, `--show-calibration`, `--measure-display-lag`, `--ring-walk` et `--measure-throughput`. Sans l'option, le comportement ne change pas.
+
+- **Tests (code et tests, pas essayé sur le matériel)** : `NightController` sans module (début, fin, reprise, aucun octet vers un module factice), `ScreenController` sans module (jamais d'ouverture, fond d'écran refusé et non enregistré, contrôle : avec un module il le cherche), nuit reliée à l'éclairage sans module (`test_lightingcontroller`), `--help` et refus des options incompatibles (`test_daemoncommandline`). Rien ne teste le `main()` réel en fonctionnement normal.
+- **Limite connue** : le bouton Démarrer de Bosun lance `galleond.exe` sans argument, donc le `galleond` complet. Voir [docs/WINDOWS.md](docs/WINDOWS.md).
+
 ### Calibration touche par touche — PR #113 fusionnée dans `main`, 15 novembre 2026
 
 Fusionnée dans `main` (PR #113, 15 novembre 2026). Objectif : la carte entre les 146 LED de la trame live et les touches physiques, établie par un outil graphique qui allume une LED à la fois (Linux et Windows). Les exigences de « Sécurité et vie privée dès la conception » (section 5) s'appliquent : la calibration est la première fonctionnalité qui lit des frappes.

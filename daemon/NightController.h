@@ -36,6 +36,7 @@ public:
     using Clock = std::function<QDateTime()>;
 
     // `deck` is not owned and must outlive the controller; it may not be open yet (the black is applied again when it is, see reapply()).
+    // `deck` may be null (galleond --keyboard-only): the night then keeps its time and its file and says when it starts and ends, and writes nothing to any module.
     // `path` is the file; empty keeps nothing across a restart. `now` is for the tests; the default is the clock of the computer.
     NightController(galleon::StreamDeck *deck, QString path, Clock now = {}, QObject *parent = nullptr);
 

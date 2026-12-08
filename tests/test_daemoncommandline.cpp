@@ -65,6 +65,29 @@ private Q_SLOTS:
         QVERIFY2(!run.err.contains(QStringLiteral("QThreadStorage")), qPrintable(run.err));
     }
 
+    void helpListsTheKeyboardOnlyOption()
+    {
+        const QTemporaryDir runtime;
+        const Run run = runDaemon({QStringLiteral("--help")}, runtime.path());
+        QCOMPARE(run.code, 0);
+        QVERIFY2(run.out.contains(QStringLiteral("--keyboard-only")), qPrintable(run.out));
+    }
+
+    // The keyboard-only mode never opens the module, so it is refused with every option that exists to draw on it. The refusal comes before the instance
+    // lock and the name on the bus: without it these would fail later, on "no Galleon 100 SD found", or never end.
+    void keyboardOnlyIsRefusedWithTheOptionsThatDrawOnTheModule()
+    {
+        const QStringList others = {QStringLiteral("--test-keys"), QStringLiteral("--show-calibration"), QStringLiteral("--measure-display-lag"),
+                                    QStringLiteral("--ring-walk"), QStringLiteral("--measure-throughput")};
+        for (const QString &other : others) {
+            const QTemporaryDir runtime;
+            const Run run = runDaemon({QStringLiteral("--keyboard-only"), other}, runtime.path());
+            QCOMPARE(run.status, QProcess::NormalExit);
+            QVERIFY2(run.code != 0, qPrintable(other));
+            QVERIFY2(run.err.contains(QStringLiteral("--keyboard-only never opens the module")), qPrintable(other + QStringLiteral(": ") + run.err));
+        }
+    }
+
     void anUnknownOptionStillFailsAndNamesIt()
     {
         const QTemporaryDir runtime;

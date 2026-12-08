@@ -29,11 +29,15 @@
 #include "LocalControl.h"
 #include <QUuid>
 #include "LightingController.h"
+#include "FakeTransport.h"
+#include "NightController.h"
 #include "SessionEnding.h"
 #include "LightingLevelScheduler.h"
 #include "LightingRestore.h"
 #include "LightingSkyDay.h"
 #include "SkySun.h"
+
+#include <galleon/StreamDeck.h>
 
 #include <QMetaMethod>
 #include <QSignalSpy>
@@ -360,6 +364,33 @@ private Q_SLOTS:
         rig.advance(300);
         rig.controller->setNight(false);
         QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 58) == std::vector<std::uint8_t>{100, 200, 40}), 3000);
+    }
+
+    // galleond --keyboard-only: the night is wired to the lighting as in main.cpp, and has no module. The keys go black and come back, the keyboard stays held,
+    // and a fake module that is never given to anything gets no open and no report.
+    void theNightOfAKeyboardOnlyDaemonDarkensTheKeysAndGoesToNoModule()
+    {
+        Rig rig;
+        const QTemporaryDir dir;
+        auto fakeModule = std::make_unique<FakeTransport>();
+        const FakeTransport *moduleTransport = fakeModule.get();
+        const galleon::StreamDeck module(std::move(fakeModule));
+        const QDateTime now(QDate(2026, 11, 22), QTime(23, 0));
+        NightController night(nullptr, dir.filePath("night-mode.json"), [&now] { return now; });
+        QObject::connect(&night, &NightController::activeChanged, rig.controller.get(), [&rig](bool active) { rig.controller->setNight(active); });
+        QVERIFY(rig.controller->setAppearance(colourAppearance()));
+        rig.hold();
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 58) == std::vector<std::uint8_t>{100, 200, 40}), 3000);
+        rig.advance(300);
+        QVERIFY(night.start(7, 0)); // what the night-start action of the local endpoint does
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 58) == std::vector<std::uint8_t>{0, 0, 0}), 3000);
+        QCOMPARE(rig.mode(), 2); // still held
+        rig.advance(300);
+        night.end(); // night-end
+        QTRY_VERIFY_WITH_TIMEOUT((ledColour(rig.frame(), 58) == std::vector<std::uint8_t>{100, 200, 40}), 3000);
+        QCOMPARE(moduleTransport->openAttempts, 0);
+        QVERIFY(moduleTransport->writes.empty());
+        QVERIFY(moduleTransport->featureReports.empty());
     }
 
     void aLightingSwitchedOnDuringTheNightStartsDarkFromItsFirstPicture()

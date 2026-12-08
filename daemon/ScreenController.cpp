@@ -207,6 +207,8 @@ QString ScreenController::defaultWallpaperName() const
 
 void ScreenController::restore()
 {
+    if (!m_deck)
+        return; // no module (keyboard-only mode): nothing to show
     const QString name = settings().value(settingWallpaper()).toString();
     if (name.isEmpty()) {
         const QString first = defaultWallpaperName();
@@ -283,6 +285,10 @@ void ScreenController::applyThemeWallpaper()
 
 bool ScreenController::SetWallpaper(const QString &name)
 {
+    if (!m_deck) {
+        qWarning() << "galleond: no module in this mode (--keyboard-only): the wallpaper request is refused";
+        return false;
+    }
     // A picture may have been added since the start (by the settings window): look again before refusing.
     if (!m_catalog.find(name))
         m_catalog.rescan();
@@ -303,6 +309,8 @@ bool ScreenController::SetWallpaper(const QString &name)
 
 void ScreenController::ClearWallpaper()
 {
+    if (!m_deck)
+        return; // no module (keyboard-only mode): the saved choice is left alone
     m_minuteTimer.stop();
     m_wallpaper.clear();
     settings().remove(settingWallpaper());

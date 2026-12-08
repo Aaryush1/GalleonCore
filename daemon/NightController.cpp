@@ -57,7 +57,7 @@ void NightController::begin(qint64 until)
     if (!m_path.isEmpty() && !writeNightUntil(m_path, until))
         qWarning() << "galleond: the end of the night could not be saved: a restart of galleond would end it";
     m_tick.start();
-    if (m_deck->isOpen())
+    if (m_deck && m_deck->isOpen())
         m_deck->setBrightness(0); // dark at once: what the others do when they are put to sleep (below) is not seen
     qInfo() << "galleond: lights off until" << QDateTime::fromSecsSinceEpoch(until).toString(Qt::ISODate);
     if (!wasActive)
@@ -91,7 +91,7 @@ void NightController::end()
     if (!m_path.isEmpty() && !removeNightFile(m_path))
         qWarning() << "galleond: the night file could not be removed";
     // The brightness first, so that the pages drawn when the others wake up are seen.
-    if (m_deck->isOpen() && !m_deck->setBrightness(NightDayBrightness))
+    if (m_deck && m_deck->isOpen() && !m_deck->setBrightness(NightDayBrightness))
         qWarning() << "galleond: could not give the brightness of the module back";
     qInfo() << "galleond: the night is over";
     Q_EMIT activeChanged(false);
@@ -105,8 +105,8 @@ void NightController::reapply()
 
 void NightController::apply()
 {
-    if (!m_deck->isOpen())
-        return; // sent again when the module is back (reapply)
+    if (!m_deck || !m_deck->isOpen())
+        return; // sent again when the module is back (reapply); without a module (keyboard-only mode) there is nothing to send
     // Dark first, then the pictures: the brightness already hides the change.
     bool ok = m_deck->setBrightness(0);
     ok = m_deck->setScreenImage(black(galleon::protocol::ScreenWidth, galleon::protocol::ScreenHeight)) && ok;

@@ -432,3 +432,41 @@ also available from [Elgato Downloads](https://www.elgato.com/fr/fr/s/downloads)
 `7.6.0` identifies the application, not the module firmware `3.06.xxx`. The Corsair
 Web Hub button is in a separate keyboard lighting section. Opening the download
 link never installs software or flashes firmware automatically.
+
+## Running beside the Elgato Stream Deck app (`--keyboard-only`)
+
+Only one program can hold the Stream Deck module (1b1c:2b18) at a time. If you
+want to keep the official Elgato Stream Deck app for the module (its pages,
+plugins, dials and screen) and still use galleond for the keyboard, start
+galleond with `--keyboard-only`:
+
+```
+galleond.exe --keyboard-only
+```
+
+In this mode galleond never opens, writes to or keeps alive the module: no
+host-mode keep-alive, no pages, no wallpaper or track screen, no screensaver,
+no green rain on the module, no dial ring colours, no brightness change. The
+Elgato app keeps the module as it is.
+
+Everything on the keyboard side works as usual: the live lighting (and its
+restore at start), the appearances and the sky, the key glow, the key signals
+and the lighting actions of the local endpoint, the keyboard brightness, and the
+game keys. "Lights off until morning" (`night-start` and `night-end`, or the
+Bosun button) then darkens only the keyboard lighting; the module is left to
+the Elgato app. Requests that are about the module (wallpaper, pages, themes,
+profiles, screensaver test) are refused, and a wallpaper request saves nothing.
+`--keyboard-only` cannot be combined with `--test-keys`, `--show-calibration`,
+`--measure-display-lag`, `--ring-walk` or `--measure-throughput`.
+
+Things to know:
+
+- Bosun's **Start** button (and anything else that starts `galleond.exe`
+  without arguments) starts the full galleond, which takes the module back. To
+  stay in this mode, start galleond yourself with the option, from a shortcut or
+  your own startup entry. Bosun's pages, wallpaper and screensaver tabs do
+  nothing useful in this mode.
+- The Stream Deck module firmware update still needs galleond stopped, as
+  described above.
+- This mode was written and tested with a fake module only. It has not been tried
+  on a physical keyboard.

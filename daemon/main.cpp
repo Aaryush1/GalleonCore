@@ -555,6 +555,8 @@ int main(int argc, char *argv[])
                                          QStringLiteral("file"));
     const QCommandLineOption noPagesOption(QStringLiteral("no-pages"),
                                            QStringLiteral("Do not put the button pages on the keys."));
+    const QCommandLineOption keyboardOnlyOption(QStringLiteral("keyboard-only"),
+                                                QStringLiteral("Run only the keyboard side (live lighting, key signals, the night for the keyboard): the Stream Deck module is never opened, written to or kept alive, so another program, such as the Elgato Stream Deck app, can keep it."));
     const QCommandLineOption renderKeysOption(QStringLiteral("render-keys"),
                                               QStringLiteral("Draw the keys of the first page into this PNG file and exit. Does not touch the hardware."),
                                               QStringLiteral("file"));
@@ -581,7 +583,7 @@ int main(int argc, char *argv[])
     const QCommandLineOption clearKeyOption(QStringLiteral("clear-key"), QStringLiteral("Empty this key of the page."),
                                             QStringLiteral("number"));
     parser.addOptions({previewOption, wallpapersOption, widgetsOption, wallpaperOption, renderOption, traceOption, testKeysOption,
-                       pagesOption, noPagesOption, renderKeysOption, stateOption, renderNowPlayingOption, appsOption,
+                       pagesOption, noPagesOption, keyboardOnlyOption, renderKeysOption, stateOption, renderNowPlayingOption, appsOption,
                        listAppsOption, filterOption, assignOption, keyOption, pageOption, clearKeyOption, measureOption, displayLagOption, ringWalkOption, renderSaverOption, saverVideoOption, saverAtOption, calibrationOption});
     const QCommandLineOption launcherInfo(QStringLiteral("launcher-info"),
         QStringLiteral("Read bounded launcher metadata and exit without opening HID."), QStringLiteral("reference"));
@@ -748,6 +750,15 @@ int main(int argc, char *argv[])
         return 0;
     }
 
+    // The keyboard-only mode never touches the module, so it cannot be mixed with what exists to draw on it. Said before the instance lock and
+    // the name on the bus are taken, so a refused start changes nothing.
+    const bool keyboardOnly = parser.isSet(keyboardOnlyOption);
+    if (keyboardOnly && (parser.isSet(testKeysOption) || parser.isSet(calibrationOption) || parser.isSet(displayLagOption)
+                         || parser.isSet(ringWalkOption) || parser.isSet(measureOption))) {
+        qCritical() << "galleond: --keyboard-only never opens the module: it cannot be used with --test-keys, --show-calibration, --measure-display-lag, --ring-walk or --measure-throughput";
+        return 1;
+    }
+
     // One galleond at a time: two would both write the module. The name is
     // claimed before the module is touched, so a second start leaves it alone.
 #ifdef Q_OS_WIN
@@ -778,7 +789,9 @@ int main(int argc, char *argv[])
 #endif
 
     // Discover first-run launchers before opening HID: menu/Steam I/O must not delay keep-alives.
-    (void)galleond::initialPagesJson();
+    // (Not in the keyboard-only mode: there are no pages.)
+    if (!keyboardOnly)
+        (void)galleond::initialPagesJson();
     galleon::StreamDeck deck;
     deck.setTraceInput(parser.isSet(traceOption));
 #ifdef Q_OS_WIN
@@ -809,11 +822,12 @@ int main(int argc, char *argv[])
     // Normal Windows startup opens HID on the controller's timer after exec():
     // QML, Core Audio and SMTC setup must finish before host-mode timers start.
 #ifdef Q_OS_WIN
-    const bool openImmediately = parser.isSet(calibrationOption) || parser.isSet(displayLagOption) || parser.isSet(ringWalkOption)
-        || parser.isSet(measureOption) || parser.isSet(testKeysOption);
+    const bool openImmediately = !keyboardOnly && (parser.isSet(calibrationOption) || parser.isSet(displayLagOption) || parser.isSet(ringWalkOption)
+        || parser.isSet(measureOption) || parser.isSet(testKeysOption));
 #else
-    constexpr bool openImmediately = true;
+    const bool openImmediately = !keyboardOnly;
 #endif
+    // In the keyboard-only mode `deck` stays as it is, never opened: nothing below gets a pointer to it (the controllers of the module are given none).
     if (openImmediately && !deck.open())
         qWarning() << "galleond: no Galleon 100 SD found, waiting";
     else if (deck.isOpen())
@@ -880,7 +894,7 @@ int main(int argc, char *argv[])
     // The track screen sits next to the wallpaper widget (same folder).
     galleond::ScreenRenderer nowPlayingRenderer(QFileInfo(widgetFile).absolutePath() + QStringLiteral("/NowPlaying.qml"));
     std::unique_ptr<galleond::MediaController> media;
-    const bool usePages = !parser.isSet(noPagesOption) && !parser.isSet(testKeysOption);
+    const bool usePages = !parser.isSet(noPagesOption) && !parser.isSet(testKeysOption) && !keyboardOnly;
     if (usePages)
         media = galleond::createMediaController();
     // Pictures of local videos (FFmpeg), kept in the user's cache folder.
@@ -888,11 +902,13 @@ int main(int argc, char *argv[])
     if (usePages)
         thumbnails = std::make_unique<galleond::VideoThumbnails>(
             QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/galleoncore/thumbnails"));
-    galleond::ScreenController controller(&deck, &renderer, galleond::WallpaperCatalog(wallpaperRoots), widgetFile,
+    // A null deck means no module: the controller never looks for it, never draws, and refuses the wallpaper requests (keyboard-only mode).
+    galleon::StreamDeck *const moduleDeck = keyboardOnly ? nullptr : &deck;
+    galleond::ScreenController controller(moduleDeck, &renderer, galleond::WallpaperCatalog(wallpaperRoots), widgetFile,
                                           media.get(), nowPlayingRenderer.isValid() ? &nowPlayingRenderer : nullptr,
                                           thumbnails.get());
     // "Lights off until morning" for the module and the dial rings (NightController.h): built here, wired below, on every platform.
-    galleond::NightController nightMode(&deck, galleond::nightModePath());
+    galleond::NightController nightMode(moduleDeck, galleond::nightModePath());
 #ifdef Q_OS_WIN
     QObject::connect(&controller, &galleond::ScreenController::deckAvailableChanged, &app, [&recordHid, &deck] {
         recordHid(deck.isOpen() ? QStringLiteral("connected %1").arg(deck.hidCollection())
@@ -900,7 +916,9 @@ int main(int argc, char *argv[])
     });
 #endif
 
-    if (!usePages)
+    if (keyboardOnly)
+        qInfo() << "galleond: keyboard only: the Stream Deck module is never opened, no pages, no screen, no screensaver";
+    else if (!usePages)
         qInfo() << "galleond: no music player control (--no-pages or --test-keys): the screen keeps the wallpaper";
     else if (!nowPlayingRenderer.isValid())
         qWarning() << "galleond: NowPlaying.qml could not be loaded: the screen keeps the wallpaper";
@@ -1207,7 +1225,10 @@ int main(int argc, char *argv[])
     lighting.setNight(nightMode.isActive());
     nightMode.resume(); // on every platform: a night that was going on when galleond stopped goes on (the end time is in its file)
 
-    if (parser.isSet(wallpaperOption)) {
+    if (keyboardOnly) {
+        if (parser.isSet(wallpaperOption))
+            qWarning() << "galleond: --wallpaper is ignored in the keyboard-only mode";
+    } else if (parser.isSet(wallpaperOption)) {
         if (!controller.SetWallpaper(parser.value(wallpaperOption)))
             qWarning() << "galleond: could not show" << parser.value(wallpaperOption);
     } else {

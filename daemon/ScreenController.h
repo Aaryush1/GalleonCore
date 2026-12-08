@@ -48,8 +48,10 @@ class ScreenController : public QObject
 
 public:
     // `deck`, `renderer`, `media` and `nowPlayingRenderer` are not owned and
-    // must outlive the controller. `deck` may be null (preview without
-    // hardware); `media` and `nowPlayingRenderer` may be null (no track screen).
+    // must outlive the controller. `deck` may be null: there is then no module
+    // (galleond --keyboard-only). The controller never looks for one, never draws,
+    // and refuses SetWallpaper and ClearWallpaper without saving anything.
+    // `media` and `nowPlayingRenderer` may be null (no track screen).
     ScreenController(galleon::StreamDeck *deck,
                      ScreenRenderer *renderer,
                      WallpaperCatalog catalog,

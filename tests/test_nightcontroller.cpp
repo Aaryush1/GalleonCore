@@ -9,6 +9,7 @@
 
 #include <galleon/StreamDeck.h>
 
+#include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -257,6 +258,46 @@ private Q_SLOTS:
         QVERIFY(rig.deck->open());
         rig.night->reapply();
         QVERIFY(screenReports(*rig.transport) > 0);
+    }
+
+    // galleond --keyboard-only gives the night no module at all: it keeps its time and its file and says when it starts and ends (the keyboard follows that
+    // signal), and nothing goes to any deck. The fake transport counts every attempt to open it and every report.
+    void withoutAModuleTheNightStartsAndEndsAndNothingGoesToAnyDeck()
+    {
+        Rig rig(false); // a deck that nobody opens
+        NightController night(nullptr, rig.path(), [&rig] { return rig.now; });
+        const QSignalSpy active(&night, &NightController::activeChanged);
+        QVERIFY(night.start(7, 0));
+        QVERIFY(night.isActive());
+        QCOMPARE(active.count(), 1);
+        QVERIFY(active.first().first().toBool());
+        QVERIFY(QFile::exists(rig.path())); // still carried over a restart
+        night.reapply();                    // "the module came back": there is none
+        QVERIFY(night.start(8, 0));         // only moves the end
+        QCOMPARE(active.count(), 1);
+        night.end();
+        QVERIFY(!night.isActive());
+        QCOMPARE(active.count(), 2);
+        QVERIFY(!active.last().first().toBool());
+        QVERIFY(!QFile::exists(rig.path()));
+        QCOMPARE(rig.transport->openAttempts, 0);
+        QVERIFY(rig.transport->writes.empty());
+        QVERIFY(rig.transport->featureReports.empty());
+    }
+
+    void withoutAModuleANightThatWasGoingOnIsTakenUpAfterARestart()
+    {
+        Rig rig(false);
+        NightController first(nullptr, rig.path(), [&rig] { return rig.now; });
+        QVERIFY(first.start(7, 0));
+        const qint64 until = first.until();
+        NightController again(nullptr, rig.path(), [&rig] { return rig.now; });
+        const QSignalSpy active(&again, &NightController::activeChanged);
+        QVERIFY(again.resume());
+        QCOMPARE(again.until(), until);
+        QCOMPARE(active.count(), 1);
+        QCOMPARE(rig.transport->openAttempts, 0);
+        QVERIFY(rig.transport->writes.empty());
     }
 
     void aFileThatCannotBeWrittenDoesNotStopTheNight()
