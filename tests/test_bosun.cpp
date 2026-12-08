@@ -3053,6 +3053,54 @@ QtObject {
         QVERIFY(!allowing.allow());
     }
 
+    void everyDrawingOfTheKeyboardShowsTheSameModuleFromTheOneState()
+    {
+        const QTemporaryDir dir;
+        const QString file = dir.filePath("pages.json");
+        QVERIFY(writeFile(file, twoThemes()));
+        const bosun::BosunBackend backend(file);
+        QQmlApplicationEngine engine;
+        engine.addImageProvider(QStringLiteral("tiles"), new bosun::TileProvider(&backend));
+        const bosun::DaemonStatus daemon("/nonexistent/systemctl");
+        const bosun::WallpaperLibrary library({.roots = {}, .userRoot = dir.filePath("own"), .settingsFile = dir.filePath("galleond.conf")});
+        engine.addImageProvider(QStringLiteral("wallpapers"), new bosun::WallpaperThumbnails(&library));
+        engine.addImageProvider(QStringLiteral("wallpaperpreview"), new bosun::WallpaperPreview(&library));
+        engine.addImageProvider(QStringLiteral("themeicon"), new galleond::ThemeIconProvider);
+        const bosun::AppearanceStore appearance{QString()};
+        bosun::KeysFxStore effects(dir.filePath("keys-fx")); // NOLINT(misc-const-correctness): the QML calls its non-const methods
+        engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)}, {QStringLiteral("daemon"), QVariant::fromValue(&daemon)},
+                                     {QStringLiteral("library"), QVariant::fromValue(&library)}, {QStringLiteral("padFollowsTabs"), false},
+                                     {QStringLiteral("keysFx"), QVariant::fromValue(&effects)},
+                                     {QStringLiteral("appearance"), QVariant::fromValue(&appearance)}});
+        engine.load(QUrl(QStringLiteral("qrc:/bosun/qml/Bosun.qml")));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        QObject *root = engine.rootObjects().constFirst();
+        auto *window = qobject_cast<QQuickWindow *>(root);
+        QVERIFY(window);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const auto drawings = [root] {
+            QList<QQuickItem *> maps;
+            for (const char *name : {"keyboardMap", "gameKeysMap", "keysFxPreview"})
+                maps += namedItems(root, QString::fromLatin1(name));
+            return maps;
+        };
+        // each drawing of the keyboard of the window takes the module from the one state: the same theme, colour and pictures
+        QVERIFY(root->setProperty("lastTheme", 1));
+        QTRY_COMPARE_WITH_TIMEOUT(drawings().size(), 3, 3000);
+        for (auto *map : drawings()) {
+            QCOMPARE(map->property("themeName").toString(), QStringLiteral("Music"));
+            QCOMPARE(map->property("themeColor").value<QColor>(), QColor("#e53935"));
+            const auto tileSource = map->property("tileSource").value<QJSValue>(); // a function, not a method
+            QVERIFY(tileSource.isCallable());
+            QVERIFY(tileSource.call({QJSValue(0)}).toString().startsWith(QStringLiteral("image://tiles/")));
+        }
+        // and they all follow it when it changes
+        QVERIFY(root->setProperty("lastTheme", 0));
+        for (auto *map : drawings())
+            QTRY_COMPARE_WITH_TIMEOUT(map->property("themeName").toString(), QStringLiteral("Control"), 3000);
+    }
+
     void theKeyboardEffectsPanelAddsUsesStopsAndRemovesEffectsAndNeverTouchesTheChoiceOfTheGlow()
     {
         const QTemporaryDir dir;

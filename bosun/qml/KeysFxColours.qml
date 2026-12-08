@@ -10,6 +10,7 @@ Column {
     id: colours
 
     property var editor: null // KeysFxEditor
+    property var module: null // what the module shows ({name, color, tileSource}), from the one state of the window
     // The native file chooser (FilePicker); null in a test without it: pictures are then not offered.
     property var filePicker: null
     // The answer of a request: the error ("" when done) and the message to show when it was done.
@@ -56,6 +57,9 @@ Column {
     KeysFxPreview {
         objectName: "keysFxPreview"
         width: Math.min(parent.width, 760)
+        themeName: colours.module ? colours.module.name : ""
+        themeColor: colours.module ? colours.module.color : "#9aa0a6"
+        tileSource: colours.module ? colours.module.tileSource : null
         colour: colours.previewing ? colours.editor.colourAt(colours.clock) : "#000000"
         leds: colours.previewing && colours.editor.usesTextures ? colours.editor.ledColoursAt(colours.clock) : ({})
     }
