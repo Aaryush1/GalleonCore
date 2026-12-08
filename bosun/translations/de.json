@@ -994,5 +994,16 @@
   "It is added as a new tab. Nothing you have is replaced: a name that is taken gets a number.": "Es wird als neuer Reiter hinzugefügt. Nichts von dem, was Sie haben, wird ersetzt: Ein bereits vergebener Name erhält eine Nummer.",
   "Install": "Installieren",
   "The theme “%1” was installed as a new tab.": "Das Design „%1“ wurde als neuer Reiter installiert.",
-  "There is no theme waiting.": "Es wartet kein Design."
+  "There is no theme waiting.": "Es wartet kein Design.",
+  "The variation is from 0 to 50 percent.": "Die Abweichung liegt zwischen 0 und 50 Prozent.",
+  "The keyboard follows the screensaver": "Die Tastatur folgt dem Bildschirmschoner",
+  "Off by default. While a screensaver video plays on the module, each key and the light bar of the keyboard take the colour of the part of the picture around them, a little different from one key to the next, so that the loop is never exactly the same. It happens only while the live lighting is on, never during the night, and the keyboard goes back to what it showed when the screensaver stops. It only uses the colours of the video: it reads nothing about the keys you press.": "Standardmäßig aus. Während auf dem Modul ein Bildschirmschoner-Video läuft, nehmen jede Taste und die Lichtleiste der Tastatur die Farbe des Bildteils in ihrer Umgebung an, von Taste zu Taste leicht verschieden, damit die Schleife nie genau gleich ist. Das geschieht nur bei eingeschalteter Live-Beleuchtung, nie in der Nacht, und die Tastatur zeigt wieder, was sie vorher zeigte, wenn der Bildschirmschoner endet. Es werden nur die Farben des Videos verwendet: Über die Tasten, die Sie drücken, wird nichts gelesen.",
+  "Keyboard follows the screensaver: on": "Tastatur folgt dem Bildschirmschoner: an",
+  "Keyboard follows the screensaver: off": "Tastatur folgt dem Bildschirmschoner: aus",
+  "The keyboard now follows the screensaver while the live lighting is on.": "Die Tastatur folgt jetzt dem Bildschirmschoner, solange die Live-Beleuchtung an ist.",
+  "The keyboard no longer follows the screensaver.": "Die Tastatur folgt dem Bildschirmschoner nicht mehr.",
+  "Same as the video": "Wie das Video",
+  "A little different": "Leicht abweichend",
+  "More different": "Stärker abweichend",
+  "The keys will drift around the colour of the video by this much.": "Die Tasten weichen um diesen Betrag von der Farbe des Videos ab."
 }

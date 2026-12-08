@@ -994,5 +994,16 @@
   "It is added as a new tab. Nothing you have is replaced: a name that is taken gets a number.": "Il est ajouté comme nouvel onglet. Rien de ce que vous avez n'est remplacé : un nom déjà pris reçoit un numéro.",
   "Install": "Installer",
   "The theme “%1” was installed as a new tab.": "Le thème « %1 » a été installé comme nouvel onglet.",
-  "There is no theme waiting.": "Aucun thème n'est en attente."
+  "There is no theme waiting.": "Aucun thème n'est en attente.",
+  "The variation is from 0 to 50 percent.": "La variation va de 0 à 50 pour cent.",
+  "The keyboard follows the screensaver": "Le clavier suit l’économiseur d’écran",
+  "Off by default. While a screensaver video plays on the module, each key and the light bar of the keyboard take the colour of the part of the picture around them, a little different from one key to the next, so that the loop is never exactly the same. It happens only while the live lighting is on, never during the night, and the keyboard goes back to what it showed when the screensaver stops. It only uses the colours of the video: it reads nothing about the keys you press.": "Désactivé par défaut. Pendant qu’une vidéo d’économiseur d’écran passe sur le module, chaque touche et la barre lumineuse du clavier prennent la couleur de la partie de l’image qui les entoure, un peu différente d’une touche à l’autre pour que la boucle ne soit jamais exactement la même. Cela n’a lieu que si l’éclairage en direct est activé, jamais pendant la nuit, et le clavier retrouve ce qu’il affichait quand l’économiseur s’arrête. Seules les couleurs de la vidéo sont utilisées : rien n’est lu sur les touches que vous pressez.",
+  "Keyboard follows the screensaver: on": "Le clavier suit l’économiseur d’écran : activé",
+  "Keyboard follows the screensaver: off": "Le clavier suit l’économiseur d’écran : désactivé",
+  "The keyboard now follows the screensaver while the live lighting is on.": "Le clavier suit désormais l’économiseur d’écran tant que l’éclairage en direct est activé.",
+  "The keyboard no longer follows the screensaver.": "Le clavier ne suit plus l’économiseur d’écran.",
+  "Same as the video": "Comme la vidéo",
+  "A little different": "Un peu différent",
+  "More different": "Plus différent",
+  "The keys will drift around the colour of the video by this much.": "Les touches s’écarteront de la couleur de la vidéo de cette quantité."
 }

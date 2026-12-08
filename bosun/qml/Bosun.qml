@@ -30,6 +30,7 @@ Window {
     property var keysFx: null // the keyboard effects (KeysFxStore); null in a test without it
     property var keysFxPreviewer: null // the read-only preview of an effect, for the drawing of a game (KeysFxPreviewer); null in a test without it
     property var keysFxEditor: null // the editor of one keyboard effect (KeysFxEditor); null in a test without it
+    property var screensaverFollow: null // the choice "the keyboard follows the screensaver" (ScreensaverFollowStore); null in a test without it
     property var keyGlow: null // the choice "the keys glow under your fingers" (KeyGlowStore); null in a test without it
     property var keySignals: null // the choice "other programs may light single keys" (KeySignalsStore); null in a test without it
     property var lightingRestore: null // the choice "put the live lighting back when galleond starts" (LightingRestoreStore); null in a test without it
@@ -1574,6 +1575,8 @@ Window {
         filePicker: win.filePicker
         daemon: win.daemon
         night: win.nightState
+        follow: win.screensaverFollow
+        lightingSupported: win.daemon.lightingSupported
         visible: win.tab.kind === "screensavers" && win.backend.problem === ""
         x: 30
         y: 84

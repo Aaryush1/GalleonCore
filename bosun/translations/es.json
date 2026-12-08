@@ -994,5 +994,16 @@
   "It is added as a new tab. Nothing you have is replaced: a name that is taken gets a number.": "Se añade como una pestaña nueva. No se reemplaza nada de lo que usted tiene: un nombre que ya existe recibe un número.",
   "Install": "Instalar",
   "The theme “%1” was installed as a new tab.": "El tema «%1» se instaló como una pestaña nueva.",
-  "There is no theme waiting.": "No hay ningún tema en espera."
+  "There is no theme waiting.": "No hay ningún tema en espera.",
+  "The variation is from 0 to 50 percent.": "La variación va del 0 al 50 por ciento.",
+  "The keyboard follows the screensaver": "El teclado sigue al protector de pantalla",
+  "Off by default. While a screensaver video plays on the module, each key and the light bar of the keyboard take the colour of the part of the picture around them, a little different from one key to the next, so that the loop is never exactly the same. It happens only while the live lighting is on, never during the night, and the keyboard goes back to what it showed when the screensaver stops. It only uses the colours of the video: it reads nothing about the keys you press.": "Desactivado por defecto. Mientras un vídeo del protector de pantalla se reproduce en el módulo, cada tecla y la barra de luz del teclado toman el color de la parte de la imagen que las rodea, un poco distinto de una tecla a otra, para que el bucle nunca sea exactamente igual. Solo ocurre con la iluminación en directo activada, nunca durante la noche, y el teclado vuelve a lo que mostraba cuando el protector de pantalla se detiene. Solo se usan los colores del vídeo: no se lee nada de las teclas que pulsa.",
+  "Keyboard follows the screensaver: on": "El teclado sigue al protector de pantalla: activado",
+  "Keyboard follows the screensaver: off": "El teclado sigue al protector de pantalla: desactivado",
+  "The keyboard now follows the screensaver while the live lighting is on.": "El teclado sigue ahora al protector de pantalla mientras la iluminación en directo esté activada.",
+  "The keyboard no longer follows the screensaver.": "El teclado ya no sigue al protector de pantalla.",
+  "Same as the video": "Igual que el vídeo",
+  "A little different": "Algo distinto",
+  "More different": "Más distinto",
+  "The keys will drift around the colour of the video by this much.": "Las teclas se apartarán del color del vídeo en esta medida."
 }

@@ -12,6 +12,8 @@ Flickable {
     required property var backend
     property var daemon: null // galleond: the module shows a video for the Test button
     property var night: null // whether the lights are off until morning, and until when (NightStateStore); null in a test without it
+    property var follow: null // the choice "the keyboard follows the screensaver" (ScreensaverFollowStore); null in a test without it
+    property bool lightingSupported: false // whether this system has the live lighting of the keyboard at all
     property int nightHour: 7 // the end asked for
     property int nightMinute: 0
     readonly property string nightEndText: String(nightHour).padStart(2, "0") + ":" + String(nightMinute).padStart(2, "0")
@@ -60,6 +62,64 @@ Flickable {
                 if (saverPage.saver.videos.length === 0)
                     return qsTr("Off: no video.")
                 return qsTr("On.")
+            }
+        }
+
+        // The keyboard follows the screensaver: off unless chosen here, and the state is always shown. It only shows the colours of the video, by zones; it
+        // reads nothing about the key presses.
+        Rectangle {
+            objectName: "followSection"
+            visible: saverPage.follow !== null && saverPage.lightingSupported
+            width: parent.width
+            height: followColumn.height + 28
+            radius: 10
+            color: "#1f2125"
+            border.width: 1
+            border.color: saverPage.follow !== null && saverPage.follow.allow ? "#4caf50" : "#33ffffff"
+            Column {
+                id: followColumn
+                x: 14
+                y: 14
+                width: parent.width - 28
+                spacing: 10
+                Text {
+                    color: "white"
+                    font.pixelSize: 16
+                    font.bold: true
+                    text: qsTr("The keyboard follows the screensaver")
+                }
+                Text {
+                    objectName: "followNote"
+                    width: parent.width
+                    color: "#9aa0a6"
+                    font.pixelSize: 13
+                    wrapMode: Text.Wrap
+                    text: qsTr("Off by default. While a screensaver video plays on the module, each key and the light bar of the keyboard take the colour of the part of the picture around them, a little different from one key to the next, so that the loop is never exactly the same. It happens only while the live lighting is on, never during the night, and the keyboard goes back to what it showed when the screensaver stops. It only uses the colours of the video: it reads nothing about the keys you press.")
+                }
+                Pill {
+                    objectName: "followToggle"
+                    selected: saverPage.follow !== null && saverPage.follow.allow
+                    text: saverPage.follow !== null && saverPage.follow.allow ? qsTr("Keyboard follows the screensaver: on") : qsTr("Keyboard follows the screensaver: off")
+                    onClicked: saverPage.answered(saverPage.follow.setAllow(!saverPage.follow.allow),
+                                                  saverPage.follow.allow ? qsTr("The keyboard now follows the screensaver while the live lighting is on.")
+                                                                         : qsTr("The keyboard no longer follows the screensaver."))
+                }
+                Row {
+                    objectName: "followVariations"
+                    visible: saverPage.follow !== null && saverPage.follow.allow
+                    spacing: 8
+                    Repeater {
+                        // Percent of drift around the colour of the video: none, a little, more.
+                        model: [{percent: 0, name: qsTr("Same as the video")}, {percent: 15, name: qsTr("A little different")}, {percent: 35, name: qsTr("More different")}]
+                        Pill {
+                            required property var modelData
+                            objectName: "followVariation" + modelData.percent
+                            selected: saverPage.follow !== null && saverPage.follow.variation === modelData.percent
+                            text: modelData.name
+                            onClicked: saverPage.answered(saverPage.follow.setVariation(modelData.percent), qsTr("The keys will drift around the colour of the video by this much."))
+                        }
+                    }
+                }
             }
         }
 

@@ -994,5 +994,16 @@
   "It is added as a new tab. Nothing you have is replaced: a name that is taken gets a number.": "It is added as a new tab. Nothing you have is replaced: a name that is taken gets a number.",
   "Install": "Install",
   "The theme “%1” was installed as a new tab.": "The theme “%1” was installed as a new tab.",
-  "There is no theme waiting.": "There is no theme waiting."
+  "There is no theme waiting.": "There is no theme waiting.",
+  "The variation is from 0 to 50 percent.": "The variation is from 0 to 50 percent.",
+  "The keyboard follows the screensaver": "The keyboard follows the screensaver",
+  "Off by default. While a screensaver video plays on the module, each key and the light bar of the keyboard take the colour of the part of the picture around them, a little different from one key to the next, so that the loop is never exactly the same. It happens only while the live lighting is on, never during the night, and the keyboard goes back to what it showed when the screensaver stops. It only uses the colours of the video: it reads nothing about the keys you press.": "Off by default. While a screensaver video plays on the module, each key and the light bar of the keyboard take the colour of the part of the picture around them, a little different from one key to the next, so that the loop is never exactly the same. It happens only while the live lighting is on, never during the night, and the keyboard goes back to what it showed when the screensaver stops. It only uses the colours of the video: it reads nothing about the keys you press.",
+  "Keyboard follows the screensaver: on": "Keyboard follows the screensaver: on",
+  "Keyboard follows the screensaver: off": "Keyboard follows the screensaver: off",
+  "The keyboard now follows the screensaver while the live lighting is on.": "The keyboard now follows the screensaver while the live lighting is on.",
+  "The keyboard no longer follows the screensaver.": "The keyboard no longer follows the screensaver.",
+  "Same as the video": "Same as the video",
+  "A little different": "A little different",
+  "More different": "More different",
+  "The keys will drift around the colour of the video by this much.": "The keys will drift around the colour of the video by this much."
 }
