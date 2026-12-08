@@ -8,6 +8,7 @@ Flickable {
     required property var widgets
     required property var recording
     property var daemon: null
+    property var module: null // what the module shows (Bosun.qml, moduleShown): the same for every drawing of the keyboard
     property var keysFx: null // the effects of the keyboard (KeysFxStore), for the effect of a game
     property bool menuOpen: false
     property bool obsSettings: false
@@ -148,6 +149,7 @@ Flickable {
             interactive: false
             widgets: page.widgets
             keysFx: page.keysFx
+            module: page.module
         }
 
     }

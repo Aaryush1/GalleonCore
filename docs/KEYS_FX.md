@@ -400,7 +400,11 @@ really shows. The plan, in three pieces, with the decision of the owner:
    `effect`), whether galleond really holds the keys (`keysShowDrawing`, true only in the state `holding`) and which theme the module shows. `Bosun.qml` reads
    it through `BosunBackend::shownState` (a thin wrapper) for the three mode entries, the drawing of the keyboard tab and the module's theme. It reads no
    file, asks no daemon and sends nothing.
-2. **Every drawing follows it** (to do): all the miniatures of the keyboard in Bosun read this one state.
+2. **Every drawing follows it** (done, 8 December 2026: code and tests, not seen on a desktop): `Bosun.qml` builds what the module shows once
+   (`moduleShown`: theme name, colour and the picture of each of its 12 keys, from `shownState`) and hands it to every drawing of the keyboard: the keyboard
+   tab, the Mode Jeu tab (`GamingPage` → `GameModePage`) and the effect editor (`KeysFxPanel` → `KeysFxColours` → `KeysFxPreview`). Before, only the keyboard
+   tab drew the module's theme; the other two showed an empty module. The lit keys of the Mode Jeu drawing (the keys of the game) and the effect editor
+   (the effect being edited) remain what they are: previews of what is edited, not of the real state. Test: `test_bosun`, one test comparing the three.
 3. **The exception of the game profiles** (to do): the drawing of the game being edited shows the effects of its own profile on the keyboard, while the module
    stays the one of the single source of truth, in step with the other drawings.
 

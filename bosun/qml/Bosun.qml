@@ -65,6 +65,15 @@ Window {
     property int selectedCap: -1
     property var selectedLamps: []
     readonly property var lastThemeEntry: shown.themeIndex >= 0 ? backend.themes[shown.themeIndex] : null
+    // What the module shows, for EVERY drawing of the keyboard of the window (the keyboard tab, the Mode Jeu tab, the effect editor): the theme name and colour
+    // and the picture of each of its 12 keys, all from the one state above. A drawing never works it out alone, so they cannot disagree.
+    readonly property var moduleShown: ({
+        name: lastThemeEntry ? lastThemeEntry.name : "",
+        color: lastThemeEntry ? lastThemeEntry.color : "#9aa0a6",
+        tileSource: index => lastThemeEntry
+            ? "image://tiles/" + lastThemeEntry.page + "/" + index + "?r=" + backend.revision + "&theme=" + lastThemeEntry.page
+            : ""
+    })
 
     // The module follows the theme tab that is open, while the window is shown, and stays on the last theme looked at: leaving the
     // theme tabs or hiding the window gives nothing back (decision of 28 November 2026). `previewedPage` is what was last asked for,
@@ -1154,11 +1163,9 @@ Window {
                     colors: win.keysShowTheDrawing ? win.lampColors : ({}) // black and grey while the keys do not show it
                     enabled: win.keysShowTheDrawing // and not to be edited blind
                     selected: win.selectedCap
-                    themeName: win.lastThemeEntry ? win.lastThemeEntry.name : ""
-                    themeColor: win.lastThemeEntry ? win.lastThemeEntry.color : "#9aa0a6"
-                    tileSource: index => win.lastThemeEntry
-                        ? "image://tiles/" + win.lastThemeEntry.page + "/" + index + "?r=" + win.backend.revision + "&theme=" + win.lastThemeEntry.page
-                        : ""
+                    themeName: win.moduleShown.name
+                    themeColor: win.moduleShown.color
+                    tileSource: win.moduleShown.tileSource
                     onCapClicked: (index, lamps) => { win.selectedCap = index; win.selectedLamps = lamps }
                     Component.onCompleted: win.refreshPreview()
                     Connections {
@@ -1469,6 +1476,7 @@ Window {
                     objectName: "keysFxPanel"
                     visible: win.keysFx !== null
                     store: win.keysFx
+                    module: win.moduleShown
                     editor: win.keysFxEditor
                     filePicker: win.filePicker
                     columns: modePages.columns
@@ -1547,6 +1555,7 @@ Window {
         widgets: win.backend.homeWidgets
         daemon: win.daemon
         keysFx: win.keysFx
+        module: win.moduleShown
     }
     ScrollRail {
         objectName: "gamingPageScrollRail"

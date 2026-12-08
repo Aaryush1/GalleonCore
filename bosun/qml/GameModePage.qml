@@ -8,6 +8,7 @@ Flickable {
     property bool manualLauncherHelpOpen: false
     objectName: "gameModePage"
     required property var widgets
+    property var module: null // what the module shows ({name, color, tileSource}, Bosun.qml moduleShown); null in a test without it
     property var keysFx: null // the effects of the keyboard (KeysFxStore); null in a test without it
     property bool advanced: false
     // The confirmed capture state also covers snapshots without the process flag.
@@ -723,6 +724,9 @@ Flickable {
             objectName: "gameKeysMap"
             width: Math.min(parent.width, 740)
             colors: page.litCaps
+            themeName: page.module ? page.module.name : ""
+            themeColor: page.module ? page.module.color : "#9aa0a6"
+            tileSource: page.module ? page.module.tileSource : null
             onCapClicked: (index, lamps) => { if (index < 100) page.clickCap(index) }
         }
         Text { text: qsTr("Effect during the game"); color: "white"; font.pixelSize: 18; font.bold: true }

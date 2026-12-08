@@ -16,6 +16,7 @@ Flow {
     property var store: null
     // KeysFxEditor: the effect being edited (null in a test without it).
     property var editor: null
+    property var module: null // what the module shows ({name, color, tileSource}), the same as every other drawing of the keyboard
     // The native file chooser (FilePicker); null in a test without it: importing and exporting are then not offered.
     property var filePicker: null
     // The file whose "Uninstall" was clicked once: the second click removes it.
@@ -222,6 +223,7 @@ Flow {
         id: colours
         objectName: "keysFxColours"
         filePicker: panel.filePicker
+        module: panel.module
         visible: panel.editor !== null && panel.editor.editing
         width: panel.columns === 3 ? panel.columnWidth : panel.width
         editor: panel.editor
