@@ -34,3 +34,13 @@ third-party settings interface, kept only to show which control to set; the
 name and interface of Discord belong to its owner and no license to reuse them
 is granted. It shows no personal data. The matching KDE System Settings
 capture will be added in the same way.
+
+## guide/*.png
+
+Captured on 8 December 2026 for the user guide (`site/guide.html`) by the
+author's assistant tooling: `galleon-bosun --screenshot` rendered off-screen on
+Linux from a fresh, empty configuration (no personal profile, wallpaper or
+video), showing the default themes, the Keyboard, Wallpapers, Gaming,
+Screensavers and Dials tabs. `wallpapers.png` shows only the bundled wallpaper
+catalogue. The default theme names are those of the initial themes. The colours
+were quantised to 192 to keep the files small.
