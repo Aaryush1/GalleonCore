@@ -43,7 +43,8 @@ private Q_SLOTS:
         QVERIFY(std::fabs(breatheShare(4.0) - 1.0) < 1e-9);
         QVERIFY(std::fabs(breatheShare(7 * 4.0) - 1.0) < 1e-9);
         QVERIFY(std::fabs(breatheShare(7 * 4.0 + 2.0) - 0.2) < 1e-9);
-        for (double t = 0.0; t < 20.0; t += 0.01) {
+        for (int step = 0; step < 2000; ++step) {
+            const double t = step * 0.01;
             QVERIFY(breatheShare(t) >= 0.2 - 1e-12);
             QVERIFY(breatheShare(t) <= 1.0 + 1e-12);
         }
@@ -63,12 +64,18 @@ private Q_SLOTS:
         }
         QVERIFY(std::fabs(breatheShare(3.9999) - breatheShare(4.0001)) < 0.0001); // the meeting of two cycles
         QVERIFY(std::fabs(breatheShare(7.9999) - breatheShare(8.0001)) < 0.0001);
-        for (double t = 0.0; t < 4.0; t += 0.05) // the same every cycle
+        for (int step = 0; step < 80; ++step) { // the same every cycle
+            const double t = step * 0.05;
             QVERIFY(std::fabs(breatheShare(t) - breatheShare(t + 4.0)) < 1e-9);
-        for (double t = 0.0; t < 1.95; t += 0.05) // down in the first half, up in the second: one breath, no wobble
+        }
+        for (int step = 0; step < 39; ++step) { // down in the first half, up in the second: one breath, no wobble
+            const double t = step * 0.05;
             QVERIFY(breatheShare(t + 0.05) < breatheShare(t));
-        for (double t = 2.0; t < 3.95; t += 0.05)
+        }
+        for (int step = 0; step < 39; ++step) {
+            const double t = 2.0 + step * 0.05;
             QVERIFY(breatheShare(t + 0.05) > breatheShare(t));
+        }
     }
 
     void aBreatheIsSlowerThanAPulse()
@@ -108,7 +115,8 @@ private Q_SLOTS:
     {
         QCOMPARE(PulsePeriodSeconds, 1.6);
         QCOMPARE(PulseLowestShare, 0.2);
-        for (double t = 0.0; t < 10.0; t += 0.037) {
+        for (int step = 0; step < 270; ++step) {
+            const double t = step * 0.037;
             const double expected = 0.2 + (1.0 - 0.2) * (0.5 + 0.5 * std::cos(2.0 * std::numbers::pi * t / 1.6));
             QVERIFY2(std::fabs(pulseShare(t) - expected) < 1e-12, qPrintable(QString::number(t)));
         }
@@ -118,7 +126,7 @@ private Q_SLOTS:
         QCOMPARE(colourOf(board.overlay(100.8), 60).red, std::uint8_t{51});  // half of it: a fifth
         QCOMPARE(colourOf(board.overlay(101.6), 60).red, std::uint8_t{255}); // a whole period: full
         QCOMPARE(board.set("steady", 61, Amber, SignalEffect::Steady, 100.0, 60.0), SignalBoard::Result::Ok);
-        for (double t : {100.0, 100.4, 100.8, 102.0, 130.0})
+        for (const double t : {100.0, 100.4, 100.8, 102.0, 130.0})
             QCOMPARE(colourOf(board.overlay(t), 61).red, std::uint8_t{255}); // a steady one never moves
     }
 
