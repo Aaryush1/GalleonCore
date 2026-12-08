@@ -55,14 +55,16 @@ Window {
     // The preview of the lamps of the keyboard (KeyboardMap): lamp id -> colour; only drawn, never sent anywhere.
     property var lampColors: ({})
     // True only while the keys really show the appearance (galleond holds them). Otherwise the drawing is a preview of what they will show.
-    readonly property bool keysShowTheDrawing: daemon.lightingState === "holding"
+    // The one answer of what the keyboard and the module really show (ShownState.h): every drawing and every mode entry reads it, none works it out alone.
+    readonly property var shown: backend.shownState(daemon.lightingState, keysFx !== null && keysFx.activeName !== "", backend.themes.length, lastTheme)
+    readonly property bool keysShowTheDrawing: shown.keysShowDrawing
     // Which half of the Keyboard tab is shown: "brightness" (the keyboard's own) or "lighting" (the live lighting, experimental).
     property string keyboardView: "brightness"
     // Where the sunrise of the sky comes from now (AppearanceStore::sunSource): "off", "weather", "sky" or "none". Read again when the drawing is.
     property string sunSource: "off"
     property int selectedCap: -1
     property var selectedLamps: []
-    readonly property var lastThemeEntry: backend.themes.length > 0 ? backend.themes[Math.min(lastTheme, backend.themes.length - 1)] : null
+    readonly property var lastThemeEntry: shown.themeIndex >= 0 ? backend.themes[shown.themeIndex] : null
 
     // The module follows the theme tab that is open, while the window is shown, and stays on the last theme looked at: leaving the
     // theme tabs or hiding the window gives nothing back (decision of 28 November 2026). `previewedPage` is what was last asked for,
@@ -585,7 +587,7 @@ Window {
                             title: qsTr("Corsair mode (Legacy)")
                             subtitle: qsTr("Web Hub and the brightness kept by the keyboard")
                             selected: win.keyboardView === "brightness"
-                            inForce: !win.daemon.lightingActive
+                            inForce: win.shown.source === "corsair"
                             onClicked: win.keyboardView = "brightness"
                         }
                         KeyboardModeEntry {
@@ -593,7 +595,7 @@ Window {
                             title: qsTr("GalleonCore mode")
                             subtitle: qsTr("Live lighting, colours, glow and ripple")
                             selected: win.keyboardView === "lighting"
-                            inForce: win.daemon.lightingActive && (win.keysFx === null || win.keysFx.activeName === "")
+                            inForce: win.shown.source === "appearance"
                             onClicked: win.keyboardView = "lighting"
                         }
                         KeyboardModeEntry {
@@ -602,7 +604,7 @@ Window {
                             title: qsTr("Custom effects")
                             subtitle: qsTr("Effects from .keys-fx files")
                             selected: win.keyboardView === "effects"
-                            inForce: win.daemon.lightingActive && win.keysFx !== null && win.keysFx.activeName !== ""
+                            inForce: win.shown.source === "effect"
                             onClicked: win.keyboardView = "effects"
                         }
                     }
