@@ -107,6 +107,17 @@ target_include_directories(fuzz_screensaver_leds PRIVATE ${PROJECT_SOURCE_DIR}/l
 target_compile_options(fuzz_screensaver_leds PRIVATE -fsanitize=fuzzer,address,undefined)
 target_link_options(fuzz_screensaver_leds PRIVATE -fsanitize=fuzzer,address,undefined)
 
+# The choice file "the keyboard follows the screensaver": untrusted, read from disk. Qt Core only.
+add_executable(fuzz_screensaver_follow
+    fuzz_screensaver_follow.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/ScreensaverFollowAccess.cpp
+    ${PROJECT_SOURCE_DIR}/daemon/AtomicFile.cpp
+)
+target_include_directories(fuzz_screensaver_follow PRIVATE ${PROJECT_SOURCE_DIR}/daemon)
+target_link_libraries(fuzz_screensaver_follow PRIVATE Qt6::Core)
+target_compile_options(fuzz_screensaver_follow PRIVATE -fsanitize=fuzzer,address,undefined)
+target_link_options(fuzz_screensaver_follow PRIVATE -fsanitize=fuzzer,address,undefined)
+
 # The theme file reader: the stored-zip container and the theme validator, which
 # runs the pages file parser on the manifest.
 add_executable(fuzz_theme_package

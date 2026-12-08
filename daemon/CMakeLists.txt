@@ -71,6 +71,8 @@ add_library(galleond_core STATIC
     RingSettingsApplier.h RingSettingsApplier.cpp
     LedPositions.h LedPositions.cpp
     ScreensaverLeds.h ScreensaverLeds.cpp
+    ScreensaverFollowAccess.h ScreensaverFollowAccess.cpp
+    ScreensaverFollower.h ScreensaverFollower.cpp
     WeatherPlace.h WeatherPlace.cpp
     SkySun.h SkySun.cpp
     InputActivity.h InputActivity.cpp KeyPressSource.h

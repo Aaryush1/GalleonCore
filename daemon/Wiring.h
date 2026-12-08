@@ -11,6 +11,7 @@ class LightingController;
 class PagesController;
 class ScreenController;
 class ScreensaverController;
+class ScreensaverFollower;
 
 // Makes the screen follow the pages: the theme's name and colour along the top,
 // the line along the bottom (magenta while the wallpaper is being chosen, the
@@ -25,5 +26,8 @@ void connectGameToScreensaver(ScreenController &screen, ScreensaverController &s
 void connectGameToKeyboard(ScreenController &screen, LightingController &lighting, GameKeysLighting &gameKeys);
 // The effect the person chose for the running game is played by the applier instead of the active one, and the active one comes back when the game ends.
 void connectGameToEffect(ScreenController &screen, KeysFxApplier &applier);
+// The keyboard follows the screensaver (ScreensaverFollower.h): the pictures shown on the module, and its start and end, go to the keyboard side. The second place, after
+// the game, where the module side meets the keyboard side; neither knows the other. Both objects must outlive the connections.
+void connectScreensaverToKeyboard(ScreensaverController &screensaver, ScreensaverFollower &follower);
 
 } // namespace galleond

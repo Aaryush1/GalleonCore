@@ -415,6 +415,7 @@ void ScreensaverController::showFrame(const QByteArray &rgb)
     if (!m_active || !m_splitter)
         return;
     const QSize canvas = m_splitter->canvasSize();
+    Q_EMIT frameShown(rgb, canvas.width(), canvas.height());
     const QImage frame = ScreensaverSplitter::imageFromRgb888(rgb, canvas);
     const ScreensaverSplitter::Frames parts = m_splitter->split(frame);
     if (!parts.isValid())

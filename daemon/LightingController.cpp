@@ -109,7 +109,7 @@ QString LightingController::Enable(bool on)
         return why;
     }
     m_power.holdSleep();
-    m_tool.reset(); // what a tool showed before is not carried over a switching off
+    dropTool(); // what a tool showed before is not carried over a switching off
     m_matrix = false;
     m_graceTimer.stop(); // a late decision about the previous end is void now
     m_active = true;
@@ -160,7 +160,44 @@ bool LightingController::SetLeds(const QList<int> &values)
     return scene && showScene(*scene);
 }
 
+void LightingController::dropTool()
+{
+    m_tool.reset();
+    m_following = false;
+}
+
 bool LightingController::showScene(const galleon::keyboard::LiveScene &scene)
+{
+    m_following = false; // a tool asked for the keys: it is not the picture of the following any more
+    return showSceneOf(scene);
+}
+
+bool LightingController::followColours(const galleon::keyboard::KeysFxLedColours &colours)
+{
+    std::vector<galleon::keyboard::LedColor> leds;
+    leds.reserve(colours.size());
+    for (std::size_t led = 0; led < colours.size(); ++led)
+        leds.push_back({static_cast<std::uint16_t>(led), colours.at(led).red, colours.at(led).green, colours.at(led).blue});
+    const auto scene = galleon::keyboard::perLedScene(leds);
+    if (!scene || !showSceneOf(*scene))
+        return false;
+    m_following = true;
+    return true;
+}
+
+void LightingController::stopFollowing()
+{
+    if (!m_following)
+        return;
+    dropTool();
+    if (!m_worker || m_matrix || m_night)
+        return; // nothing is on, or the rain or the night shows its own picture
+    const galleon::keyboard::Appearance shown = shownAppearance();
+    QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), shown] { worker->setAppearance(shown); }, Qt::QueuedConnection);
+    handEffectToWorker(); // after the appearance: the effect is played again over it
+}
+
+bool LightingController::showSceneOf(const galleon::keyboard::LiveScene &scene)
 {
     if (m_night)
         return false; // it is night: nothing is shown over the black
@@ -175,7 +212,7 @@ bool LightingController::setAppearance(const galleon::keyboard::Appearance &appe
     if (!galleon::keyboard::isValid(appearance))
         return false;
     m_appearance = appearance; // kept even while off, so the next start shows it
-    m_tool.reset();
+    dropTool();
     Q_EMIT m_announcer.appearanceSet(appearance);
     if (m_worker && !m_matrix) { // while the rain shows, the appearance is kept for when it stops
         const galleon::keyboard::Appearance shown = shownAppearance();
@@ -192,7 +229,7 @@ bool LightingController::setMatrixRain(bool on)
         return true;
     m_matrix = on;
     if (on)
-        m_tool.reset(); // the rain is what the keys show: a tool's scene is let go
+        dropTool(); // the rain is what the keys show: a tool's scene is let go
     if (m_worker) {
         const galleon::keyboard::Appearance shown = shownAppearance(); // the rain, or the appearance again
         QMetaObject::invokeMethod(m_worker.get(), [worker = m_worker.get(), shown] { worker->setAppearance(shown); }, Qt::QueuedConnection);
@@ -207,7 +244,7 @@ void LightingController::setNight(bool night)
         return;
     m_night = night;
     if (night)
-        m_tool.reset(); // what a tool showed is let go: the keys go black
+        dropTool(); // what a tool showed is let go: the keys go black
     if (!m_worker)
         return; // not on: the next start shows what the night says (startWorker)
     if (night) {

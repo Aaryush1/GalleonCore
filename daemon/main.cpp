@@ -13,6 +13,9 @@
 #include "PagesEditor.h"
 #include "MatrixRainController.h"
 #include "ScreensaverController.h"
+#include "LedPositions.h"
+#include "ScreensaverFollowAccess.h"
+#include "ScreensaverFollower.h"
 #include "ScreensaverSplitter.h"
 #include "VideoThumbnails.h"
 #include "AppearanceFile.h"
@@ -1145,6 +1148,14 @@ int main(int argc, char *argv[])
         [&lighting] { lighting.clearSignals(QString::fromLatin1(galleon::keyboard::GameSignalClient)); });
     galleond::connectGameToKeyboard(controller, lighting, gameKeys);
     galleond::connectGameToEffect(controller, keysFxApplier);
+    // The keyboard follows the screensaver's video, only if the person chose it in Bosun (screensaver-follow.json: off until then, read again at each start). The module side
+    // (the screensaver) and the keyboard side (this follower, then the lighting) meet only in the wiring.
+    std::unique_ptr<galleond::ScreensaverFollower> screensaverFollower;
+    if (screensaver) {
+        screensaverFollower = std::make_unique<galleond::ScreensaverFollower>(
+            lighting, galleond::builtInLedPositions(), [] { return galleond::screensaverFollowChoice(galleond::screensaverFollowPath()); }, QRandomGenerator::global()->generate());
+        galleond::connectScreensaverToKeyboard(*screensaver, *screensaverFollower);
+    }
     // org.galleoncore.Deck on the session bus (the name was claimed at the start):
     // SetWallpaper, ClearWallpaper, Wallpapers.
 #ifdef Q_OS_WIN
